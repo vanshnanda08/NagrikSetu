@@ -16,7 +16,9 @@ import { LoadingState } from "@/components/LoadingState";
 import { ErrorState } from "@/components/ErrorState";
 import { useCategories } from "@/lib/queries";
 import { useComposer } from "@/lib/composer";
-import { awayLabel, distanceM, isDraft, placeCheck, savedPlace } from "@/lib/reportDraft";
+import {
+  afterNothingSent, attemptIdentity, awayLabel, distanceM, isClearRefusal, isDraft, mayHaveArrived, placeCheck, savedPlace,
+} from "@/lib/reportDraft";
 import { useAuth } from "@/lib/auth";
 import { useGeolocation } from "@/lib/useGeolocation";
 import { deviceId } from "@/lib/deviceId";
@@ -88,7 +90,6 @@ function ReportComposerForm() {
   // A validated report waiting for the connection to come back (blueprint §3.22).
   const [held, setHeld] = useState(false);
   const formRef = useRef<HTMLFormElement | null>(null);
-  const submissionId = useRef(report.submissionId);
   const online = useOnline();
   // The draft belongs to an account from the first thing added to it. Opening the
   // form is not enough: that used to lock out the next person on the device.
@@ -166,6 +167,7 @@ function ReportComposerForm() {
     if (submittedRef) router.push(`/report/success/${submittedRef}`);
   }, [submittedRef, router]);
 
+  const staysAnonymous = report.ownerId === null && mayHaveArrived(report) && !formState.isSubmitting;
   const needsManualPin = !usingSaved &&
     (geo.kind === "too-imprecise" || geo.kind === "denied" || geo.kind === "unavailable");
 
@@ -190,10 +192,8 @@ function ReportComposerForm() {
       placeQuestion.current?.focus();
       return;
     }
-    const id = submissionId.current ?? crypto.randomUUID();
-    submissionId.current = id;
-    const ownerId = report.ownerId === undefined ? session?.userId ?? null : report.ownerId;
-    patch({ submissionId: id, ownerId });
+    const { submissionId: id, ownerId } = attemptIdentity(report, session?.userId ?? null);
+    patch({ submissionId: id, ownerId, resultUnknown: mayHaveArrived(report) });
     const queuedBody: Record<string, unknown> = {
       categoryCode: values.categoryCode, lat: values.lat, lng: values.lng,
       accuracyM: values.accuracyM, manualPin: values.manualPin,
@@ -214,9 +214,10 @@ function ReportComposerForm() {
       try {
         await saveForBackgroundDelivery();
         setHeld(true); reset();
-      } catch(error) { setFailed(error instanceof Error ? error.message : "Could not save the report offline."); }
+      } catch(error) { patch(afterNothingSent(report, ownerId)); setFailed(error instanceof Error ? error.message : "Could not save the report offline."); }
       return;
     }
+    let sent = false;
     try {
       // A retry after a failed SUBMIT must not re-upload a photo that already
       // reached Cloudinary: it would cost the user their bandwidth twice and
@@ -246,6 +247,9 @@ function ReportComposerForm() {
         deviceId: deviceId(),
       });
 
+      // Recorded before sending: if this tab closes now, the answer is lost too.
+      sent = true;
+      patch({ resultUnknown: true });
       const result = await submitReport(body, id, ownerId, authed);
 
       try {
@@ -267,6 +271,7 @@ function ReportComposerForm() {
           // service-worker registration is unavailable.
         }
       }
+      if (!sent || isClearRefusal(e)) patch(afterNothingSent(report, ownerId));
       setFailed(
         e instanceof ApiError
           ? (e.problem?.detail ?? "The report could not be sent.")
@@ -528,7 +533,12 @@ function ReportComposerForm() {
 
               {/* The one place report §12.6's limitation is surfaced to a citizen. */}
               {report.ownerId && report.ownerId !== session?.userId && <p className="text-meta text-ink-muted">This draft belongs to its original account. <button type="button" className="underline text-ink" onClick={() => openSignIn()}>Sign in to that account</button> before retrying. Your photo and details stay here.</p>}
-              {!session && !report.ownerId && (
+              {staysAnonymous && (
+                <p className="text-meta text-ink-muted">
+                  This report may already have been sent without an account. It stays anonymous, so that it is not counted twice.
+                </p>
+              )}
+              {!session && !report.ownerId && !staysAnonymous && (
                 <p className="text-meta text-ink-muted">
                   You are reporting anonymously. An anonymous report cannot be used to
                   confirm the fix later.{" "}

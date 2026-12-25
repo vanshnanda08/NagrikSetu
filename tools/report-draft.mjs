@@ -10,11 +10,17 @@ const AWAY = { latitude: 30.317, longitude: 76.396, accuracy: 8 }; // 2.6 km awa
 const NEAR = { latitude: 30.3294, longitude: 76.3725, accuracy: 8 }; // 44 m away
 const category = (await json('/categories'))[0].code;
 const browser = await chromium.launch({ channel: 'chrome' });
+const WAIT = 15_000;
 
-/** A fresh device. `answers` are given to report submissions in order; the last one repeats. */
+/** A fresh device. `answers` are given to report submissions in order; the last one repeats.
+ * Status 0 drops the connection. The background sender is off, so nothing leaves the browser. */
 async function device(at, answers = [{ status: 201 }]) {
   const context = await browser.newContext({ geolocation: at, permissions: ['geolocation'] });
+  await context.addInitScript(() => {
+    ServiceWorkerContainer.prototype.register = () => Promise.reject(new Error('Background sender is off in this check'));
+  });
   const page = await context.newPage();
+  page.setDefaultTimeout(WAIT);
   const sent = [];
   await context.route('https://api.cloudinary.com/**', (route) => route.fulfill({
     json: { secure_url: 'https://res.cloudinary.com/local/image/upload/v1/test.jpg' }, headers: { 'access-control-allow-origin': '*' },
@@ -25,6 +31,7 @@ async function device(at, answers = [{ status: 201 }]) {
     const headers = request.headers();
     sent.push({ ...request.postDataJSON(), key: headers['idempotency-key'], signedIn: Boolean(headers.authorization) });
     const { status } = answers[Math.min(sent.length, answers.length) - 1];
+    if (!status) return route.abort();
     return route.fulfill({
       status, headers: { 'access-control-allow-origin': '*' },
       json: status === 201
@@ -71,10 +78,28 @@ const storeDraft = (page, draft) => page.evaluate((value) => new Promise((resolv
     tx.oncomplete = () => { open.result.close(); resolve(); };
   };
 }), draft);
-/** A new citizen in the local database, signed in through the app's own route. */
-async function signIn(context) {
+/** A new citizen in the local database. */
+async function register() {
   const person = { email: `draft-${crypto.randomUUID()}@example.test`, password: 'draft-check-password' };
   await json('/auth/register', { method: 'POST', body: { ...person, fullName: 'Draft check' } });
+  return person;
+}
+/** Signs in from the report form itself, the way a guest would. */
+async function signInOnForm(page, button = 'Sign in first') {
+  const person = await register();
+  await page.locator('.report-submit').getByRole('button', { name: button }).click();
+  await submitSignIn(page, person);
+}
+async function submitSignIn(page, person) {
+  const dialog = page.locator('dialog.ct-dialog');
+  await dialog.getByLabel('Email').fill(person.email);
+  await dialog.getByLabel('Password').fill(person.password);
+  await dialog.locator('button[type=submit]').click();
+  await page.getByRole('button', { name: 'Your account' }).waitFor();
+}
+/** Signed in through the app's own route, before any page is opened. */
+async function signIn(context) {
+  const person = await register();
   const response = await context.request.post(`${APP}/api/auth/login`, { data: person });
   assert.equal(response.status(), 200);
   return { ...person, userId: (await response.json()).userId };
@@ -153,6 +178,44 @@ const checks = {
     assert.equal((await savedDraft(page)).ownerId, userId);
     await addPhoto(page); await send(page); await success(page);
     assert.equal(sent[0].signedIn, true);
+    await context.close();
+  },
+  'H3 a refused guest report is sent from the account the person signs in to': async () => {
+    const { context, page, sent } = await device(HOME, [{ status: 422 }, { status: 201 }]);
+    await openReport(page); await located(page); await addPhoto(page); await chooseCategory(page);
+    await send(page); await page.getByText(/Test answer 422/).waitFor();
+    await signInOnForm(page);
+    await expect(page.locator('.report-submit').getByText(/anonym/i)).toHaveCount(0);
+    await send(page); await success(page);
+    assert.deepEqual(sent.map((body) => body.signedIn), [false, true]);
+    assert.notEqual(sent[0].key, sent[1].key);
+    await context.close();
+  },
+  'H3 a guest report with an unknown result keeps its ID and stays anonymous': async () => {
+    const { context, page, sent } = await device(HOME, [{ status: 503 }, { status: 422 }, { status: 201 }]);
+    await openReport(page); await located(page); await addPhoto(page); await chooseCategory(page);
+    await send(page); await page.getByText(/Test answer 503/).waitFor();
+    await page.getByText(/may already have been sent without an account/).waitFor();
+    await page.locator('header').getByRole('button', { name: /sign in/i }).first().click();
+    await submitSignIn(page, await register());
+    await send(page); await page.getByText(/Test answer 422/).waitFor();
+    await send(page); await success(page);
+    assert.deepEqual(sent.map((body) => body.signedIn), [false, false, false]);
+    assert.equal(new Set(sent.map((body) => body.key)).size, 1);
+    await context.close();
+  },
+  'H3 a dropped connection queues the same submission ID and owner': async () => {
+    const { context, page, sent } = await device(HOME, [{ status: 0 }]);
+    await openReport(page); await located(page); await addPhoto(page); await chooseCategory(page);
+    await send(page); await page.waitForURL('**/report/outbox');
+    const jobs = await page.evaluate(() => new Promise((resolve) => {
+      const open = indexedDB.open('civictrack-offline', 1);
+      open.onsuccess = () => {
+        const all = open.result.transaction('outbox').objectStore('outbox').getAll();
+        all.onsuccess = () => { open.result.close(); resolve(all.result.map(({ id, userId }) => ({ id, userId }))); };
+      };
+    }));
+    assert.deepEqual(jobs, [{ id: sent[0].key, userId: null }]);
     await context.close();
   },
 };

@@ -1,3 +1,4 @@
+import { ApiError } from "./api";
 import type { CompressedImage } from "./compressImage";
 
 /**
@@ -9,7 +10,10 @@ import type { CompressedImage } from "./compressImage";
  */
 export interface ComposedReport {
   submissionId?: string;
+  /** An account, null for a guest, or undefined until the draft has either. */
   ownerId?: string | null;
+  /** Sent at least once without a clear answer, so the server may already have it. */
+  resultUnknown?: boolean;
   categoryCode: string | null;
   lat: number | null;
   lng: number | null;
@@ -82,3 +86,38 @@ export function placeCheck(
 /** "350 m" or "2.6 km". */
 export const awayLabel = (m: number): string =>
   m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`;
+
+/**
+ * Could an earlier attempt have reached the server?
+ *
+ * Drafts saved before this was recorded only show that they were tried. Those
+ * count as unknown, because a wrong "no" would create the same report twice.
+ */
+export const mayHaveArrived = (report: ComposedReport): boolean =>
+  report.resultUnknown ?? report.submissionId !== undefined;
+
+/** The server read the report and said no, so nothing was created. */
+export const isClearRefusal = (error: unknown): boolean =>
+  error instanceof ApiError && error.problem !== null &&
+  error.status >= 400 && error.status < 500 && error.status !== 408;
+
+/** The identity one attempt is sent under. A repeat keeps the one it started with. */
+export const attemptIdentity = (report: ComposedReport, userId: string | null) => ({
+  submissionId: report.submissionId ?? crypto.randomUUID(),
+  ownerId: report.ownerId === undefined ? userId : report.ownerId,
+});
+
+/**
+ * What to change once it is certain that this attempt created nothing. `before`
+ * is the draft as it was before the attempt.
+ *
+ * A guest's draft goes back to belonging to nobody, so signing in makes it
+ * theirs. The exception is a draft whose earlier attempt got no answer: that one
+ * may exist already, and sending it under another identity would duplicate it.
+ */
+export function afterNothingSent(before: ComposedReport, ownerId: string | null): Partial<ComposedReport> {
+  if (mayHaveArrived(before)) return { resultUnknown: true };
+  return ownerId === null
+    ? { resultUnknown: false, submissionId: undefined, ownerId: undefined }
+    : { resultUnknown: false };
+}

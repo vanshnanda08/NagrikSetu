@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { CompressedImage } from "./compressImage";
-import { awayLabel, distanceM, EMPTY_REPORT, isDraft, placeCheck, savedPlace, withoutBlankDraft, type ComposedReport } from "./reportDraft";
+import { ApiError } from "./api";
+import {
+  afterNothingSent, attemptIdentity, awayLabel, distanceM, EMPTY_REPORT, isClearRefusal, isDraft, mayHaveArrived,
+  placeCheck, savedPlace, withoutBlankDraft, type ComposedReport,
+} from "./reportDraft";
 
 const here = { lat: 30.329, lng: 76.3725 };
 const located: ComposedReport = { ...EMPTY_REPORT, ...here, accuracyM: 8 };
@@ -63,5 +67,47 @@ describe("reopening a real draft somewhere else (H1)", () => {
   it("words the distance", () => {
     expect(awayLabel(350.4)).toBe("350 m");
     expect(awayLabel(2_612)).toBe("2.6 km");
+  });
+});
+
+describe("who a repeated report is sent as (H3)", () => {
+  const draft: ComposedReport = { ...located, categoryCode: "POTHOLE" };
+  const attempt = (before: ComposedReport, userId: string | null) => {
+    const identity = attemptIdentity(before, userId);
+    return { identity, during: { ...before, ...identity, resultUnknown: true } };
+  };
+
+  it("sends a refused guest report from the account the person then signs in to", () => {
+    const first = attempt(draft, null);
+    expect(first.identity.ownerId).toBeNull();
+    const refused = { ...first.during, ...afterNothingSent(draft, null) };
+    const second = attemptIdentity(refused, "citizen-a");
+    expect(second.ownerId).toBe("citizen-a");
+    expect(second.submissionId).not.toBe(first.identity.submissionId);
+  });
+  it("keeps the submission ID and the guest identity when the first answer was lost", () => {
+    const first = attempt(draft, null);
+    expect(attemptIdentity(first.during, "citizen-a")).toEqual(first.identity);
+  });
+  it("still keeps them if a later attempt is refused, because the first may have arrived", () => {
+    const first = attempt(draft, null);
+    const refusedLater = { ...first.during, ...afterNothingSent(first.during, null) };
+    expect(attemptIdentity(refusedLater, "citizen-a")).toEqual(first.identity);
+  });
+  it("never moves a signed-in person's draft to somebody else", () => {
+    const first = attempt(draft, "citizen-a");
+    const refused = { ...first.during, ...afterNothingSent(draft, "citizen-a") };
+    expect(attemptIdentity(refused, "citizen-b")).toEqual(first.identity);
+  });
+  it("treats an attempted draft from an older version as possibly sent", () => {
+    expect(mayHaveArrived({ ...draft, submissionId: "old", ownerId: null })).toBe(true);
+    expect(mayHaveArrived(draft)).toBe(false);
+  });
+  it("counts only an explained 4xx as a clear refusal", () => {
+    const problem = { status: 422, detail: "Outside the service area." };
+    for (const status of [400, 401, 409, 422, 429]) expect(isClearRefusal(new ApiError(status, problem))).toBe(true);
+    for (const status of [408, 500, 502, 503, 504]) expect(isClearRefusal(new ApiError(status, problem))).toBe(false);
+    expect(isClearRefusal(new ApiError(429, null))).toBe(false);
+    expect(isClearRefusal(new TypeError("Failed to fetch"))).toBe(false);
   });
 });
