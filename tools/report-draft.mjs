@@ -1,0 +1,137 @@
+// What a report draft remembers, and which place it is sent with.
+// Every POST /reports and photo upload is answered inside the browser: no report is created.
+import { chromium } from 'playwright';
+import { expect } from 'playwright/test';
+import assert from 'node:assert/strict';
+import { API, APP, json } from './http.mjs';
+
+const HOME = { latitude: 30.329, longitude: 76.3725, accuracy: 8 };
+const AWAY = { latitude: 30.317, longitude: 76.396, accuracy: 8 }; // 2.6 km away
+const NEAR = { latitude: 30.3294, longitude: 76.3725, accuracy: 8 }; // 44 m away
+const category = (await json('/categories'))[0].code;
+const browser = await chromium.launch({ channel: 'chrome' });
+
+/** A fresh device. `answers` are given to report submissions in order; the last one repeats. */
+async function device(at, answers = [{ status: 201 }]) {
+  const context = await browser.newContext({ geolocation: at, permissions: ['geolocation'] });
+  const page = await context.newPage();
+  const sent = [];
+  await context.route('https://api.cloudinary.com/**', (route) => route.fulfill({
+    json: { secure_url: 'https://res.cloudinary.com/local/image/upload/v1/test.jpg' }, headers: { 'access-control-allow-origin': '*' },
+  }));
+  await context.route(`${API}/reports`, (route) => {
+    const request = route.request();
+    if (request.method() === 'OPTIONS') return route.continue();
+    const headers = request.headers();
+    sent.push({ ...request.postDataJSON(), key: headers['idempotency-key'], signedIn: Boolean(headers.authorization) });
+    const { status } = answers[Math.min(sent.length, answers.length) - 1];
+    return route.fulfill({
+      status, headers: { 'access-control-allow-origin': '*' },
+      json: status === 201
+        ? { publicRef: 'CT-2099-000001', issueId: crypto.randomUUID(), reportId: 'test', status: 'NEW', clusterDecision: 'CREATED', reportCount: 1, distinctReporterCount: 1 }
+        : { status, detail: `Test answer ${status}` },
+    });
+  });
+  return { context, page, sent };
+}
+async function openReport(page) {
+  await page.goto(`${APP}/report`);
+  await page.locator('.report-location').waitFor();
+}
+const located = (page) => page.getByText(/Located to within/).waitFor();
+const chooseCategory = (page) => page.getByRole('combobox', { name: /What is the problem/ }).selectOption(category);
+async function addPhoto(page) {
+  const data = await page.evaluate(() => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 600, height: 400 });
+    const paint = canvas.getContext('2d');
+    paint.fillStyle = '#ccc'; paint.fillRect(0, 0, 600, 400);
+    paint.fillStyle = '#333'; paint.fillRect(150, 100, 200, 150);
+    return canvas.toDataURL('image/jpeg').split(',')[1];
+  });
+  await page.locator('input[type=file]').first().setInputFiles({ name: 'test.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(data, 'base64') });
+  await page.locator('figure img').first().waitFor();
+}
+const send = (page) => page.locator('.report-submit button[type=submit]').click();
+const success = (page) => page.waitForURL('**/report/success/**');
+const savedDraft = (page) => page.evaluate(() => new Promise((resolve, reject) => {
+  const open = indexedDB.open('civictrack-offline', 1);
+  open.onerror = () => reject(open.error);
+  open.onsuccess = () => {
+    const get = open.result.transaction('drafts').objectStore('drafts').get('report');
+    get.onsuccess = () => { open.result.close(); resolve(get.result ?? null); };
+  };
+}));
+/** Puts back exactly what an older version of the app stored. */
+const storeDraft = (page, draft) => page.evaluate((value) => new Promise((resolve, reject) => {
+  const open = indexedDB.open('civictrack-offline', 1);
+  open.onerror = () => reject(open.error);
+  open.onsuccess = () => {
+    const tx = open.result.transaction('drafts', 'readwrite');
+    tx.objectStore('drafts').put(value, 'report');
+    tx.oncomplete = () => { open.result.close(); resolve(); };
+  };
+}), draft);
+const settle = (page) => page.waitForTimeout(600);
+const near = (body, place) => Math.abs(body.lat - place.latitude) < 1e-6 && Math.abs(body.lng - place.longitude) < 1e-6;
+const blank = { categoryCode: null, manualPin: false, description: '', landmark: '', photo: null, photoUrl: null };
+
+const checks = {
+  'H1 opening the form saves nothing, and the report goes to the current place': async () => {
+    const { context, page, sent } = await device(HOME);
+    await openReport(page); await located(page); await settle(page);
+    assert.equal(await savedDraft(page), null);
+    await context.setGeolocation(AWAY);
+    await openReport(page); await located(page);
+    await addPhoto(page); await chooseCategory(page); await send(page); await success(page);
+    assert.ok(near(sent[0], AWAY), JSON.stringify(sent[0]));
+    await context.close();
+  },
+  'H1 a blank draft left by the older version is ignored and removed': async () => {
+    const { context, page, sent } = await device(AWAY);
+    await openReport(page); await settle(page);
+    await storeDraft(page, { ...blank, lat: HOME.latitude, lng: HOME.longitude, accuracyM: 8 });
+    await openReport(page); await located(page); await settle(page);
+    assert.equal(await savedDraft(page), null);
+    await addPhoto(page); await chooseCategory(page); await send(page); await success(page);
+    assert.ok(near(sent[0], AWAY));
+    await context.close();
+  },
+  'H1 a real draft reopened 2.6 km away cannot be sent until a place is chosen': async () => {
+    for (const [button, expected] of [['Keep the saved location', HOME], ['Use where I am now', AWAY]]) {
+      const { context, page, sent } = await device(HOME);
+      await openReport(page); await located(page); await addPhoto(page); await chooseCategory(page); await settle(page);
+      assert.equal((await savedDraft(page)).lat, HOME.latitude);
+      await context.setGeolocation(AWAY);
+      await openReport(page);
+      await page.getByText('You are 2.6 km from the place saved with this draft.').waitFor();
+      await send(page);
+      await page.getByText('Choose which location to send first.').waitFor();
+      assert.equal(sent.length, 0);
+      await page.getByRole('button', { name: button }).click();
+      await send(page); await success(page);
+      assert.ok(near(sent[0], expected), button);
+      await context.close();
+    }
+  },
+  'H1 a real draft reopened nearby keeps its place without a question': async () => {
+    const { context, page, sent } = await device(HOME);
+    await openReport(page); await located(page); await addPhoto(page); await chooseCategory(page); await settle(page);
+    await context.setGeolocation(NEAR);
+    await openReport(page);
+    await page.getByText('Using the location saved with your draft.').waitFor();
+    await expect(page.getByText('Choose which location to send.')).toHaveCount(0);
+    await send(page); await success(page);
+    assert.ok(near(sent[0], HOME));
+    await context.close();
+  },
+};
+
+try {
+  for (const [name, check] of Object.entries(checks)) {
+    if (process.argv[2] && !name.startsWith(process.argv[2])) continue;
+    await check();
+    console.log(`PASS ${name}`);
+  }
+} finally {
+  await browser.close();
+}

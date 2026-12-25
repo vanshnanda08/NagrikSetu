@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { offlineStore } from "./offlineStore";
-import type { CompressedImage } from "./compressImage";
+import { EMPTY_REPORT, isDraft, withoutBlankDraft, type ComposedReport } from "./reportDraft";
 
 /**
  * The report being composed, held above the composer screen.
@@ -17,33 +17,6 @@ import type { CompressedImage } from "./compressImage";
  * TanStack Query. The distinction matters: a half-composed report is not a
  * cached copy of anything the server knows about.
  */
-
-export interface ComposedReport {
-  submissionId?: string;
-  ownerId?: string | null;
-  categoryCode: string | null;
-  lat: number | null;
-  lng: number | null;
-  accuracyM: number | null;
-  manualPin: boolean;
-  description: string;
-  landmark: string;
-  photo: CompressedImage | null;
-  /** Set once the photo has been uploaded, so a retry does not re-upload it. */
-  photoUrl: string | null;
-}
-
-export const EMPTY_REPORT: ComposedReport = {
-  categoryCode: null,
-  lat: null,
-  lng: null,
-  accuracyM: null,
-  manualPin: false,
-  description: "",
-  landmark: "",
-  photo: null,
-  photoUrl: null,
-};
 
 interface ComposerValue {
   hydrated: boolean;
@@ -69,13 +42,15 @@ export function ComposerProvider({ children }: { children: React.ReactNode }) {
     offlineStore<ComposedReport | undefined>("drafts", "get", "report").then(saved => {
       if (!live || !saved) return;
       if (saved.photo) saved.photo.previewUrl = URL.createObjectURL(saved.photo.blob);
-      setReport(saved);
+      setReport(withoutBlankDraft(saved));
     }).catch(() => { if (live) setStorageError(true); }).finally(() => { if (live) setHydrated(true); });
     return () => { live = false; };
   }, []);
   useEffect(() => {
     if (!hydrated) return;
-    void offlineStore("drafts", "put", "report", report).catch(() => setStorageError(true));
+    // A form nobody has filled in is not a draft, so nothing about it is stored.
+    void (isDraft(report) ? offlineStore("drafts", "put", "report", report) : offlineStore("drafts", "delete", "report"))
+      .catch(() => setStorageError(true));
   }, [report, hydrated]);
 
   /**
@@ -93,7 +68,7 @@ export function ComposerProvider({ children }: { children: React.ReactNode }) {
    * dependency is real and the loop is gone.
    */
   const patch = useCallback(
-    (changes: Partial<ComposedReport>) => setReport((r) => ({ ...r, ...changes })),
+    (changes: Partial<ComposedReport>) => setReport((r) => withoutBlankDraft({ ...r, ...changes })),
     [],
   );
   const reset = useCallback(() => setReport(EMPTY_REPORT), []);

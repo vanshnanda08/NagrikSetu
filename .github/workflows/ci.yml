@@ -353,6 +353,7 @@ jobs:
           npm run sweep
           npm run browsers
           npm run notices
+          npm run drafts
       - name: Preserve server logs on failure
         if: failure()
         uses: actions/upload-artifact@v4

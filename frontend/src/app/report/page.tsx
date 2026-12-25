@@ -16,6 +16,7 @@ import { LoadingState } from "@/components/LoadingState";
 import { ErrorState } from "@/components/ErrorState";
 import { useCategories } from "@/lib/queries";
 import { useComposer } from "@/lib/composer";
+import { awayLabel, distanceM, isDraft, placeCheck, savedPlace } from "@/lib/reportDraft";
 import { useAuth } from "@/lib/auth";
 import { useGeolocation } from "@/lib/useGeolocation";
 import { deviceId } from "@/lib/deviceId";
@@ -71,11 +72,15 @@ function ReportComposerForm() {
   const { openSignIn } = useSignIn();
   const { state: geo, locate } = useGeolocation();
 
-  // A restored draft was located where the problem is. The device may be
-  // somewhere else by now, so a new fix must not silently replace it.
-  const [draftLocation, setDraftLocation] = useState(
-    () => report.lat != null && report.lng != null && !report.manualPin,
-  );
+  // A reopened draft was located where the problem is. The device may be
+  // somewhere else by now, so a new fix must not silently replace it, and a
+  // distant one makes the person choose before the report can be sent.
+  const [saved] = useState(() => savedPlace(report));
+  const [placeChoice, setPlaceChoice] = useState<"undecided" | "saved" | "new">(saved ? "undecided" : "new");
+  const usingSaved = placeChoice !== "new";
+  const place = placeCheck(saved, placeChoice !== "undecided", geo);
+  const [placeAsked, setPlaceAsked] = useState(false);
+  const placeQuestion = useRef<HTMLDivElement | null>(null);
 
   const [uploadFraction, setUploadFraction] = useState<number | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -119,19 +124,26 @@ function ReportComposerForm() {
   const manualPin = useWatch({ control, name: "manualPin" });
   const lat = useWatch({ control, name: "lat" });
   const lng = useWatch({ control, name: "lng" });
+  const accuracyM = useWatch({ control, name: "accuracyM" });
   const categoryCode = useWatch({ control, name: "categoryCode" });
 
   // The automatic fix feeds the form. A manual pin, once placed, wins: the
   // person overrode the device on purpose.
   useEffect(() => {
-    if (geo.kind !== "ok" || manualPin || draftLocation) return;
+    if (geo.kind !== "ok" || manualPin || usingSaved) return;
     setValue("lat", geo.lat, { shouldValidate: false });
     setValue("lng", geo.lng, { shouldValidate: false });
     setValue("accuracyM", geo.accuracyM, { shouldValidate: false });
-    // Safe to call because `patch` is stable -- see ComposerProvider. If it
-    // were recreated on every report change this would loop forever.
-    patch({ lat: geo.lat, lng: geo.lng, accuracyM: geo.accuracyM });
-  }, [geo, manualPin, draftLocation, setValue, patch]);
+  }, [geo, manualPin, usingSaved, setValue]);
+
+  // The location joins the draft once there is a draft. Opening the form saves
+  // nothing. Safe to call because `patch` is stable -- see ComposerProvider. If
+  // it were recreated on every report change this would loop forever.
+  const started = isDraft(report);
+  useEffect(() => {
+    if (!started || lat == null || lng == null) return;
+    patch({ lat, lng, accuracyM, manualPin });
+  }, [started, lat, lng, accuracyM, manualPin, patch]);
 
   /**
    * Navigate once the report is in, from an effect rather than from inside the
@@ -152,20 +164,30 @@ function ReportComposerForm() {
     if (submittedRef) router.push(`/report/success/${submittedRef}`);
   }, [submittedRef, router]);
 
-  const needsManualPin = !draftLocation &&
+  const needsManualPin = !usingSaved &&
     (geo.kind === "too-imprecise" || geo.kind === "denied" || geo.kind === "unavailable");
 
   function placePin(la: number, ln: number) {
-    setDraftLocation(false);
+    setPlaceChoice("new");
     setValue("manualPin", true);
     setValue("lat", la, { shouldValidate: true });
     setValue("lng", ln, { shouldValidate: true });
     setValue("accuracyM", MANUAL_PIN_ACCURACY_M, { shouldValidate: true });
-    patch({ manualPin: true, lat: la, lng: ln, accuracyM: MANUAL_PIN_ACCURACY_M });
+  }
+
+  function useCurrentPlace() {
+    setPlaceChoice("new");
+    setValue("manualPin", false);
+    if (geo.kind !== "ok") locate();
   }
 
   async function submitValues(values: ComposerValues) {
     setFailed(null);
+    if (place !== "ok") {
+      setPlaceAsked(true);
+      placeQuestion.current?.focus();
+      return;
+    }
     const id = submissionId.current ?? crypto.randomUUID();
     submissionId.current = id;
     const ownerId = report.ownerId === undefined ? session?.userId ?? null : report.ownerId;
@@ -332,33 +354,44 @@ function ReportComposerForm() {
             <section className="report-location">
               <h2 className="text-heading mb-3">Location</h2>
 
-              {draftLocation && lat != null && lng != null && (
+              {place === "moved" && saved && geo.kind === "ok" && (
+                <div ref={placeQuestion} tabIndex={-1} role="group" aria-label="Choose the location" className="mb-3">
+                  <p className="text-dense" role="status">
+                    <strong className="font-semibold">You are {awayLabel(distanceM(saved, geo))} from the place saved with this draft.</strong>{" "}
+                    Choose which location to send.
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-3">
+                    <Button type="button" variant="secondary" onClick={() => setPlaceChoice("saved")}>Keep the saved location</Button>
+                    <Button type="button" variant="secondary" onClick={useCurrentPlace}>Use where I am now</Button>
+                  </div>
+                </div>
+              )}
+
+              {place === "checking" && (
+                <div ref={placeQuestion} tabIndex={-1} className="mb-3 text-dense" role="status">
+                  Checking whether you have moved since you saved this draft.{" "}
+                  <button type="button" className="underline bg-transparent border-0 p-0 cursor-pointer text-ink font-medium" onClick={() => setPlaceChoice("saved")}>
+                    Keep the saved location
+                  </button>
+                </div>
+              )}
+
+              {usingSaved && place === "ok" && !manualPin && lat != null && lng != null && (
                 <p className="mb-3 text-dense">
                   Using the location saved with your draft.{" "}
-                  <button
-                    type="button"
-                    className="underline bg-transparent border-0 p-0 cursor-pointer text-ink font-medium"
-                    onClick={() => {
-                      setDraftLocation(false);
-                      if (geo.kind !== "ok") locate();
-                    }}
-                  >
+                  <button type="button" className="underline bg-transparent border-0 p-0 cursor-pointer text-ink font-medium" onClick={useCurrentPlace}>
                     Use where I am now
                   </button>{" "}
                   or{" "}
-                  <button
-                    type="button"
-                    className="underline bg-transparent border-0 p-0 cursor-pointer text-ink font-medium"
-                    onClick={() => placePin(lat, lng)}
-                  >
+                  <button type="button" className="underline bg-transparent border-0 p-0 cursor-pointer text-ink font-medium" onClick={() => placePin(lat, lng)}>
                     adjust the pin
                   </button>
                 </p>
               )}
 
-              {!draftLocation && geo.kind === "locating" && <LoadingState label="Finding your location" />}
+              {!usingSaved && geo.kind === "locating" && <LoadingState label="Finding your location" />}
 
-              {!draftLocation && geo.kind === "ok" && !manualPin && (
+              {!usingSaved && geo.kind === "ok" && !manualPin && (
                 <p className="mb-3 text-dense">
                   Located to within {metres(geo.accuracyM)}.{" "}
                   <button
@@ -371,17 +404,17 @@ function ReportComposerForm() {
                 </p>
               )}
 
-              {!draftLocation && geo.kind === "too-imprecise" && (
+              {!usingSaved && geo.kind === "too-imprecise" && (
                 <p className="mb-3 text-dense" style={{ color: "var(--st-breached)" }}>
                   GPS accuracy is {metres(geo.accuracyM)}. Place the pin on the map instead.
                 </p>
               )}
-              {!draftLocation && geo.kind === "denied" && (
+              {!usingSaved && geo.kind === "denied" && (
                 <p className="mb-3 text-dense" style={{ color: "var(--st-breached)" }}>
                   Location access is blocked for this site. Place the pin on the map instead.
                 </p>
               )}
-              {!draftLocation && geo.kind === "unavailable" && (
+              {!usingSaved && geo.kind === "unavailable" && (
                 <p className="mb-3 text-dense" style={{ color: "var(--st-breached)" }}>
                   Your device could not report a location. Place the pin on the map instead.
                 </p>
@@ -416,7 +449,7 @@ function ReportComposerForm() {
                 </div>
               )}
 
-              {!draftLocation && geo.kind !== "ok" && !manualPin && (
+              {!usingSaved && geo.kind !== "ok" && !manualPin && (
                 <p className="mt-3">
                   <button
                     type="button"
@@ -472,6 +505,12 @@ function ReportComposerForm() {
               {failed && (
                 <p className="text-meta" style={{ color: "var(--st-breached)" }} role="alert">
                   {failed} Nothing was lost — your photo and details are still here.
+                </p>
+              )}
+
+              {placeAsked && place !== "ok" && (
+                <p className="text-meta" style={{ color: "var(--st-breached)" }} role="alert">
+                  {place === "moved" ? "Choose which location to send first." : "Still checking your location. Wait a moment, or keep the saved location."}
                 </p>
               )}
 
