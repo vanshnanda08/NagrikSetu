@@ -412,6 +412,71 @@ class VerificationLoopIT extends IntegrationTestBase {
         lifecycle.submitForVerification(issue.getId(), crew.toActor(), PROOF, NOTE);
     }
 
+    // ------------------------------------------------------------------
+    // what the voter wrote
+    // ------------------------------------------------------------------
+
+    @Test
+    @DisplayName("staff on the complaint read why a repair failed, newest first and without the voter's identity")
+    void staffReadTheReasonWithoutTheName() throws Exception {
+        AppUser alice = citizen();
+        Issue issue = pending(alice);
+        vote(alice, issue, "NOT_FIXED", "The hole is still there by the bus stop").andExpect(status().isOk());
+        lifecycle.start(issue.getId(), crew.toActor(), "Crew back on site");
+        lifecycle.submitForVerification(issue.getId(), crew.toActor(), PROOF, NOTE);
+        clock.advanceHours(1);
+        vote(alice, issue, "NOT_FIXED", "Now the edge has sunk").andExpect(status().isOk());
+
+        AppUser admin = fixtures.user(Role.ADMIN, null, null);
+        AppUser wardOfficer = fixtures.user(Role.SUPERVISOR, null, fixtures.wardId(1));
+        for (AppUser staff : List.of(crew, supervisor, wardOfficer, admin)) {
+            String body = notes(staff, issue).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.length()").value(2))
+                    .andExpect(jsonPath("$[0].note").value("Now the edge has sunk"))
+                    .andExpect(jsonPath("$[0].round").value(2))
+                    .andExpect(jsonPath("$[1].note").value("The hole is still there by the bus stop"))
+                    .andReturn().getResponse().getContentAsString();
+            assertThat(body).doesNotContain(alice.getFullName(), alice.getEmail(), alice.getId().toString());
+        }
+    }
+
+    @Test
+    @DisplayName("nobody else can read the reason: other departments, citizens, guests and the public pages")
+    void theReasonStaysPrivate() throws Exception {
+        String reason = "The hole is still there by the bus stop";
+        AppUser alice = citizen();
+        AppUser bob = citizen();
+        Issue issue = pending(alice, bob);
+        vote(alice, issue, "NOT_FIXED", reason).andExpect(status().isOk());
+
+        for (AppUser outsider : List.of(alice, bob, fixtures.user(Role.STAFF, fixtures.departmentId("WATER"), null),
+                fixtures.user(Role.SUPERVISOR, fixtures.departmentId("WATER"), null))) {
+            notes(outsider, issue).andExpect(status().isForbidden());
+        }
+        mvc.perform(get("/api/v1/issues/{id}/verification-notes", issue.getId())).andExpect(status().isUnauthorized());
+        for (String page : List.of("", "/history", "/reports")) {
+            assertThat(mvc.perform(get("/api/v1/public/issues/" + issue.getId() + page)).andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString()).doesNotContain(reason);
+        }
+        assertThat(mvc.perform(get("/api/v1/me/verifications/{id}", issue.getId())
+                        .header(HttpHeaders.AUTHORIZATION, fixtures.bearer(bob))).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString()).doesNotContain(reason);
+    }
+
+    @Test
+    @DisplayName("a vote without a reason adds no note")
+    void noReasonNoNote() throws Exception {
+        AppUser alice = citizen();
+        Issue issue = pending(alice);
+        vote(alice, issue, "NOT_FIXED", "   ").andExpect(status().isOk());
+        notes(crew, issue).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+    }
+
+    private ResultActions notes(AppUser who, Issue issue) throws Exception {
+        return mvc.perform(get("/api/v1/issues/{id}/verification-notes", issue.getId())
+                .header(HttpHeaders.AUTHORIZATION, fixtures.bearer(who)));
+    }
+
     private ResultActions vote(AppUser who, Issue issue, String verdict) throws Exception {
         return vote(who, issue, verdict, null);
     }

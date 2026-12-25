@@ -5,6 +5,7 @@ import com.civictrack.user.auth.Actors;
 import com.civictrack.verification.VerificationService;
 import com.civictrack.verification.VerificationViewService;
 import com.civictrack.verification.dto.AwaitingVerdictDto;
+import com.civictrack.verification.dto.VerificationNoteDto;
 import com.civictrack.verification.dto.VerificationViewDto;
 import com.civictrack.verification.dto.VerifyRequest;
 import com.civictrack.verification.dto.VoteResultDto;
@@ -49,6 +50,13 @@ public class VerificationController {
                                 @Valid @RequestBody VerifyRequest body,
                                 @AuthenticationPrincipal Jwt jwt) {
         return VoteResultDto.from(verification.vote(id, actor(jwt), body.verdict(), body.reason()));
+    }
+
+    /** Why reporters said a repair had not worked: for staff on this complaint, without names. */
+    @GetMapping("/issues/{id}/verification-notes")
+    @PreAuthorize("hasAnyRole('STAFF','SUPERVISOR','ADMIN') and @issueGuard.canAct(#id, authentication)")
+    public List<VerificationNoteDto> notes(@PathVariable UUID id) {
+        return views.notes(id);
     }
 
     /** Fixes waiting on the caller's answer. */

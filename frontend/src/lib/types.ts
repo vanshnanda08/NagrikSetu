@@ -288,6 +288,13 @@ export interface VerificationView {
   required: number;
 }
 
+/** Why a reporter said a repair had not worked. Staff only; it never says who. */
+export interface VerificationNote {
+  round: number;
+  note: string;
+  createdAt: string;
+}
+
 export type SettleOutcome =
   | "STILL_OPEN"
   | "RESOLVED"

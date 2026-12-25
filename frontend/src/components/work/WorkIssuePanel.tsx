@@ -23,6 +23,7 @@ import { LoadingState } from "@/components/LoadingState";
 import { EmptyState } from "@/components/EmptyState";
 import { AdminCloseComplaint } from "./AdminCloseComplaint";
 import { AssigneePicker } from "./AssigneePicker";
+import { VerificationNotes } from "./VerificationNotes";
 import { IssueEngagement } from "@/components/IssueEngagement";
 import { useAuth } from "@/lib/auth";
 import { useCategories, useWards } from "@/lib/queries";
@@ -228,6 +229,8 @@ function IssueWork({ id }: { id: string }) {
         <Link href={`/supervisor/issues/${i.id}`} className="underline">Moderate complaint</Link>
         <Link href={`/supervisor/issues/${i.id}/cluster`} className="underline">Split or merge</Link>
       </p>}
+
+      <VerificationNotes issueId={i.id} />
 
       <div className="work-actions">
       <section className="mt-5 border-t border-rule pt-4">
