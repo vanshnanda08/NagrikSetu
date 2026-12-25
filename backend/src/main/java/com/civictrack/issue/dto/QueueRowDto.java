@@ -16,7 +16,7 @@ import java.util.UUID;
  * report, because an issue has as many landmarks as it has reporters and the
  * useful one is what the person who found the problem called the place.
  *
- * <p>This record carries {@code assignedTo}, which is exactly why it is in the
+ * <p>This record carries {@code assignedTo} and {@code escalatedTo}, which is exactly why it is in the
  * staff package and not in
  * {@link com.civictrack.publicapi.dto}. Nothing public may return it.
  *
@@ -48,6 +48,7 @@ public record QueueRowDto(
         Instant effectiveDeadline,
         int escalationLevel,
         UUID assignedTo,
+        UUID escalatedTo,
         String landmark
 ) {
     public static QueueRowDto from(QueueRow r) {
@@ -61,6 +62,6 @@ public record QueueRowDto(
                 r.getNeedsReview(), r.getReviewReason(),
                 r.getFirstReportedAt(), r.getDueAt(), r.getPausedSeconds(),
                 r.getDueAt().plusSeconds(r.getPausedSeconds()),
-                r.getEscalationLevel(), r.getAssignedTo(), r.getLandmark());
+                r.getEscalationLevel(), r.getAssignedTo(), r.getEscalatedTo(), r.getLandmark());
     }
 }

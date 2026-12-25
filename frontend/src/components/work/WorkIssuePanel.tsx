@@ -190,6 +190,7 @@ function IssueWork({ id }: { id: string }) {
     role: session.role,
     userId: session.userId,
     assignedTo: i.assignedTo,
+    escalatedTo: i.escalatedTo,
   };
   const action = nextAction(i.status, actorContext);
   const needsProof = action?.verb === "submit-for-verification";

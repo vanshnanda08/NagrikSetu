@@ -239,14 +239,15 @@ public interface IssueRepository extends JpaRepository<Issue, UUID> {
      * <p>{@code WHERE escalation_level = :expected} returns zero rows if a
      * concurrent transaction moved it first, and the caller treats zero as
      * "somebody beat me" and rolls back rather than writing a second
-     * escalation. This is what makes running the sweep twice, three times, or
+     * escalation. It never touches {@code assignedTo}: the crew member keeps the
+     * job, and the senior person is recorded beside them. This is what makes running the sweep twice, three times, or
      * on two instances at once produce the same result as running it once.
      */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
             UPDATE Issue i
                SET i.escalationLevel = :next,
-                   i.assignedTo = :owner,
+                   i.escalatedTo = :owner,
                    i.lastEscalatedAt = :now,
                    i.dueAt = :newDue,
                    i.updatedAt = :now
@@ -604,6 +605,7 @@ public interface IssueRepository extends JpaRepository<Issue, UUID> {
                    i.paused_seconds           AS pausedSeconds,
                    i.escalation_level         AS escalationLevel,
                    i.assigned_to              AS assignedTo,
+                   i.escalated_to             AS escalatedTo,
                    fr.landmark                AS landmark
             FROM issues i
             JOIN categories c ON c.code = i.category_code
@@ -619,7 +621,7 @@ public interface IssueRepository extends JpaRepository<Issue, UUID> {
             WHERE ((:readyToCloseOnly = TRUE AND i.status = 'RESOLVED')
                 OR (:readyToCloseOnly = FALSE AND i.status NOT IN ('CLOSED','REJECTED','RESOLVED')))
             """ + " AND " + IssueScope.SQL + """
-              AND (CAST(:assignedTo AS uuid) IS NULL OR i.assigned_to = CAST(:assignedTo AS uuid))
+              AND (CAST(:mine AS uuid) IS NULL OR CAST(:mine AS uuid) IN (i.assigned_to, i.escalated_to))
               AND (:unassignedOnly = FALSE OR i.assigned_to IS NULL)
               AND (:toAssignOnly = FALSE OR i.status IN ('NEW','ACKNOWLEDGED'))
             ORDER BY
@@ -635,7 +637,7 @@ public interface IssueRepository extends JpaRepository<Issue, UUID> {
                                  @Param("scopeAdmin") boolean scopeAdmin,
                                  @Param("scopeSupervisor") boolean scopeSupervisor,
                                  @Param("scopeActorId") UUID scopeActorId,
-                                 @Param("assignedTo") UUID assignedTo,
+                                 @Param("mine") UUID mine,
                                  @Param("unassignedOnly") boolean unassignedOnly,
                                  @Param("toAssignOnly") boolean toAssignOnly,
                                  @Param("readyToCloseOnly") boolean readyToCloseOnly,
@@ -765,7 +767,7 @@ public interface IssueRepository extends JpaRepository<Issue, UUID> {
         String getMergedIntoRef();
     }
 
-    /** One row of the staff queue. Carries assignedTo; never leaves the staff API. */
+    /** One row of the staff queue. Carries assignedTo and escalatedTo; never leaves the staff API. */
     interface QueueRow {
         UUID getId();
         String getPublicRef();
@@ -788,6 +790,7 @@ public interface IssueRepository extends JpaRepository<Issue, UUID> {
         long getPausedSeconds();
         int getEscalationLevel();
         UUID getAssignedTo();
+        UUID getEscalatedTo();
         String getLandmark();
     }
 

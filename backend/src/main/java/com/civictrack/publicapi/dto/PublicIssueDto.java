@@ -18,7 +18,7 @@ import java.util.UUID;
  * become public by default. Here the default runs the other way: a field
  * reaches the public only if somebody writes it into this record.
  *
- * <p>Never present, and never to be added: {@code assignedTo}, {@code resolvedBy},
+ * <p>Never present, and never to be added: {@code assignedTo}, {@code escalatedTo}, {@code resolvedBy},
  * any reporter id, any device id, any {@code actorId}, and the raw centroid
  * accumulators {@code sumW}/{@code sumWx}/{@code sumWy}. The accumulators are
  * excluded on a different ground from the identifiers -- not privacy but

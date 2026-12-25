@@ -235,6 +235,9 @@ public class ModerationService {
         source.setUpdatedAt(now);
 
         recomputer.apply(target, merged);
+        if (source.getEscalationLevel() > target.getEscalationLevel() && source.getEscalatedTo() != null) {
+            target.setEscalatedTo(source.getEscalatedTo());
+        }
         target.setEscalationLevel(Math.max(target.getEscalationLevel(), source.getEscalationLevel()));
         target.setReopenCount(Math.max(target.getReopenCount(), source.getReopenCount()));
         target.clearReview();

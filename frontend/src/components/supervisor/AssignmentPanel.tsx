@@ -275,18 +275,10 @@ function Board() {
   );
 }
 
-/**
- * Who holds the issue, in the right words. Before a crew is assigned, a holder
- * can only have come from escalation -- the SLA ladder hands assigned_to up to
- * a department head, ward officer or the commissioner -- and calling that
- * "assigned" would hide that nobody has been given the work.
- */
+/** Who is doing the work and, separately, who a late complaint was escalated to. */
 function holder(b: BoardRow): string {
-  if (!b.assigneeName) return "unassigned";
-  const preAssignment = b.row.status === "NEW" || b.row.status === "ACKNOWLEDGED";
-  return preAssignment
-    ? `escalated to ${b.assigneeName} (level ${b.row.escalationLevel}), no crew assigned`
-    : `assigned to ${b.assigneeName}`;
+  const work = b.assigneeName ? `assigned to ${b.assigneeName}` : "unassigned";
+  return b.escalatedToName ? `${work} · escalated to ${b.escalatedToName} (level ${b.row.escalationLevel})` : work;
 }
 
 function reporterLine(b: BoardRow): string {

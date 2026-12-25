@@ -77,14 +77,16 @@ public class EscalationService {
             // escalating because of a configuration gap, which is precisely the
             // failure mode DD-005 exists to prevent. The event records a null
             // owner, so the gap is visible rather than inferred, and the
-            // existing assignee is kept rather than being cleared.
+            // last senior person is kept rather than being cleared.
             log.warn("Escalation level {} for issue {} resolves to nobody ({} is unstaffed)",
                     nextLevel, issueId, ladder.resolverFor(nextLevel).describe());
         }
 
+        // Raised from the last senior person, or from the crew the first time.
+        UUID from = issue.getEscalatedTo() != null ? issue.getEscalatedTo() : issue.getAssignedTo();
         long breachedBy = slaService.breachedBySeconds(issue, now);
         escalationRepo.saveAndFlush(EscalationEvent.of(
-                issueId, nextLevel, issue.getAssignedTo(), nextOwner.orElse(null),
+                issueId, nextLevel, from, nextOwner.orElse(null),
                 EscalationReason.SLA_BREACH, breachedBy, now));
 
         Category category = categoryRepo.findById(issue.getCategoryCode()).orElseThrow();
@@ -92,7 +94,7 @@ public class EscalationService {
                 category, issue.getPriority(), nextLevel, now);
 
         int updated = issueRepo.advanceEscalation(issueId, currentLevel, nextLevel,
-                nextOwner.orElse(issue.getAssignedTo()), rearmed, now);
+                nextOwner.orElse(issue.getEscalatedTo()), rearmed, now);
         if (updated == 0) {
             // Somebody advanced the level between our lock and our update. The
             // row lock makes this all but impossible; treating it as an error

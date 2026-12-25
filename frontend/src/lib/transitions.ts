@@ -41,6 +41,8 @@ export interface ActorContext {
   userId: string;
   /** The issue's current assignee, or null. */
   assignedTo: string | null;
+  /** The senior person a late issue was escalated to, or null. */
+  escalatedTo: string | null;
 }
 
 export function nextAction(status: IssueStatus, actor: ActorContext): StaffAction | null {
@@ -50,7 +52,7 @@ export function nextAction(status: IssueStatus, actor: ActorContext): StaffActio
 
     case "ASSIGNED":
       // Guards.IS_ASSIGNEE: supervisors and admins pass regardless; a staff
-      // member must be the assignee. Offering it to somebody who would be
+      // member must be the assignee, or the person it was escalated to. Offering it to somebody who would be
       // refused is exactly the "disabled button" problem in another form.
       return canActAsAssignee(actor)
         ? { verb: "start", label: "Start work" }
@@ -79,7 +81,7 @@ export function nextAction(status: IssueStatus, actor: ActorContext): StaffActio
 
 function canActAsAssignee(actor: ActorContext): boolean {
   if (actor.role === "SUPERVISOR" || actor.role === "ADMIN") return true;
-  return actor.assignedTo !== null && actor.assignedTo === actor.userId;
+  return actor.userId === actor.assignedTo || actor.userId === actor.escalatedTo;
 }
 
 /**

@@ -36,6 +36,7 @@ public record IssueDto(
         Instant effectiveDeadline,
         int escalationLevel,
         UUID assignedTo,
+        UUID escalatedTo,
         Instant resolvedAt,
         int reopenCount
 ) {
@@ -54,7 +55,7 @@ public record IssueDto(
                 // a second definition of it in TypeScript is a second definition
                 // that can drift. SlaService.effectiveDeadline is the same sum.
                 issue.getDueAt().plusSeconds(issue.getPausedSeconds()),
-                issue.getEscalationLevel(), issue.getAssignedTo(),
+                issue.getEscalationLevel(), issue.getAssignedTo(), issue.getEscalatedTo(),
                 issue.getResolvedAt(), issue.getReopenCount());
     }
 }

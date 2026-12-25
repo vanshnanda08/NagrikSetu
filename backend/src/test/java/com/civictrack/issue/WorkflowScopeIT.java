@@ -90,7 +90,8 @@ class WorkflowScopeIT extends IntegrationTestBase {
     }
     @Test void actualParentEscalationOwnerCanWorkWithoutAccessToUnrelatedDepartmentTickets() throws Exception {
         var worker=fixtures.user(Role.STAFF,roads,null);var i=escalatedToParent(worker);
-        var owner=users.findById(i.getAssignedTo()).orElseThrow();
+        assertThat(i.getAssignedTo()).isEqualTo(worker.getId());
+        var owner=users.findById(i.getEscalatedTo()).orElseThrow();
         assertThat(owner.getDepartmentId()).isEqualTo(fixtures.departmentId("PUBLIC_WORKS"));
         var unrelated=issue("POTHOLE",ward2);
         read("/api/v1/issues/"+i.getId(),owner).andExpect(status().isOk());
@@ -105,6 +106,20 @@ class WorkflowScopeIT extends IntegrationTestBase {
         escalations.escalateOne(i.getId(),clock.instant());
         read("/api/v1/issues/"+i.getId(),owner).andExpect(status().isForbidden());
         read("/api/v1/supervisor/queue?tab=mine",owner).andExpect(jsonPath("$.length()").value(0));
+    }
+    @Test void theCrewKeepsTheJobThroughEveryEscalation() throws Exception {
+        var worker=fixtures.user(Role.STAFF,roads,null);var i=escalatedToParent(worker);
+        read("/api/v1/staff/queue?tab=mine",worker).andExpect(status().isOk()).andExpect(jsonPath("$[*].id",hasItem(i.getId().toString())));
+        read("/api/v1/staff/overview",worker).andExpect(jsonPath("$.personal.open").value(1));
+        act(i,worker,"start",Map.of()).andExpect(status().isOk());
+        clock.set(issues.findById(i.getId()).orElseThrow().getDueAt().plusSeconds(1));
+        escalations.escalateOne(i.getId(),clock.instant());
+        act(i,worker,"submit-for-verification",Map.of("proofPhotoUrl","https://example.test/after.jpg","note","Hole filled and compacted to road level"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("PENDING_VERIFICATION"))
+                .andExpect(jsonPath("$.assignedTo").value(worker.getId().toString()));
+        // Who it was raised to is for staff only, like the assignee.
+        String shown=mvc.perform(get("/api/v1/public/issues/"+i.getId())).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(shown).doesNotContain("escalatedTo",issues.findById(i.getId()).orElseThrow().getEscalatedTo().toString());
     }
     @Test void aStaffHeadGetsOnlyItsEscalatedAssignmentAndAccuratePersonalOverview() throws Exception {
         UUID parent=fixtures.departmentId("PUBLIC_WORKS");UUID previous=fixtures.departmentHeadId("PUBLIC_WORKS");
@@ -163,6 +178,7 @@ class WorkflowScopeIT extends IntegrationTestBase {
             var i=issue("POTHOLE",ward1);
             jdbc.update("UPDATE issues SET due_at=? WHERE id=?",java.sql.Timestamp.from(now.minusSeconds(1)),i.getId());
             escalations.escalateOne(i.getId(),now);
+            assertThat(issues.findById(i.getId()).orElseThrow().getEscalatedTo()).isNull();
             assertThat(issues.findById(i.getId()).orElseThrow().getAssignedTo()).isNull();
             assertThat(issues.findById(i.getId()).orElseThrow().getEscalationLevel()).isEqualTo(1);
         } finally { jdbc.update("UPDATE departments SET head_user_id=? WHERE id=?",previous,roads); }

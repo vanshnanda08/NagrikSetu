@@ -42,6 +42,9 @@ public enum Guards implements Guard {
     /**
      * Staff may only start or finish work assigned to them.
      *
+     * <p>So may the person a late issue was escalated to, whatever their role: a
+     * department head can be a STAFF account.
+     *
      * <p>Supervisors and administrators pass without being the assignee. That
      * is not a loophole: a supervisor covering for an absent crew member is
      * ordinary municipal practice, and the alternative -- reassigning the
@@ -55,7 +58,8 @@ public enum Guards implements Guard {
             if (actor.isSystem() || actor.isAdmin() || actor.role() == Role.SUPERVISOR) {
                 return true;
             }
-            return issue.getAssignedTo() != null && issue.getAssignedTo().equals(actor.id());
+            return actor.id() != null
+                    && (actor.id().equals(issue.getAssignedTo()) || actor.id().equals(issue.getEscalatedTo()));
         }
 
         @Override

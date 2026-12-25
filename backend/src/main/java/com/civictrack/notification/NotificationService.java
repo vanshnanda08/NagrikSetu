@@ -77,6 +77,9 @@ public class NotificationService {
                 if (issue.getAssignedTo() != null) {
                     recipients.add(issue.getAssignedTo());
                 }
+                if (issue.getEscalatedTo() != null) {
+                    recipients.add(issue.getEscalatedTo());
+                }
                 send(List.copyOf(recipients), issue, NotificationType.REOPENED,
                         "Reopened: " + what + " " + ref,
                         event.note() == null ? "This issue has been reopened." : event.note() + ".");

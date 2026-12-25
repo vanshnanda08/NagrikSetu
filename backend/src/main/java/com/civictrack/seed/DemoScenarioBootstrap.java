@@ -27,7 +27,7 @@ public class DemoScenarioBootstrap implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         int changed = jdbc.update("""
                 UPDATE issues SET due_at = ?, paused_seconds = 0, escalation_level = 0,
-                                  last_escalated_at = NULL, updated_at = ?
+                                  last_escalated_at = NULL, escalated_to = NULL, updated_at = ?
                 WHERE id = (
                     SELECT id FROM issues
                     WHERE status IN ('NEW','ACKNOWLEDGED','ASSIGNED','IN_PROGRESS','REOPENED')

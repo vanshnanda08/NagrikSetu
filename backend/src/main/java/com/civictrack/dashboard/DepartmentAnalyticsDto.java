@@ -22,9 +22,8 @@ public record DepartmentAnalyticsDto(
     /**
      * One member of crew. A fix is attributed to whoever <em>submitted it for
      * verification</em>, not to whoever the issue happens to be assigned to when
-     * it settles -- escalation hands {@code assigned_to} up the ladder, so the
-     * assignee at the end is often a supervisor and not the person who did the
-     * work. {@code medianResolutionHours} is null below the minimum sample.
+     * it settles: work can be reassigned, so the assignee at the end is not
+     * always the person who did it. {@code medianResolutionHours} is null below the minimum sample.
      */
     public record StaffRow(UUID id, String name, long fixesClaimed, long resolved, long reopened,
                            Double reopenRate, Double medianResolutionHours,

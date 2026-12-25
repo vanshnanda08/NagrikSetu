@@ -45,7 +45,7 @@ class PatialaMigrationIT extends IntegrationTestBase {
                     FROM issues i JOIN reports r ON r.issue_id = i.id
                     """);
 
-            var flyway = Flyway.configure().dataSource(source).load();
+            var flyway = Flyway.configure().dataSource(source).target("11").load();
             assertThat(flyway.migrate().migrationsExecuted).isEqualTo(1);
             flyway.validate();
 

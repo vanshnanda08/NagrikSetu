@@ -8,6 +8,7 @@ import com.civictrack.sla.escalation.EscalationEventRepository;
 import com.civictrack.sla.escalation.EscalationService;
 import com.civictrack.support.Fixtures;
 import com.civictrack.support.MutableClock;
+import com.civictrack.user.Role;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -99,13 +100,36 @@ class EscalationLadderIT extends IntegrationTestBase {
     }
 
     @Test
-    @DisplayName("escalation reassigns the issue to the new owner")
-    void escalationMovesOwnership() {
-        Issue issue = escalateFromLevel(2);
+    @DisplayName("escalation names the senior person and leaves the crew member's job alone")
+    void escalationKeepsTheCrew() {
+        UUID crew = fixtures.user(Role.STAFF, fixtures.departmentId("ROADS"), null).getId();
+        Issue issue = fixtures.breachedIssue("POTHOLE", now);
+        issue.setAssignedTo(crew);
+        issue.setEscalationLevel(2);
+        issues.saveAndFlush(issue);
+        escalationService.escalateOne(issue.getId(), now);
 
-        assertThat(issues.findById(issue.getId()).orElseThrow().getAssignedTo())
+        Issue after = issues.findById(issue.getId()).orElseThrow();
+        assertThat(after.getEscalatedTo())
                 .as("escalation that does not change who is accountable is only a counter")
                 .isEqualTo(fixtures.wardOfficerId(1));
+        assertThat(after.getAssignedTo()).isEqualTo(crew);
+    }
+
+    @Test
+    @DisplayName("each event records who it was raised from: the crew first, then the last senior person")
+    void eventsRecordTheChain() {
+        UUID crew = fixtures.user(Role.STAFF, fixtures.departmentId("ROADS"), null).getId();
+        Issue issue = fixtures.breachedIssue("POTHOLE", now);
+        issue.setAssignedTo(crew);
+        issues.saveAndFlush(issue);
+        escalationService.escalateOne(issue.getId(), now);
+        escalationService.escalateOne(issue.getId(),
+                issues.findById(issue.getId()).orElseThrow().getDueAt().plusSeconds(1));
+
+        assertThat(escalations.findByIssueIdOrderByLevelAsc(issue.getId()))
+                .extracting(EscalationEvent::getFromUserId)
+                .containsExactly(crew, fixtures.departmentHeadId("ROADS"));
     }
 
     private Issue escalateFromLevel(int startingLevel) {

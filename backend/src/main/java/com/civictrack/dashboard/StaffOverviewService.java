@@ -26,7 +26,9 @@ import static com.civictrack.dashboard.DashboardQueries.OPEN;
 public class StaffOverviewService {
     private static final int PREVIEW = 6;
     private static final String DEPARTMENT_SCOPE = "(i.department_id = :department AND (CAST(:ward AS uuid) IS NULL OR i.ward_id = CAST(:ward AS uuid)))";
-    private static final String VISIBLE_SCOPE = "(" + DEPARTMENT_SCOPE + " OR (i.assigned_to = :member AND i.escalation_level > 0 AND i.last_escalated_at IS NOT NULL))";
+    /** Work given to this person, and late work escalated to them. The same rule as the "mine" queue. */
+    private static final String MINE = ":member IN (i.assigned_to, i.escalated_to)";
+    private static final String VISIBLE_SCOPE = "(" + DEPARTMENT_SCOPE + " OR i.escalated_to = :member)";
     private final NamedParameterJdbcTemplate jdbc;
     private final IssueRepository issues;
     private final Clock clock;
@@ -59,15 +61,16 @@ public class StaffOverviewService {
                            i.due_at + make_interval(secs => i.paused_seconds)) AS department_overdue,
                        COUNT(*) FILTER (WHERE %s AND i.status IN ('NEW','ACKNOWLEDGED')) AS needs_assignment,
                        COUNT(*) FILTER (WHERE %s AND i.status = 'PENDING_VERIFICATION') AS department_waiting,
-                       COUNT(*) FILTER (WHERE i.assigned_to = :member) AS mine_open,
-                       COUNT(*) FILTER (WHERE i.assigned_to = :member AND i.status IN %s AND
+                       COUNT(*) FILTER (WHERE %s) AS mine_open,
+                       COUNT(*) FILTER (WHERE %s AND i.status IN %s AND
                            CAST(:now AS timestamptz) > i.due_at + make_interval(secs => i.paused_seconds)) AS mine_overdue,
-                       COUNT(*) FILTER (WHERE i.assigned_to = :member AND i.status IN ('ASSIGNED','REOPENED')) AS mine_ready,
-                       COUNT(*) FILTER (WHERE i.assigned_to = :member AND i.status = 'IN_PROGRESS') AS mine_progress,
-                       COUNT(*) FILTER (WHERE i.assigned_to = :member AND i.status = 'PENDING_VERIFICATION') AS mine_waiting
+                       COUNT(*) FILTER (WHERE %s AND i.status IN ('ASSIGNED','REOPENED')) AS mine_ready,
+                       COUNT(*) FILTER (WHERE %s AND i.status = 'IN_PROGRESS') AS mine_progress,
+                       COUNT(*) FILTER (WHERE %s AND i.status = 'PENDING_VERIFICATION') AS mine_waiting
                 FROM issues i
                 WHERE %s AND i.merged_into_id IS NULL AND %s
-                """.formatted(DEPARTMENT_SCOPE, DEPARTMENT_SCOPE, CLOCK_RUNNING, DEPARTMENT_SCOPE, DEPARTMENT_SCOPE, CLOCK_RUNNING, OPEN, VISIBLE_SCOPE), params,
+                """.formatted(DEPARTMENT_SCOPE, DEPARTMENT_SCOPE, CLOCK_RUNNING, DEPARTMENT_SCOPE, DEPARTMENT_SCOPE,
+                        MINE, MINE, CLOCK_RUNNING, MINE, MINE, MINE, OPEN, VISIBLE_SCOPE), params,
                 (rs, row) -> new Totals(
                         new StaffOverviewDto.Personal(rs.getLong("mine_open"), rs.getLong("mine_overdue"),
                                 rs.getLong("mine_ready"), rs.getLong("mine_progress"), rs.getLong("mine_waiting")),
@@ -75,11 +78,11 @@ public class StaffOverviewService {
                                 rs.getLong("needs_assignment"), rs.getLong("department_waiting"))));
         var stageRows = jdbc.query("""
                 SELECT i.status, COUNT(*) FILTER (WHERE %s) AS total,
-                       COUNT(*) FILTER (WHERE i.assigned_to = :member) AS mine
+                       COUNT(*) FILTER (WHERE %s) AS mine
                 FROM issues i
                 WHERE %s AND i.merged_into_id IS NULL AND %s
                 GROUP BY i.status
-                """.formatted(DEPARTMENT_SCOPE, OPEN, VISIBLE_SCOPE), params,
+                """.formatted(DEPARTMENT_SCOPE, MINE, OPEN, VISIBLE_SCOPE), params,
                 (rs, row) -> new StaffOverviewDto.Stage(rs.getString("status"), rs.getLong("total"), rs.getLong("mine")));
         var stages = List.of(IssueStatus.NEW, IssueStatus.REOPENED, IssueStatus.ACKNOWLEDGED,
                 IssueStatus.ASSIGNED, IssueStatus.IN_PROGRESS, IssueStatus.PENDING_VERIFICATION).stream()

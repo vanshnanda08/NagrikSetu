@@ -168,7 +168,10 @@ export interface StaffIssue {
   /** dueAt + pausedSeconds, computed server-side. */
   effectiveDeadline: string;
   escalationLevel: number;
+  /** Who does the work. */
   assignedTo: string | null;
+  /** The senior person a late complaint was raised to. They do not replace the crew. */
+  escalatedTo: string | null;
   resolvedAt: string | null;
   reopenCount: number;
 }
@@ -207,7 +210,10 @@ export interface QueueRow {
   pausedSeconds: number;
   effectiveDeadline: string;
   escalationLevel: number;
+  /** Who does the work. */
   assignedTo: string | null;
+  /** The senior person a late complaint was raised to. They do not replace the crew. */
+  escalatedTo: string | null;
   landmark: string | null;
 }
 
@@ -492,6 +498,7 @@ export interface BoardRow {
   reporters: { id: string; fullName: string }[];
   anonymousReporters: number;
   assigneeName: string | null;
+  escalatedToName: string | null;
 }
 
 export interface Member {

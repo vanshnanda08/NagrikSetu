@@ -16,9 +16,9 @@ import { nextAction, waitingOn, type ActorContext } from "./transitions";
  * `TransitionPolicy` and, for the critical path, against the running server.
  */
 
-const crew: ActorContext = { role: "STAFF", userId: "u1", assignedTo: "u1" };
-const otherCrew: ActorContext = { role: "STAFF", userId: "u2", assignedTo: "u1" };
-const supervisor: ActorContext = { role: "SUPERVISOR", userId: "s1", assignedTo: "u1" };
+const crew: ActorContext = { role: "STAFF", userId: "u1", assignedTo: "u1", escalatedTo: null };
+const otherCrew: ActorContext = { role: "STAFF", userId: "u2", assignedTo: "u1", escalatedTo: null };
+const supervisor: ActorContext = { role: "SUPERVISOR", userId: "s1", assignedTo: "u1", escalatedTo: null };
 
 describe("nextAction mirrors TransitionPolicy", () => {
   it("offers acknowledge on a new issue", () => {
@@ -44,6 +44,13 @@ describe("nextAction mirrors TransitionPolicy", () => {
     expect(waitingOn("ASSIGNED", otherCrew)).toMatch(/somebody else/i);
   });
 
+  it("keeps the crew's action after escalation, and lets the senior person act too", () => {
+    const raised = { role: "STAFF" as const, assignedTo: "u1", escalatedTo: "head" };
+    expect(nextAction("IN_PROGRESS", { ...raised, userId: "u1" })?.verb).toBe("submit-for-verification");
+    expect(nextAction("IN_PROGRESS", { ...raised, userId: "head" })?.verb).toBe("submit-for-verification");
+    expect(nextAction("IN_PROGRESS", { ...raised, userId: "u2" })).toBeNull();
+  });
+
   it("lets a supervisor act regardless of assignee, as the guard does", () => {
     expect(nextAction("ASSIGNED", supervisor)?.verb).toBe("start");
     expect(nextAction("IN_PROGRESS", supervisor)?.verb).toBe("submit-for-verification");
@@ -52,7 +59,7 @@ describe("nextAction mirrors TransitionPolicy", () => {
   it("offers start work on a reopened issue with no assignee check", () => {
     // REOPENED -> IN_PROGRESS carries no IS_ASSIGNEE guard on the server: a
     // reopened issue may have lost its assignee and somebody must pick it up.
-    expect(nextAction("REOPENED", { role: "STAFF", userId: "u9", assignedTo: null })?.verb).toBe(
+    expect(nextAction("REOPENED", { role: "STAFF", userId: "u9", assignedTo: null, escalatedTo: null })?.verb).toBe(
       "start",
     );
   });

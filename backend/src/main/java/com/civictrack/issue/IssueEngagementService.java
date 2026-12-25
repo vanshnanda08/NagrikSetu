@@ -77,6 +77,7 @@ public class IssueEngagementService {
         if (citizen) {
             List<UUID> staff = new ArrayList<>();
             if (issue.getAssignedTo() != null) staff.add(issue.getAssignedTo());
+            if (issue.getEscalatedTo() != null && !staff.contains(issue.getEscalatedTo())) staff.add(issue.getEscalatedTo());
             if (staff.isEmpty()) {
                 staff.addAll(jdbc.queryForList("SELECT head_user_id FROM departments WHERE id=? AND head_user_id IS NOT NULL",
                         UUID.class, issue.getDepartmentId()));

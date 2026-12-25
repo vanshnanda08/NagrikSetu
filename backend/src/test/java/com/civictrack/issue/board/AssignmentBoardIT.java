@@ -26,6 +26,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -124,18 +125,20 @@ class AssignmentBoardIT extends IntegrationTestBase {
     }
 
     @Test
-    @DisplayName("an escalated NEW issue still needs a crew: it is on the to-assign tab though escalation gave it a holder")
+    @DisplayName("an escalated NEW issue still needs a crew: it is on both tabs, and the board names the senior person")
     void escalatedWorkIsStillToAssign() throws Exception {
-        // What the SLA ladder does: hands assigned_to up to the commissioner
-        // without any ASSIGNED transition. Found by the browser walk, where
-        // every escalated issue had vanished from a null-assignee filter.
-        jdbc.update("UPDATE issues SET assigned_to = ?, escalation_level = 4 WHERE id = ?",
+        // What the SLA ladder does: raises it to the commissioner. Nobody has
+        // been given the work, so it is unassigned as well as escalated.
+        jdbc.update("UPDATE issues SET escalated_to = ?, escalation_level = 4 WHERE id = ?",
                 fixtures.adminId(), issue.getId());
 
         mvc.perform(get("/api/v1/supervisor/queue?tab=to_assign").header(HttpHeaders.AUTHORIZATION, fixtures.bearer(roadsHead)))
-                .andExpect(jsonPath("$[*].row.id", hasItem(issue.getId().toString())));
+                .andExpect(jsonPath("$[*].row.id", hasItem(issue.getId().toString())))
+                .andExpect(jsonPath("$[0].assigneeName").value(nullValue()))
+                .andExpect(jsonPath("$[0].escalatedToName").value(jdbc.queryForObject(
+                        "SELECT full_name FROM users WHERE id = ?", String.class, fixtures.adminId())));
         mvc.perform(get("/api/v1/supervisor/queue?tab=unassigned").header(HttpHeaders.AUTHORIZATION, fixtures.bearer(roadsHead)))
-                .andExpect(jsonPath("$[*].row.id", not(hasItem(issue.getId().toString()))));
+                .andExpect(jsonPath("$[*].row.id", hasItem(issue.getId().toString())));
     }
 
     private ResultActions act(AppUser who, String verb, String body) throws Exception {
