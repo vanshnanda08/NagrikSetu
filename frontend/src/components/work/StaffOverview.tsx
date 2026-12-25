@@ -88,7 +88,7 @@ export function StaffOverview() {
         </div>
         <div id="staff-overview-content" className="dashboard-detail-body" tabIndex={0} role="region" aria-label={view === "mine" ? "My priorities" : view === "department" ? "Department priorities" : "Workload by status"}>
           {view === "workload" ? <>
-            <p className="text-dense text-ink-muted mb-3">Open complaints in your department{data.ward ? " and assigned ward" : ""}. Your assignments also include complaints handed to you through escalation. Verification clocks are paused while citizens check a fix.</p>
+            <p className="text-dense text-ink-muted mb-3">Open complaints in your department{data.ward ? " and assigned ward" : ""}. Your assignments also include complaints escalated to you. Verification clocks are paused while citizens check a fix.</p>
             <table className="staff-workload-table">
               <caption className="sr-only">Open complaints by status, department total and assigned to you</caption>
               <thead><tr><th scope="col">Status</th><th scope="col">Department</th><th scope="col">Yours</th></tr></thead>

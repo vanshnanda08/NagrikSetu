@@ -13,11 +13,26 @@ import { ApiError, request } from "@/lib/api";
 import { invalidateAfterModeration } from "@/lib/moderation";
 import type { Member } from "@/lib/types";
 
-export function AssigneePicker({ issueId, departmentId }: { issueId: string; departmentId: string }) {
+/** The server's own minimum (ReassignRequest). */
+const MIN_HANDOVER_REASON = 20;
+
+interface AssigneePickerProps {
+  issueId: string;
+  departmentId: string;
+  /** Set when the work is moving to somebody else: who has it now, or null for nobody. */
+  handOverFrom?: string | null;
+  onDone?: () => void;
+}
+
+/** Chooses who does the work: the first time, or when it has to move to another person. */
+export function AssigneePicker({ issueId, departmentId, handOverFrom, onDone }: AssigneePickerProps) {
+  const handOver = handOverFrom !== undefined;
   const { authed, session } = useAuth();
   const qc = useQueryClient();
   const [assignee, setAssignee] = useState<string | null>(null);
   const [note, setNote] = useState("");
+
+  const reasonLeft = handOver ? Math.max(0, MIN_HANDOVER_REASON - note.trim().length) : 0;
 
   const members = useQuery({
     ...workflowRefresh,
@@ -29,29 +44,30 @@ export function AssigneePicker({ issueId, departmentId }: { issueId: string; dep
   const assign = useMutation({
     mutationFn: () =>
       authed((token) =>
-        request(`/issues/${issueId}/assign`, {
-          method: "POST",
-          token,
-          body: { assigneeId: assignee, note: note.trim() || undefined },
-        }),
+        handOver
+          ? request(`/issues/${issueId}/reassign`, { method: "POST", token, body: { assigneeId: assignee, reason: note.trim() } })
+          : request(`/issues/${issueId}/assign`, { method: "POST", token, body: { assigneeId: assignee, note: note.trim() || undefined } }),
       ),
     onSuccess: () => {
       invalidateAfterModeration(qc);
+      onDone?.();
     },
   });
+
+  const choices = members.data?.filter((member) => member.id !== handOverFrom);
 
   return (
     <div className="assignee-picker mt-4" style={{ maxWidth: 560 }}>
       {members.isPending && <LoadingState label="Loading the department" />}
       {members.isError && <ErrorState action="Loading the department" problem={(members.error as ApiError)?.problem} onRetry={() => void members.refetch()} />}
-      {members.data && members.data.length === 0 && (
-        <p className="text-dense">Nobody in this department can be assigned work yet.</p>
+      {choices?.length === 0 && (
+        <p className="text-dense">{handOver ? "Nobody else in this department can take this work." : "Nobody in this department can be assigned work yet."}</p>
       )}
-      {members.data && members.data.length > 0 && (
+      {choices && choices.length > 0 && (
         <fieldset className="border-0 p-0 m-0">
-          <legend className="text-meta text-ink-muted mb-1">Assign to</legend>
+          <legend className="text-meta text-ink-muted mb-1">{handOver ? "Give the work to" : "Assign to"}</legend>
           <ul className="list-none p-0 m-0 border-t border-rule">
-            {members.data.map((m) => (
+            {choices.map((m) => (
               <li key={m.id} className="border-b border-rule">
                 <label className="flex items-center gap-3 py-2 cursor-pointer" style={{ minHeight: "var(--hit-min)" }}>
                   <input
@@ -73,14 +89,25 @@ export function AssigneePicker({ issueId, departmentId }: { issueId: string; dep
         </fieldset>
       )}
       <div className="mt-3">
-        <TextField label="Note (optional)" value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} />
+        {handOver ? (
+          <TextField
+            label="Why is it moving?"
+            hint={`At least ${MIN_HANDOVER_REASON} characters${reasonLeft && note.trim() ? `, ${reasonLeft} more needed` : ""}. Only municipal staff can see this.`}
+            value={note}
+            maxLength={2000}
+            required
+            onChange={(e) => setNote(e.target.value)}
+          />
+        ) : (
+          <TextField label="Note (optional)" value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} />
+        )}
       </div>
-      <div className="work-action-footer mt-3">
-        <Button disabled={!members.data?.some(member => member.id === assignee) || members.isFetching || assign.isPending} onClick={() => assign.mutate()}>
-          {assign.isPending ? "Assigning…" : "Assign"}
+      <div className={handOver ? "mt-3" : "work-action-footer mt-3"}>
+        <Button disabled={!choices?.some(member => member.id === assignee) || reasonLeft > 0 || members.isFetching || assign.isPending} onClick={() => assign.mutate()}>
+          {assign.isPending ? "Saving…" : handOver ? "Hand over the work" : "Assign"}
         </Button>
       </div>
-      {assign.isError && <ErrorState action="Assigning" problem={(assign.error as ApiError)?.problem} />}
+      {assign.isError && <ErrorState action={handOver ? "Handing over the work" : "Assigning"} problem={(assign.error as ApiError)?.problem} />}
     </div>
   );
 }

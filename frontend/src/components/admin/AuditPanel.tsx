@@ -141,7 +141,7 @@ export default function AuditLogPage() {
         }}
       >
         <Select label="Kind" value={draft.kind} onChange={(v) => setDraft({ ...draft, kind: v })}
-          options={[["", "Everything"], ["STATUS", "Status changes"], ["ESCALATION", "Escalations"], ["MODERATION", "Moderation"]]} />
+          options={[["", "Everything"], ["STATUS", "Status changes"], ["ESCALATION", "Escalations"], ["MODERATION", "Moderation"], ["REASSIGNMENT", "Work handed over"]]} />
         <label className="flex flex-col gap-1 text-meta">
           Ticket
           <input value={draft.issueRef} onChange={(e) => setDraft({ ...draft, issueRef: e.target.value })}
@@ -250,6 +250,6 @@ function Select({ label, value, onChange, options }: {
   );
 }
 
-const kindWord = (k: string) => (k === "STATUS" ? "Status" : k === "ESCALATION" ? "Escalation" : "Moderation");
+const kindWord = (k: string) => (k === "STATUS" ? "Status" : k === "ESCALATION" ? "Escalation" : k === "REASSIGNMENT" ? "Handover" : "Moderation");
 const roleWord = (r: string) =>
   ({ CITIZEN: "Citizen", STAFF: "Crew", SUPERVISOR: "Supervisor", ADMIN: "Administrator", SYSTEM: "The system" })[r] ?? r;

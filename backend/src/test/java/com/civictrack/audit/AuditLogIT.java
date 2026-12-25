@@ -97,6 +97,22 @@ class AuditLogIT extends IntegrationTestBase {
     }
 
     @Test
+    @DisplayName("a handover is in the log with both people and the reason, and has its own filter")
+    void handoversAreLogged() throws Exception {
+        AppUser from = fixtures.user(Role.STAFF, fixtures.departmentId("ROADS"), null);
+        AppUser to = fixtures.user(Role.STAFF, fixtures.departmentId("ROADS"), null);
+        jdbc.update("INSERT INTO issue_reassignments (issue_id, from_user_id, to_user_id, actor_id, actor_role, reason, created_at)"
+                        + " VALUES (?, ?, ?, ?, 'SUPERVISOR', 'On leave until next Monday', now())",
+                issue.getId(), from.getId(), to.getId(), roadsHead.getId());
+        mvc.perform(get("/api/v1/admin/audit?kind=REASSIGNMENT").header(HttpHeaders.AUTHORIZATION, fixtures.bearer(admin)))
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.items[0].actorName").value(roadsHead.getFullName()))
+                .andExpect(jsonPath("$.items[0].note").value(
+                        from.getFullName() + " → " + to.getFullName() + " · On leave until next Monday"));
+        assertTotal("issueRef=" + issue.getPublicRef(), 4);
+    }
+
+    @Test
     @DisplayName("filters narrow by kind, issue, actor role, level and date")
     void filters() throws Exception {
         assertTotal("kind=STATUS", 1);

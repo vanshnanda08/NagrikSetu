@@ -13,10 +13,11 @@ import java.util.List;
 
 /**
  * The audit log's SQL (blueprint 3.21): every status transition, every
- * escalation and every moderation action, newest first, as one list.
+ * escalation, every moderation action and every reassignment, newest first, as
+ * one list.
  *
- * <p>It is a UNION over three tables that are each append-only by convention
- * (status history, escalation events, the moderation log), so the log is a
+ * <p>It is a UNION over four tables that are each append-only by convention
+ * (status history, escalation events, the moderation log, reassignments), so the log is a
  * view of the system's own records and not a fourth copy that could drift from
  * them. Filters are appended as fixed SQL fragments with bound values; nothing
  * a caller sends is ever concatenated into the statement.
@@ -38,7 +39,7 @@ public class AuditQueries {
                        'Level ' || e.level || ' escalation',
                        NULL, NULL, e.level, 'SYSTEM', NULL,
                        e.reason
-                         || COALESCE(' · handed to ' || tu.full_name, '')
+                         || COALESCE(' · raised to ' || tu.full_name, '')
                          || COALESCE(' · ' || (e.breached_by_seconds / 3600) || ' h overdue', ''), e.id
                 FROM escalation_events e
                 LEFT JOIN users tu ON tu.id = e.to_user_id
@@ -46,6 +47,13 @@ public class AuditQueries {
                 SELECT 'MODERATION', m.created_at, m.issue_id, m.action,
                        NULL, NULL, NULL, m.actor_role, m.actor_id, m.note, m.id
                 FROM moderation_actions m
+              UNION ALL
+                SELECT 'REASSIGNMENT', r.created_at, r.issue_id, 'Work handed over',
+                       NULL, NULL, NULL, r.actor_role, r.actor_id,
+                       COALESCE(fu.full_name, 'Nobody') || ' → ' || nu.full_name || ' · ' || r.reason, r.id
+                FROM issue_reassignments r
+                LEFT JOIN users fu ON fu.id = r.from_user_id
+                JOIN users nu ON nu.id = r.to_user_id
             )
             """;
 

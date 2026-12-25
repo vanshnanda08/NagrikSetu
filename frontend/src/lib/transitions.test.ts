@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ISSUE_STATUSES } from "./status";
-import { nextAction, waitingOn, type ActorContext } from "./transitions";
+import { canHandOverWork, nextAction, waitingOn, type ActorContext } from "./transitions";
 
 /**
  * The transition table, as the work view renders it.
@@ -72,6 +72,13 @@ describe("nextAction mirrors TransitionPolicy", () => {
     // Absent, not disabled (blueprint §3.15).
     for (const s of ["PENDING_VERIFICATION", "RESOLVED", "CLOSED", "REJECTED"] as const) {
       expect(nextAction(s, supervisor), s).toBeNull();
+    }
+  });
+
+  it("lets work be handed over only while somebody holds it", () => {
+    for (const status of ["ASSIGNED", "IN_PROGRESS", "REOPENED"] as const) expect(canHandOverWork(status)).toBe(true);
+    for (const status of ["NEW", "ACKNOWLEDGED", "PENDING_VERIFICATION", "RESOLVED", "CLOSED", "REJECTED"] as const) {
+      expect(canHandOverWork(status)).toBe(false);
     }
   });
 

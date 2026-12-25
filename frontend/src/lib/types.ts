@@ -501,6 +501,13 @@ export interface BoardRow {
   escalatedToName: string | null;
 }
 
+/** Who is responsible for a complaint, by name. Staff only. */
+export interface Assignment {
+  assigneeName: string | null;
+  escalatedToName: string | null;
+  changes: { from: string | null; to: string; by: string; reason: string; createdAt: string }[];
+}
+
 export interface Member {
   id: string;
   fullName: string;
@@ -535,7 +542,7 @@ export interface WardOption {
   allowed: boolean;
 }
 
-export type AuditKind = "STATUS" | "ESCALATION" | "MODERATION";
+export type AuditKind = "STATUS" | "ESCALATION" | "MODERATION" | "REASSIGNMENT";
 
 export interface AuditEntry {
   at: string;

@@ -190,6 +190,14 @@ public class GlobalExceptionHandler {
         return pd;
     }
 
+    @ExceptionHandler(com.civictrack.issue.ReassignmentRefusedException.class)
+    ProblemDetail onReassignmentRefused(com.civictrack.issue.ReassignmentRefusedException ex) {
+        ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        pd.setType(URI.create(BASE + "reassignment-refused"));
+        pd.setTitle("Cannot hand over this work");
+        return pd;
+    }
+
     @ExceptionHandler(com.civictrack.dashboard.AnalyticsRefusedException.class)
     ProblemDetail onAnalyticsRefused(com.civictrack.dashboard.AnalyticsRefusedException ex) {
         ProblemDetail pd = ProblemDetail.forStatusAndDetail(ex.status(), ex.getMessage());

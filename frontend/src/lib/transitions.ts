@@ -84,6 +84,10 @@ function canActAsAssignee(actor: ActorContext): boolean {
   return actor.userId === actor.assignedTo || actor.userId === actor.escalatedTo;
 }
 
+/** Work somebody holds and has not finished. Mirrors IssueReassignmentService on the server. */
+export const canHandOverWork = (status: IssueStatus): boolean =>
+  status === "ASSIGNED" || status === "IN_PROGRESS" || status === "REOPENED";
+
 /**
  * What the issue is waiting on, when there is nothing for this person to do.
  *

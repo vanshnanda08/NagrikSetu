@@ -10,7 +10,7 @@ import java.util.UUID;
  * dashboard uses.
  */
 public record AuditFilter(
-        /** STATUS, ESCALATION or MODERATION. */
+        /** STATUS, ESCALATION, MODERATION or REASSIGNMENT. */
         String kind,
         /** An issue's public reference, e.g. CT-2026-000123. */
         String issueRef,
