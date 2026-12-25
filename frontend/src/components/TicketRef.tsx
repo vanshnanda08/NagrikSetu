@@ -47,7 +47,7 @@ export function TicketRef({ publicRef, issueId, size = "inline", copyable = fals
       {copyable && (
         <button
           type="button"
-          className="text-meta text-ink underline cursor-pointer bg-transparent border-0 p-2"
+          className="min-h-11 px-2 text-meta underline cursor-pointer"
           onClick={async () => {
             try {
               await navigator.clipboard.writeText(publicRef);

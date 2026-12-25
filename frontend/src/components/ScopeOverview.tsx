@@ -29,9 +29,9 @@ export function ScopeOverview({ m, charts = true, compact = false }: { m: ScopeM
       <div className="scope-metric-grid grid grid-cols-2 lg:grid-cols-4 gap-3 u-stagger">
         <MetricTile
           label={compact ? "Overdue complaints" : "Currently overdue"}
-          emphasis={m.overdueCount > 0}
+          alert={m.overdueCount > 0}
           {...(m.overdueCount > 0
-            ? { value: m.overdueCount.toLocaleString("en-IN"), trend: compact ? "Past the running deadline" : "Breached and still on the clock" }
+            ? { value: m.overdueCount.toLocaleString("en-IN"), trend: compact ? "Past the running deadline" : "Past the deadline and not finished" }
             : { value: "0", trend: "Nothing is overdue" })}
         />
         <MetricTile label={compact ? "Open complaints" : "Open issues"} value={m.openCount.toLocaleString("en-IN")} trend={compact ? "Active department workload" : undefined} />
@@ -52,7 +52,7 @@ export function ScopeOverview({ m, charts = true, compact = false }: { m: ScopeM
             : { pending: needs(m, m.resolvedWithTime, "a median", compact) })}
         />
         <MetricTile
-          label="SLA compliance"
+          label="Fixed on time"
           {...(sla
             ? {
                 value: sla,

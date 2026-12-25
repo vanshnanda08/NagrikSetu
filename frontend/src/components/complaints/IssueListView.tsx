@@ -12,7 +12,7 @@ import { SkeletonIssueList } from "@/components/Skeleton";
 import { IssueRow } from "@/components/IssueRow";
 import { Button } from "@/components/Button";
 import { useCategories, useIssues, useWards } from "@/lib/queries";
-import { ISSUE_STATUSES, isOverdue, statusWord } from "@/lib/status";
+import { ISSUE_STATUSES, statusWord } from "@/lib/status";
 import { ageLabel } from "@/lib/format";
 import type { ApiError } from "@/lib/api";
 
@@ -129,10 +129,8 @@ function IssueIndexInner() {
                 wardName={i.wardName}
                 status={i.status}
                 distinctReporterCount={i.distinctReporterCount}
-                overdue={isOverdue(i.status, i.effectiveDeadline)}
                 ageLabel={ageLabel(i.firstReportedAt)}
                 effectiveDeadline={i.effectiveDeadline}
-                pausedSeconds={i.pausedSeconds}
                 resolvedAt={i.resolvedAt}
               />
             ))}

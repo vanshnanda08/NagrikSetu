@@ -19,7 +19,6 @@ import { StatusRule } from "@/components/StatusRule";
 import { useAuth } from "@/lib/auth";
 import { ApiError, request } from "@/lib/api";
 import { invalidateAfterModeration } from "@/lib/moderation";
-import { isOverdue } from "@/lib/status";
 import { WorkIssuePanel } from "@/components/work/WorkIssuePanel";
 import { QueueSortControl, workQueueSort } from "@/components/work/QueueSortControl";
 import { absoluteDateTime } from "@/lib/format";
@@ -304,7 +303,6 @@ function Row({
 }) {
   const params = useSearchParams();
   const r = b.row;
-  const overdue = isOverdue(r.status, r.effectiveDeadline);
 
   return (
     <li className="border-b border-rule py-3">
@@ -322,7 +320,7 @@ function Row({
         </div>
         <div className="flex-1 min-w-[18rem]">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <StatusRule status={r.status} overdue={overdue} audience="staff" />
+            <StatusRule status={r.status} audience="staff" />
             <Link href={ticketDetailsHref(r.id, params.toString())} className="text-ref font-mono text-ink underline">
               {r.publicRef}
             </Link>
@@ -330,7 +328,6 @@ function Row({
             <DeadlineCountdown
               status={r.status}
               effectiveDeadline={r.effectiveDeadline}
-              pausedSeconds={r.pausedSeconds}
               resolvedAt={null}
             />
           </div>

@@ -12,8 +12,7 @@ import type { Priority } from "@/lib/types";
  *
  * The band is carried by weight and by a filled-segment meter, which also
  * makes it ordinal at a glance: four segments, filled to the band. The exact
- * score is available on hover and long-press via `title`, per blueprint §4,
- * and is also in the accessible name so it is not mouse-only.
+ * score is available on hover and long-press via `title`.
  */
 
 const BANDS: Record<Priority, { label: string; filled: number }> = {
@@ -30,7 +29,7 @@ export interface PriorityBadgeProps {
 
 export function PriorityBadge({ priority, score }: PriorityBadgeProps) {
   const band = BANDS[priority];
-  const detail = score == null ? band.label : `${band.label} priority, score ${score.toFixed(1)}`;
+  const detail = score == null ? undefined : `Priority score ${score.toFixed(1)}`;
 
   return (
     <span className="inline-flex items-center gap-1.5" title={detail}>
@@ -47,8 +46,7 @@ export function PriorityBadge({ priority, score }: PriorityBadgeProps) {
           />
         ))}
       </span>
-      <span className="text-meta">{band.label}</span>
-      <span className="sr-only">{detail}</span>
+      <span className="text-meta">{band.label} priority</span>
     </span>
   );
 }

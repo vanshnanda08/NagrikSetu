@@ -13,7 +13,6 @@ import { Button } from "@/components/Button";
 import { IssueRow } from "@/components/IssueRow";
 import { useAuth } from "@/lib/auth";
 import { ApiError, request } from "@/lib/api";
-import { isOverdue } from "@/lib/status";
 import { ageLabel } from "@/lib/format";
 import { keys } from "@/lib/queries";
 import type { AwaitingVerdict, MyReportsPage } from "@/lib/types";
@@ -124,10 +123,8 @@ export default function MyReportsPageRoute() {
                   wardName={r.issue.wardName}
                   status={r.issue.status}
                   distinctReporterCount={r.issue.distinctReporterCount}
-                  overdue={isOverdue(r.issue.status, r.issue.effectiveDeadline)}
                   ageLabel={ageLabel(r.reportedAt)}
                   effectiveDeadline={r.issue.effectiveDeadline}
-                  pausedSeconds={r.issue.pausedSeconds}
                   resolvedAt={r.issue.resolvedAt}
                   landmark={r.landmark}
                 />

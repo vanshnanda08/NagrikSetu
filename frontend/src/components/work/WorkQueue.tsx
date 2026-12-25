@@ -19,7 +19,6 @@ import { DeadlineCountdown } from "@/components/DeadlineCountdown";
 import { useAuth } from "@/lib/auth";
 import { ApiError, request } from "@/lib/api";
 import { workHref } from "@/lib/navigation";
-import { isOverdue } from "@/lib/status";
 import type { QueueRow } from "@/lib/types";
 
 const TABS = [
@@ -73,9 +72,9 @@ export function WorkQueue() {
               <div className="flex flex-wrap items-center gap-2"><span className="font-mono text-ref font-semibold">{row.publicRef}</span><PriorityBadge priority={row.priority} score={row.priorityScore} /></div>
               <time dateTime={row.firstReportedAt} className="text-meta text-ink-muted">Added {absoluteDateTime(row.firstReportedAt)}</time>
               <strong className="text-body">{row.categoryName}</strong>
-              <StatusRule status={row.status} overdue={isOverdue(row.status, row.effectiveDeadline)} audience="staff" />
+              <StatusRule status={row.status} audience="staff" />
               <div className="text-meta text-ink-muted">{row.wardName}{row.landmark ? ` · ${row.landmark}` : ""}</div>
-              <div className="flex flex-wrap items-center gap-2 text-meta"><span>{row.distinctReporterCount} reporter{row.distinctReporterCount === 1 ? "" : "s"}</span><DeadlineCountdown status={row.status} effectiveDeadline={row.effectiveDeadline} pausedSeconds={row.pausedSeconds} /></div>
+              <div className="flex flex-wrap items-center gap-2 text-meta"><span>{row.distinctReporterCount} reporter{row.distinctReporterCount === 1 ? "" : "s"}</span><DeadlineCountdown status={row.status} effectiveDeadline={row.effectiveDeadline} /></div>
             </Link>
           </li>)}</ol>
         </div>}

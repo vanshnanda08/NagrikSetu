@@ -1,39 +1,29 @@
 @import "tailwindcss";
 @import "./civic-interface.css";
 @import "./dashboard.css";
-@import "./committed-light.css";
 @import "./viewport-layout.css";
 @import "./team-performance.css";
 
-/* Light presentation from origin/main at 011ecb5c04192b1823065a2d4c248630c853add8.
-   Independent of saved preferences and operating-system appearance.
-   Status hues remain paired with their centralized labels and shapes. */
+/* One light theme. Status colours always come with an icon and a word. */
 :root {
   color-scheme: only light;
-  --surface: #eaf3fa;
-  --surface-raised: #f4f8fc;
-  --surface-sunk: #EFEFEA;
+  --surface: #f3f7fa;
+  --surface-raised: #ffffff;
+  --surface-sunk: #e6eef5;
   --ink: #0b2540;
   --ink-muted: #46607a;
   --ink-faint: #46607a;
-  --rule: rgba(11, 59, 94, .16);
+  --rule: #d5dfe8;
   --rule-strong: #6f879d;
   --brand-primary: #0b3b5e;
   --brand-primary-hover: #082c47;
   --brand-ink: #FFFFFF;
-  --nav-selected: #0b3b5e;
-  --brand-orange: #c85a0a;
+  --brand-orange: #bf5509;
   --logo-detail: #e8761e;
   --logo-pin: #0b3b5e;
   --logo-bridge: #FFFFFF;
   --logo-highlight: #5aa9d6;
 
-  --glass-fill: rgba(255, 255, 255, .45);
-  --glass-thin-fill: rgba(255, 255, 255, .6);
-  --glass-edge: rgba(255, 255, 255, .6);
-  --glass-solid: #f8fbff;
-  --glass-highlight: rgba(255, 255, 255, .4);
-  --glass-shadow: inset 0 1px 0 rgba(255,255,255,.8), inset 0 -1px 0 rgba(255,255,255,.15), 0 8px 32px rgba(15,23,42,.08);
 
   --st-new: #4A5568;
   --st-active: #1D4ED8;
@@ -45,28 +35,24 @@
   --st-rejected: #6B645F;
   --chart-context: #6d7784;
   --chart-mark: #565B61;
-  --tile-emph-bg: #B91C1C;
-  --tile-emph-ink: #FFFFFF;
-  --tile-emph-ink-muted: #FEE2E2;
-
-  --font-stack-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, sans-serif;
+  
+  --font-stack-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-stack-mono: var(--font-plex-mono), ui-monospace, monospace;
   --font-stack-serif: var(--font-stack-sans);
-  --size-display: 2rem; --lh-display: 2.5rem; --ls-display: -0.025em;
+  --size-display: 2rem; --lh-display: 2.25rem; --ls-display: -0.025em;
+  --size-title: 1.75rem;
   --size-heading: 1.25rem; --lh-heading: 1.75rem; --ls-heading: -0.015em;
   --size-body: 1rem; --lh-body: 1.625rem;
   --size-dense: 0.875rem; --lh-dense: 1.375rem;
   --size-meta: 0.8125rem; --lh-meta: 1.25rem;
   --size-ref: 0.875rem; --lh-ref: 1.375rem;
   --measure-prose: 68ch; --measure-form: 48ch;
-  --radius: 28px; --radius-sm: 8px;
+  --radius: 12px; --radius-sm: 8px;
   --radius-pill: 999px;
-  --space-panel: 24px; --space-gap: 20px;
-  --overlay: rgb(23 43 58 / 0.42);
+    --overlay: rgb(23 43 58 / 0.42);
   --hit-min: 44px;
-  --shadow-1: 0 1px 3px rgb(23 43 58 / 0.04);
-  --shadow-2: 0 3px 12px rgb(23 43 58 / 0.06);
-  --shadow-3: 0 12px 36px rgb(23 43 58 / 0.14);
+  /* Only for things that float: menus, dialogs and notices. */
+  --shadow-float: 0 8px 24px rgb(11 37 64 / 0.14);
   --dur-instant: 80ms; --dur-fast: 140ms; --dur-base: 200ms; --dur-slow: 240ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
@@ -87,9 +73,6 @@
   --color-brand-primary: var(--brand-primary);
   --color-brand-ink: var(--brand-ink);
 
-  --color-tile-emph-bg: var(--tile-emph-bg);
-  --color-tile-emph-ink: var(--tile-emph-ink);
-  --color-tile-emph-ink-muted: var(--tile-emph-ink-muted);
 
   --color-st-new: var(--st-new);
   --color-st-active: var(--st-active);
@@ -105,7 +88,7 @@
   --font-serif: var(--font-stack-serif);
 
 
-  --text-display: var(--size-display);
+  --text-display: var(--size-title);
   --text-display--line-height: var(--lh-display);
   --text-display--letter-spacing: var(--ls-display);
   --text-display--font-weight: 600;
@@ -141,11 +124,6 @@
   to   { opacity: 1; transform: none; }
 }
 
-@keyframes fade {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-
 /* A sweep, not a pulse. A pulsing block draws the eye repeatedly to a thing
    that is not there yet; a single directional sweep reads as "loading" and
    then gets out of the way. */
@@ -161,25 +139,9 @@
   animation: rise var(--dur-slow) var(--ease-decelerate) backwards;
 }
 
-.u-fade {
-  animation: fade var(--dur-base) var(--ease-standard) backwards;
-}
-
 /* Keep populated lists fully opaque so status text remains readable while
    asynchronous results arrive. */
 .u-stagger > * { animation: none; }
-
-/* Lift on hover, settle on press. The press state matters more than the hover:
-   phones have no hover, and a card that visibly takes the tap is the only
-   feedback a touch user gets before the page changes. */
-.u-lift {
-  transition:
-    transform var(--dur-fast) var(--ease-standard),
-    box-shadow var(--dur-fast) var(--ease-standard),
-    background-color var(--dur-fast) var(--ease-standard);
-}
-.u-lift:hover { transform: translateY(-1px); box-shadow: var(--shadow-2); }
-.u-lift:active { transform: translateY(0); box-shadow: var(--shadow-1); }
 
 .u-press {
   transition:
@@ -268,8 +230,7 @@
   animation: dialogIn var(--dur-base) var(--ease-decelerate);
 }
 .ct-dialog::backdrop {
-  background: rgb(23 43 58 / 0.42);
-
+  background: var(--overlay);
 }
 @keyframes dialogIn {
   from { opacity: 0; transform: translateY(10px) scale(0.985); }
@@ -279,15 +240,14 @@
 
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--surface); color: var(--ink); font-family: var(--font-stack-sans); font-size: var(--size-body); line-height: var(--lh-body); font-variant-numeric: tabular-nums; }
-.text-display, .text-heading, .text-figure { font-family: var(--font-stack-sans); font-variant-numeric: tabular-nums; }
-.text-figure { font-size: 2rem; line-height: 1.15; font-weight: 600; letter-spacing: -0.025em; }
+.text-display, .text-heading { font-family: var(--font-stack-sans); font-variant-numeric: tabular-nums; }
 .text-key { font-size: var(--size-meta); font-weight: 500; color: var(--ink-muted); }
 :focus-visible { outline: 3px solid var(--brand-primary); outline-offset: 3px; border-radius: var(--radius-sm); }
 ::selection { background: var(--surface-sunk); color: var(--ink); }
 @media (prefers-reduced-motion: reduce) {
   :root { --dur-instant: 0.01ms; --dur-fast: 0.01ms; --dur-base: 0.01ms; --dur-slow: 0.01ms; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
-  .u-rise, .u-fade, .u-stagger > *, .ct-dialog[open] { animation: none !important; opacity: 1; transform: none; }
+  .u-rise, .u-stagger > *, .ct-dialog[open] { animation: none !important; opacity: 1; transform: none; }
   .u-skeleton { animation: none !important; background: var(--rule); }
-  .u-lift:hover, .u-press:active { transform: none; }
+  .u-press:active { transform: none; }
 }

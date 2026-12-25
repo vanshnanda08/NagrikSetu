@@ -29,7 +29,7 @@ import { IssueEngagement } from "@/components/IssueEngagement";
 import { useAuth } from "@/lib/auth";
 import { useCategories, useWards } from "@/lib/queries";
 import { ApiError, request } from "@/lib/api";
-import { isOverdue, statusWord } from "@/lib/status";
+import { statusWord } from "@/lib/status";
 import { nextAction, waitingOn, type ActorContext } from "@/lib/transitions";
 import { proofSchema, MIN_PROOF_NOTE, type ProofValues } from "@/lib/schemas";
 import { ageLabel, reporters } from "@/lib/format";
@@ -186,7 +186,6 @@ function IssueWork({ id }: { id: string }) {
   const categoryName =
     categories.data?.find((c) => c.code === i.categoryCode)?.displayName ?? i.categoryCode;
   const wardName = wards.data?.find((w) => w.id === i.wardId)?.name ?? "";
-  const overdue = isOverdue(i.status, i.effectiveDeadline);
   const actorContext: ActorContext = {
     role: session.role,
     userId: session.userId,
@@ -202,13 +201,12 @@ function IssueWork({ id }: { id: string }) {
       {closedNotice && <p role="status" className="mt-3 text-dense">Complaint closed. The reason is recorded in its history and audit log.</p>}
       <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2">
         <TicketRef publicRef={i.publicRef} />
-        <StatusRule status={i.status} overdue={overdue} audience="staff" />
+        <StatusRule status={i.status} audience="staff" />
         <PriorityBadge priority={i.priority} score={i.priorityScore} />
         <span className="ml-auto">
           <DeadlineCountdown
             status={i.status}
             effectiveDeadline={i.effectiveDeadline}
-            pausedSeconds={i.pausedSeconds}
             resolvedAt={i.resolvedAt}
           />
         </span>

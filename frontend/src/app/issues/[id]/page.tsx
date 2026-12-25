@@ -91,9 +91,9 @@ export default function IssueDetailPage({ params, searchParams }: { params: Prom
         <BackToWork href={backToWork} />
         <div className="issue-reference-row">
           <TicketRef publicRef={i.publicRef} copyable />
-          <StatusRule status={i.status} overdue={overdue} />
+          <StatusRule status={i.status} />
           <PriorityBadge priority={i.priority} score={i.priorityScore} />
-          <span className="issue-deadline"><DeadlineCountdown status={i.status} effectiveDeadline={i.effectiveDeadline} pausedSeconds={i.pausedSeconds} resolvedAt={i.resolvedAt} /></span>
+          <span className="issue-deadline"><DeadlineCountdown status={i.status} effectiveDeadline={i.effectiveDeadline} resolvedAt={i.resolvedAt} /></span>
         </div>
         <div className="issue-heading-row">
           <div><h1 className="text-display">{i.categoryName}</h1><p className="text-dense text-ink-muted">{i.wardName}{i.departmentName ? ` · ${i.departmentName}` : ""} · {ageLabel(i.firstReportedAt)}</p></div>

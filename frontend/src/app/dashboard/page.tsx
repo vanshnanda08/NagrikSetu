@@ -89,7 +89,7 @@ function CityDashboard() {
               <ErrorState action="Loading the dashboard" problem={(summary.error as ApiError)?.problem} onRetry={() => void summary.refetch()} />
             )}
             {summary.data && <>
-              <MetricTile label="Currently overdue" emphasis={summary.data.overdueCount !== null && summary.data.overdueCount > 0}
+              <MetricTile label="Currently overdue" alert={summary.data.overdueCount !== null && summary.data.overdueCount > 0}
                 {...(summary.data.overdueCount === null
                   ? { pending: FAILED }
                   : { value: summary.data.overdueCount.toLocaleString("en-IN"), trend: "Breached and still on the clock" })} />
@@ -231,7 +231,7 @@ function Breaching() {
           {(all ? breaching.data : breaching.data.slice(0, BREACHING_SHOWN)).map((b) => (
             <li key={b.id} className="border-b border-rule py-3 flex flex-wrap items-center gap-x-5 gap-y-1">
               <TicketRef publicRef={b.publicRef} issueId={b.id} />
-              <StatusRule status={b.status} overdue />
+              <StatusRule status={b.status} />
               <span className="text-dense">
                 <Link href={`/issues/${b.id}`} className="text-ink underline">
                   {b.categoryName}

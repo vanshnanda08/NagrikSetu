@@ -18,7 +18,6 @@ import { LoadingState } from "@/components/LoadingState";
 import { useAuth } from "@/lib/auth";
 import { ApiError, request } from "@/lib/api";
 import { absoluteDateTime, timeAgo } from "@/lib/format";
-import { isOverdue } from "@/lib/status";
 import { workHref } from "@/lib/navigation";
 import type { StaffOverview as Overview } from "@/lib/types";
 
@@ -64,7 +63,7 @@ export function StaffOverview() {
       <section className="dashboard-metrics" tabIndex={0} aria-label="Your work and department statistics">
         <div className="dashboard-metric-grid">
           <MetricTile label="Your open assignments" value={count(data.personal.open)} trend={`${count(data.personal.awaitingVerification)} awaiting citizen verification`} />
-          <MetricTile label="Your overdue work" value={count(data.personal.overdue)} emphasis={data.personal.overdue > 0} trend="Running clocks past their deadline" />
+          <MetricTile label="Your overdue work" value={count(data.personal.overdue)} alert={data.personal.overdue > 0} trend="Running clocks past their deadline" />
           <MetricTile label="Ready to start" value={count(data.personal.readyToStart)} trend="Your assigned or reopened complaints" />
           <MetricTile label="In progress" value={count(data.personal.inProgress)} trend="Repairs you are working on" />
           <MetricTile label="Department open" value={count(data.departmentWork.open)} trend="All active complaints in your scope" />
@@ -104,7 +103,7 @@ export function StaffOverview() {
             {rows.length === 0 && <EmptyState message={view === "mine" ? "Nothing assigned to you. Your department’s work is available under Department priorities." : "No open complaints in your department scope."} />}
             <ol className="list-none m-0 p-0">{rows.map(row => <li key={row.id}><IssueRow
               {...row} href={workHref("", { view: "mine", tab: view === "mine" ? "mine" : "all", issue: row.id })}
-              overdue={isOverdue(row.status, row.effectiveDeadline)} ageLabel={timeAgo(row.firstReportedAt)} audience="staff"
+              ageLabel={timeAgo(row.firstReportedAt)} audience="staff"
             /></li>)}</ol>
           </>}
         </div>
