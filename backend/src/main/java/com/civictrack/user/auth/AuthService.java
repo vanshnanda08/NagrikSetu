@@ -24,6 +24,17 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class AuthService {
 
+    /**
+     * How long a just-used refresh token still works.
+     *
+     * <p>A page reloaded twice quickly sends the same token twice: the first
+     * answer, with the replacement, is thrown away by the browser. Without this
+     * the second request looks like theft and signs the person out. The cost is
+     * that a stolen token replayed inside the window is not noticed, which is
+     * why it is seconds and is counted from the first use.
+     */
+    static final java.time.Duration REUSE_GRACE = java.time.Duration.ofSeconds(10);
+
     private final UserRepository users;
     private final PasswordEncoder passwordEncoder;
     private final TokenService tokens;
@@ -69,7 +80,14 @@ public class AuthService {
         if (sessions.isEmpty()) throw new InvalidCredentialsException("The session has expired. Sign in again.");
         var session = sessions.get(0);
         UUID family = (UUID) session.get("family_id");
-        if (session.get("consumed_at") != null || Boolean.TRUE.equals(session.get("revoked"))) {
+        var consumed = (java.sql.Timestamp) session.get("consumed_at");
+        // Sign-out, a password change and a removed device revoke the family, and
+        // that is checked first, so the grace period can never outlive them.
+        boolean revoked = Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT bool_or(revoked) FROM refresh_sessions WHERE family_id = ?", Boolean.class, family));
+        boolean usedTooLongAgo = consumed != null
+                && clock.instant().isAfter(consumed.toInstant().plus(REUSE_GRACE));
+        if (revoked || usedTooLongAgo) {
             jdbc.update("UPDATE refresh_sessions SET revoked = true WHERE family_id = ?", family);
             throw new InvalidCredentialsException("This session was reused. Sign in again.");
         }
@@ -85,7 +103,8 @@ public class AuthService {
         // token: over thirty days a user can change department, be demoted, or
         // be deactivated, and a refreshed access token must reflect the account
         // as it is now rather than as it was when the refresh token was minted.
-        jdbc.update("UPDATE refresh_sessions SET consumed_at = ?, last_used_at = ? WHERE token_hash = ?",
+        // COALESCE keeps the first use: repeating a token must not extend its grace.
+        jdbc.update("UPDATE refresh_sessions SET consumed_at = COALESCE(consumed_at, ?), last_used_at = ? WHERE token_hash = ?",
                 java.sql.Timestamp.from(clock.instant()), java.sql.Timestamp.from(clock.instant()),
                 TokenDigests.sha256(refreshToken));
         return new Authenticated(user, tokens.issue(user, family));
