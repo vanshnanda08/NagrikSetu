@@ -38,7 +38,7 @@ import type { CompressedImage } from "@/lib/compressImage";
 import type { StaffIssue } from "@/lib/types";
 import { useSignIn } from "@/lib/signInDialog";
 import { canCloseComplaint } from "@/lib/adminClosure";
-import { ticketDetailsHref } from "@/lib/navigation";
+import { canSupervise, ticketDetailsHref } from "@/lib/navigation";
 
 /**
  * Work view (blueprint §3.15).
@@ -186,6 +186,7 @@ function IssueWork({ id }: { id: string }) {
   const categoryName =
     categories.data?.find((c) => c.code === i.categoryCode)?.displayName ?? i.categoryCode;
   const wardName = wards.data?.find((w) => w.id === i.wardId)?.name ?? "";
+  const supervises = canSupervise(session.role);
   const actorContext: ActorContext = {
     role: session.role,
     userId: session.userId,
@@ -199,42 +200,32 @@ function IssueWork({ id }: { id: string }) {
     <>
       {issue.isError && <ErrorState action="Refreshing this complaint" problem={(issue.error as ApiError)?.problem} onRetry={() => void issue.refetch()} />}
       {closedNotice && <p role="status" className="mt-3 text-dense">Complaint closed. The reason is recorded in its history and audit log.</p>}
-      <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2">
-        <TicketRef publicRef={i.publicRef} />
-        <StatusRule status={i.status} audience="staff" />
-        <PriorityBadge priority={i.priority} score={i.priorityScore} />
-        <span className="ml-auto">
-          <DeadlineCountdown
-            status={i.status}
-            effectiveDeadline={i.effectiveDeadline}
-            resolvedAt={i.resolvedAt}
-          />
-        </span>
-      </div>
-
-      <AdministrativeClosureNotice status={i.status} resolvedAt={i.resolvedAt} />
-      <h2 className="mt-3 text-heading">{categoryName}</h2>
-      <p className="mt-1 text-dense text-ink-muted">
+      <TicketRef publicRef={i.publicRef} />
+      <h2 className="text-heading">{categoryName}</h2>
+      <p className="text-dense text-ink-muted">
         {wardName ? `${wardName} · ` : ""}
         {reporters(i.distinctReporterCount)} · {ageLabel(i.firstReportedAt)}
         {i.escalationLevel > 0 ? ` · escalated to level ${i.escalationLevel}` : ""}
       </p>
+      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+        <StatusRule status={i.status} audience="staff" />
+        <PriorityBadge priority={i.priority} score={i.priorityScore} />
+        <DeadlineCountdown status={i.status} effectiveDeadline={i.effectiveDeadline} resolvedAt={i.resolvedAt} />
+      </div>
+      <AdministrativeClosureNotice status={i.status} resolvedAt={i.resolvedAt} />
 
-      <p className="mt-2">
-        <Link href={`/issues/${i.id}/cluster`} className="text-dense underline text-ink">
-          How these reports were grouped
-        </Link>
+      <WorkAssignment issue={i} canHandOver={supervises} />
+      <p className="mt-1 flex flex-wrap gap-x-4 text-dense">
+        <Link href={`/issues/${i.id}/cluster`} className="inline-flex items-center min-h-11 underline">How these reports were grouped</Link>
+        {supervises && <>
+          <Link href={`/supervisor/issues/${i.id}`} className="inline-flex items-center min-h-11 underline">Moderate complaint</Link>
+          <Link href={`/supervisor/issues/${i.id}/cluster`} className="inline-flex items-center min-h-11 underline">Split or merge</Link>
+        </>}
       </p>
-      {(session.role === "SUPERVISOR" || session.role === "ADMIN") && <p className="work-context-tools mt-3 flex flex-wrap gap-3 text-dense">
-        <Link href={`/supervisor/issues/${i.id}`} className="underline">Moderate complaint</Link>
-        <Link href={`/supervisor/issues/${i.id}/cluster`} className="underline">Split or merge</Link>
-      </p>}
-
-      <WorkAssignment issue={i} canHandOver={session.role === "SUPERVISOR" || session.role === "ADMIN"} />
       <VerificationNotes issueId={i.id} />
 
       <div className="work-actions">
-      <section className="mt-5 border-t border-rule pt-4">
+      <section className="mt-3 border-t border-rule pt-4">
         {action ? (
           <>
             <h3 className="text-heading">{action.label}</h3>
@@ -242,11 +233,11 @@ function IssueWork({ id }: { id: string }) {
             {needsProof ? (
               <>
                 <p className="mt-1 text-dense text-ink-muted" style={{ maxWidth: "var(--measure-prose)" }}>
-                  This does not resolve the issue. It sends the fix to the people
-                  who reported it, and they decide. The clock pauses while they do.
+                  The people who reported this will check the repair and decide if it
+                  is fixed. The deadline is paused while they check.
                 </p>
 
-                <div className="mt-4" style={{ maxWidth: 520 }}>
+                <div className="mt-3" style={{ maxWidth: 520 }}>
                   <PhotoUploader
                     onChange={(img) => {
                       setProof(img);
@@ -258,10 +249,10 @@ function IssueWork({ id }: { id: string }) {
                   />
                 </div>
 
-                <label className="mt-4 flex flex-col gap-1" style={{ maxWidth: "var(--measure-prose)" }}>
-                  <span className="text-meta">What was done</span>
+                <label className="mt-3 flex flex-col gap-1" style={{ maxWidth: "var(--measure-prose)" }}>
+                  <span className="text-dense font-medium">What was done</span>
                   <span id="proof-note-help" className="text-meta text-ink-muted">
-                    At least {MIN_PROOF_NOTE} characters. This is shown to everyone who reported it.
+                    At least {MIN_PROOF_NOTE} characters, {(noteValue ?? "").trim().length} so far. Shown publicly.
                   </span>
                   <textarea
                     {...proofForm.register("note")}
@@ -271,9 +262,6 @@ function IssueWork({ id }: { id: string }) {
                     className="bg-surface-raised border border-rule px-3 py-2 text-body"
                     style={{ borderRadius: "var(--radius)" }}
                   />
-                  <span className="text-meta text-ink-muted">
-                    {(noteValue ?? "").trim().length} of {MIN_PROOF_NOTE} characters
-                  </span>
                   {proofForm.formState.errors.note && (
                     <span id="proof-note-error" className="text-meta" style={{ color: "var(--st-breached)" }} role="alert">
                       {proofForm.formState.errors.note.message}
@@ -283,9 +271,11 @@ function IssueWork({ id }: { id: string }) {
               </>
             ) : (
               <label className="mt-3 flex flex-col gap-1" style={{ maxWidth: "var(--measure-prose)" }}>
-                <span className="text-meta">Note (optional)</span>
+                <span className="text-dense font-medium">Note (optional)</span>
+                <span id="work-note-help" className="text-meta text-ink-muted">Shown publicly in the complaint’s history.</span>
                 <textarea
                   {...proofForm.register("note")}
+                  aria-describedby="work-note-help"
                   rows={2}
                   className="bg-surface-raised border border-rule px-3 py-2 text-body"
                   style={{ borderRadius: "var(--radius)" }}
@@ -306,7 +296,7 @@ function IssueWork({ id }: { id: string }) {
               </div>
             )}
 
-            <div className="work-action-footer mt-5">
+            <div className="mt-4">
               <Button
                 onClick={
                   needsProof
@@ -323,12 +313,18 @@ function IssueWork({ id }: { id: string }) {
           </>
         ) : (
           <>
-            <h3 className="text-heading">{statusWord(i.status, "staff")}</h3>
-            <p className="mt-2 text-body" style={{ maxWidth: "var(--measure-prose)" }}>
-              {waitingOn(i.status, actorContext)}
-            </p>
-            {i.status === "ACKNOWLEDGED" && i.departmentId && (session.role === "SUPERVISOR" || session.role === "ADMIN") && (
-              <AssigneePicker issueId={i.id} departmentId={i.departmentId} />
+            {i.status === "ACKNOWLEDGED" && i.departmentId && supervises ? (
+              <>
+                <h3 className="text-heading">Assign this complaint</h3>
+                <AssigneePicker issueId={i.id} departmentId={i.departmentId} />
+              </>
+            ) : (
+              <>
+                <h3 className="text-heading">{statusWord(i.status, "staff")}</h3>
+                <p className="mt-1 text-dense" style={{ maxWidth: "var(--measure-prose)" }}>
+                  {waitingOn(i.status, actorContext)}
+                </p>
+              </>
             )}
           </>
         )}
@@ -344,11 +340,8 @@ export function WorkIssuePanel({ issueId, closeHref }: { issueId: string; closeH
   const params = useSearchParams();
   return <section id="selected-complaint" tabIndex={-1} className="work-issue" aria-label="Selected complaint">
     <div className="work-detail-toolbar">
-      <span className="text-meta font-semibold">Work actions</span>
-      <div className="flex flex-wrap gap-2">
-      <Link href={ticketDetailsHref(issueId, params.toString())} className="work-context-link">View ticket details</Link>
-      <Link href={closeHref} scroll={false} className="work-close underline text-dense">Back to queue</Link>
-      </div>
+      <Link href={closeHref} scroll={false} className="underline">← Back to queue</Link>
+      <Link href={ticketDetailsHref(issueId, params.toString())} className="underline">Details</Link>
     </div>
     <div key={issueId} className="work-detail-scroll" tabIndex={0} role="region" aria-label="Issue work and proof">
       <IssueWork key={issueId} id={issueId} />

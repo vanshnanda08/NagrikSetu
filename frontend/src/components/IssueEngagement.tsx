@@ -68,7 +68,7 @@ export function IssueEngagement({ issueId }: { issueId: string }) {
           <p className="text-meta text-ink-muted">Visible to reporters of this issue and authorized municipal staff. Avoid sharing sensitive personal information.</p>
           <label className="text-meta" htmlFor="issue-message">{citizen ? "Reply to the department" : "Request information from reporters"}</label>
           <textarea id="issue-message" minLength={3} maxLength={2000} required value={body} onChange={(event) => setBody(event.target.value)} className="bg-surface-raised text-body text-ink border border-rule p-3 w-full" rows={3} style={{ borderRadius: "var(--radius)" }} />
-          <span><Button type="submit" disabled={body.trim().length < 3 || post.isPending}>{post.isPending ? "Sending…" : "Send message"}</Button></span>
+          <span><Button type="submit" variant="secondary" disabled={body.trim().length < 3 || post.isPending}>{post.isPending ? "Sending…" : "Send message"}</Button></span>
           {post.isError && <ErrorState action="Sending the message" problem={(post.error as ApiError).problem} />}
         </form>
       </>}

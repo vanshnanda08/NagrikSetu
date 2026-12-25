@@ -28,12 +28,13 @@ export function AdminCloseComplaint({ issueId, publicRef, status, onClosed }: { 
   });
   return <section className="mt-4 border-t border-rule pt-4" aria-label="Administrator closure">
     <h3 className="text-heading">{early ? "Close before resolution" : "Close resolved complaint"}</h3>
-    <p className="mt-2 text-dense text-ink-muted">{early ? "Administrative closure stops work and any pending verification. It does not record a resolved or verified repair." : "Closing ends the automatic reopening window."} Future reports start a new complaint. Your reason stays in the public history and audit log, and reporters and followers are notified according to their preferences.</p>
+    <p className="mt-2 text-dense text-ink-muted">{early ? "Administrative closure stops work and any pending verification. It does not record a resolved or verified repair." : "Closing ends the automatic reopening window."} Future reports start a new complaint. Reporters and followers are told, if they asked for updates.</p>
     <label className="mt-3 flex flex-col gap-1 text-meta">
       Closure reason (at least 20 characters)
+      <span className="text-ink-muted">Shown publicly in the complaint’s history.</span>
       <textarea value={reason} onChange={event => setReason(event.target.value)} rows={3} minLength={MIN_CLOSURE_REASON} maxLength={MAX_CLOSURE_REASON} required disabled={close.isPending} className="border border-rule bg-surface-raised px-3 py-2 text-body" />
     </label>
-    <div className="work-action-footer mt-3"><Button disabled={!validClosureReason(reason) || close.isPending || close.isSuccess} onClick={() => { close.reset(); dialog.current?.showModal(); }}>Close complaint</Button></div>
+    <div className="mt-3"><Button variant="secondary" disabled={!validClosureReason(reason) || close.isPending || close.isSuccess} onClick={() => { close.reset(); dialog.current?.showModal(); }}>Close complaint</Button></div>
     <dialog ref={dialog} className="ct-dialog closure-dialog" aria-labelledby={`close-title-${issueId}`} onCancel={event => { if (close.isPending) event.preventDefault(); }}>
       <div className="auth-panel">
         <h2 id={`close-title-${issueId}`} className="text-heading">Close {publicRef}?</h2>
@@ -42,7 +43,7 @@ export function AdminCloseComplaint({ issueId, publicRef, status, onClosed }: { 
         {close.isError && <ErrorState action="Closing this complaint" problem={(close.error as ApiError)?.problem} />}
         <div className="mt-4 flex flex-wrap gap-3">
           <Button variant="secondary" disabled={close.isPending} onClick={() => dialog.current?.close()}>Cancel</Button>
-          <Button disabled={close.isPending} onClick={() => close.mutate()}>{close.isPending ? "Closing…" : "Confirm closure"}</Button>
+          <Button variant="danger" disabled={close.isPending} onClick={() => close.mutate()}>{close.isPending ? "Closing…" : "Confirm closure"}</Button>
         </div>
       </div>
     </dialog>

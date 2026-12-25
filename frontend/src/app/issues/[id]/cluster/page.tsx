@@ -8,7 +8,7 @@ import { TicketRef } from "@/components/TicketRef";
 import { ErrorState } from "@/components/ErrorState";
 import { LoadingState } from "@/components/LoadingState";
 import { useCategories, useIssue, useIssueReports } from "@/lib/queries";
-import { absoluteDateTime, metres } from "@/lib/format";
+import { absoluteDateTime, coordinates, metres } from "@/lib/format";
 import type { ClusterDecision, PublicReport } from "@/lib/types";
 import { isUnknownTicket, type ApiError } from "@/lib/api";
 
@@ -135,7 +135,8 @@ export default function ClusterInspectorPage({ params }: { params: Promise<{ id:
         Extent <strong>{metres(i.clusterExtentM)}</strong> of a{" "}
         <strong>{metres(i.clusterExtentCapM)}</strong> cap · positional
         uncertainty <strong>{metres(i.positionalUncertaintyM)}</strong> · merge
-        radius in force <strong>{metres(effectiveRadius)}</strong>
+        radius in force <strong>{metres(effectiveRadius)}</strong> · centre point{" "}
+        <span className="font-mono text-ref">{coordinates(i.lat, i.lng)}</span>
       </p>
 
       <div className="cluster-workspace mt-5 grid gap-5" style={{ gridTemplateColumns: "minmax(0, 1fr)" }}>

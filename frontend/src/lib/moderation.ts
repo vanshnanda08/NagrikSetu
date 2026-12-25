@@ -9,17 +9,17 @@ export const REVIEW_CAUSE: Record<string, { title: string; explain: string }> = 
   LOW_CONF_MERGE: {
     title: "Merged, but only just",
     explain:
-      "A report landed just outside the confident merge radius and was merged anyway. Check it is the same problem.",
+      "A new report was a little far from the others but was added anyway. Check that it is the same problem.",
   },
   LOW_CONF_SPLIT: {
     title: "Kept apart to be safe",
     explain:
-      "A report landed just outside the merge radius in a safety-critical category, so it was kept as its own issue rather than risk hiding a second hazard. Merge it if it is a duplicate.",
+      "A new report was close to another one, but this kind of problem can be dangerous, so it was kept separate. Merge them if they are the same.",
   },
   EXTENT_CAP: {
-    title: "Refused by the extent cap",
+    title: "Too spread out to join",
     explain:
-      "Merging this report would have stretched the cluster past its cap, so it started a new issue. A long defect along a road can do this. Merge if it is one problem.",
+      "Adding this report would have covered too large an area, so it became a new complaint. Damage along a road can cause this. Merge them if it is one problem.",
   },
   PROFANITY: {
     title: "Description needs review",
@@ -40,7 +40,7 @@ export const REVIEW_CAUSE: Record<string, { title: string; explain: string }> = 
 };
 
 export function reviewCause(reason: string | null) {
-  return (reason && REVIEW_CAUSE[reason]) || { title: "Flagged for review", explain: "The clustering engine asked for a person to check this grouping." };
+  return (reason && REVIEW_CAUSE[reason]) || { title: "Flagged for review", explain: "A person needs to check how these reports were grouped." };
 }
 
 /**

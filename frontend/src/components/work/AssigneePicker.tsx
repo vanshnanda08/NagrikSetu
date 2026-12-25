@@ -57,7 +57,7 @@ export function AssigneePicker({ issueId, departmentId, handOverFrom, onDone }: 
   const choices = members.data?.filter((member) => member.id !== handOverFrom);
 
   return (
-    <div className="assignee-picker mt-4" style={{ maxWidth: 560 }}>
+    <div className="mt-2" style={{ maxWidth: 560 }}>
       {members.isPending && <LoadingState label="Loading the department" />}
       {members.isError && <ErrorState action="Loading the department" problem={(members.error as ApiError)?.problem} onRetry={() => void members.refetch()} />}
       {choices?.length === 0 && (
@@ -80,7 +80,7 @@ export function AssigneePicker({ issueId, departmentId, handOverFrom, onDone }: 
                   <span className="text-dense">{m.fullName}</span>
                   <span className="text-meta text-ink-muted">
                     {m.role === "SUPERVISOR" ? "supervisor" : "crew"}
-                    {m.wardName ? ` · ${m.wardName}` : ""} · holding {m.openAssigned}
+                    {m.wardName ? ` · ${m.wardName}` : ""} · {m.openAssigned} open
                   </span>
                 </label>
               </li>
@@ -99,10 +99,10 @@ export function AssigneePicker({ issueId, departmentId, handOverFrom, onDone }: 
             onChange={(e) => setNote(e.target.value)}
           />
         ) : (
-          <TextField label="Note (optional)" value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} />
+          <TextField label="Note (optional)" hint="Shown publicly in the complaint’s history." value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} />
         )}
       </div>
-      <div className={handOver ? "mt-3" : "work-action-footer mt-3"}>
+      <div className="mt-3">
         <Button disabled={!choices?.some(member => member.id === assignee) || reasonLeft > 0 || members.isFetching || assign.isPending} onClick={() => assign.mutate()}>
           {assign.isPending ? "Saving…" : handOver ? "Hand over the work" : "Assign"}
         </Button>
