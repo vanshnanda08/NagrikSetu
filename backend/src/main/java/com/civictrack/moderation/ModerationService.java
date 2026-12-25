@@ -36,9 +36,8 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Supervisor moderation: the designed escape hatch for leader clustering's
- * known weakness (see {@code ClusteringService}). Four actions, each one
- * transaction, each one logged permanently in {@code moderation_actions}.
+ * Lets supervisors review flagged groups, correct their reports, and record the changes.
+ * Each write action runs in a transaction and is recorded in {@code moderation_actions}.
  *
  * <ul>
  *   <li><b>confirm</b> -- the automatic grouping was right; clear the flag.</li>
@@ -47,6 +46,8 @@ import java.util.UUID;
  *   <li><b>merge</b> -- two issues are one problem; move every report of one
  *       into the other.</li>
  *   <li><b>recategorise</b> -- the citizen picked the wrong category.</li>
+ *   <li><b>reassign ward</b> -- correct which ward owns the issue.</li>
+ *   <li><b>redact</b> -- hide report text from the public view.</li>
  * </ul>
  *
  * <p><b>No report is ever deleted.</b> Reports move between issues and keep

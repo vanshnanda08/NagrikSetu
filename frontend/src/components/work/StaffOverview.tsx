@@ -34,7 +34,6 @@ export function StaffOverview() {
     queryKey: ["staff", "overview", session?.userId],
     queryFn: () => authed(token => request<Overview>("/staff/overview", { token })),
     enabled: session?.role === "STAFF",
-    retry: 1,
   });
   const data = overview.data;
   const view = selection ?? (data?.personal.open ? "mine" : "department");

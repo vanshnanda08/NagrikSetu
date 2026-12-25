@@ -5,6 +5,10 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
+/**
+ * Starts the Spring Boot backend, discovers configuration properties, and enables
+ * scheduled jobs.
+ */
 @SpringBootApplication
 @ConfigurationPropertiesScan
 @EnableScheduling

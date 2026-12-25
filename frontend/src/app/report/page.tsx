@@ -71,6 +71,12 @@ function ReportComposerForm() {
   const { openSignIn } = useSignIn();
   const { state: geo, locate } = useGeolocation();
 
+  // A restored draft was located where the problem is. The device may be
+  // somewhere else by now, so a new fix must not silently replace it.
+  const [draftLocation, setDraftLocation] = useState(
+    () => report.lat != null && report.lng != null && !report.manualPin,
+  );
+
   const [uploadFraction, setUploadFraction] = useState<number | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
@@ -118,14 +124,14 @@ function ReportComposerForm() {
   // The automatic fix feeds the form. A manual pin, once placed, wins: the
   // person overrode the device on purpose.
   useEffect(() => {
-    if (geo.kind !== "ok" || manualPin) return;
+    if (geo.kind !== "ok" || manualPin || draftLocation) return;
     setValue("lat", geo.lat, { shouldValidate: false });
     setValue("lng", geo.lng, { shouldValidate: false });
     setValue("accuracyM", geo.accuracyM, { shouldValidate: false });
     // Safe to call because `patch` is stable -- see ComposerProvider. If it
     // were recreated on every report change this would loop forever.
     patch({ lat: geo.lat, lng: geo.lng, accuracyM: geo.accuracyM });
-  }, [geo, manualPin, setValue, patch]);
+  }, [geo, manualPin, draftLocation, setValue, patch]);
 
   /**
    * Navigate once the report is in, from an effect rather than from inside the
@@ -146,10 +152,11 @@ function ReportComposerForm() {
     if (submittedRef) router.push(`/report/success/${submittedRef}`);
   }, [submittedRef, router]);
 
-  const needsManualPin =
-    geo.kind === "too-imprecise" || geo.kind === "denied" || geo.kind === "unavailable";
+  const needsManualPin = !draftLocation &&
+    (geo.kind === "too-imprecise" || geo.kind === "denied" || geo.kind === "unavailable");
 
   function placePin(la: number, ln: number) {
+    setDraftLocation(false);
     setValue("manualPin", true);
     setValue("lat", la, { shouldValidate: true });
     setValue("lng", ln, { shouldValidate: true });
@@ -325,9 +332,33 @@ function ReportComposerForm() {
             <section className="report-location">
               <h2 className="text-heading mb-3">Location</h2>
 
-              {geo.kind === "locating" && <LoadingState label="Finding your location" />}
+              {draftLocation && lat != null && lng != null && (
+                <p className="mb-3 text-dense">
+                  Using the location saved with your draft.{" "}
+                  <button
+                    type="button"
+                    className="underline bg-transparent border-0 p-0 cursor-pointer text-ink font-medium"
+                    onClick={() => {
+                      setDraftLocation(false);
+                      if (geo.kind !== "ok") locate();
+                    }}
+                  >
+                    Use where I am now
+                  </button>{" "}
+                  or{" "}
+                  <button
+                    type="button"
+                    className="underline bg-transparent border-0 p-0 cursor-pointer text-ink font-medium"
+                    onClick={() => placePin(lat, lng)}
+                  >
+                    adjust the pin
+                  </button>
+                </p>
+              )}
 
-              {geo.kind === "ok" && !manualPin && (
+              {!draftLocation && geo.kind === "locating" && <LoadingState label="Finding your location" />}
+
+              {!draftLocation && geo.kind === "ok" && !manualPin && (
                 <p className="mb-3 text-dense">
                   Located to within {metres(geo.accuracyM)}.{" "}
                   <button
@@ -340,17 +371,17 @@ function ReportComposerForm() {
                 </p>
               )}
 
-              {geo.kind === "too-imprecise" && (
+              {!draftLocation && geo.kind === "too-imprecise" && (
                 <p className="mb-3 text-dense" style={{ color: "var(--st-breached)" }}>
                   GPS accuracy is {metres(geo.accuracyM)}. Place the pin on the map instead.
                 </p>
               )}
-              {geo.kind === "denied" && (
+              {!draftLocation && geo.kind === "denied" && (
                 <p className="mb-3 text-dense" style={{ color: "var(--st-breached)" }}>
                   Location access is blocked for this site. Place the pin on the map instead.
                 </p>
               )}
-              {geo.kind === "unavailable" && (
+              {!draftLocation && geo.kind === "unavailable" && (
                 <p className="mb-3 text-dense" style={{ color: "var(--st-breached)" }}>
                   Your device could not report a location. Place the pin on the map instead.
                 </p>
@@ -385,7 +416,7 @@ function ReportComposerForm() {
                 </div>
               )}
 
-              {geo.kind !== "ok" && !manualPin && (
+              {!draftLocation && geo.kind !== "ok" && !manualPin && (
                 <p className="mt-3">
                   <button
                     type="button"

@@ -14,7 +14,10 @@ import java.time.temporal.ChronoUnit;
 import java.util.Locale;
 import java.util.UUID;
 
-/** Fast local token buckets backed by durable report-history checks. */
+/**
+ * Uses stored report history for submission limits and in-memory token buckets
+ * for login, registration, and account security limits.
+ */
 @Service
 @RequiredArgsConstructor
 public class RateLimitService {

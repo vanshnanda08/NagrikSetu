@@ -13,10 +13,8 @@ import java.math.BigDecimal;
 import java.util.UUID;
 
 /**
- * Category configuration. Standing rule 1: every tunable number in the
- * clustering and SLA engines is a column on this entity, so changing a merge
- * radius is an UPDATE rather than a redeploy, and "how did you choose 25 m?"
- * has an answer that is configuration with a rationale.
+ * Stores the routing, grouping, and repair deadline settings for one complaint
+ * category, such as the default matching radius for potholes.
  */
 @Entity
 @Table(name = "categories")

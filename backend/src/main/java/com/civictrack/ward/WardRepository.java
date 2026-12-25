@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+/** Finds the ward for a submitted point and measures distance to ward boundaries. */
 public interface WardRepository extends JpaRepository<Ward, UUID> {
 
     /**

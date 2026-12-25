@@ -8,6 +8,10 @@ import java.util.List;
 import java.time.Instant;
 import java.util.UUID;
 
+/**
+ * Reads and saves reports, including issue membership, submission history, and photo
+ * fingerprints.
+ */
 public interface ReportRepository extends JpaRepository<Report, UUID> {
 
     /** Originating evidence wins timestamp ties; UUIDs give the remaining ties a stable order. */

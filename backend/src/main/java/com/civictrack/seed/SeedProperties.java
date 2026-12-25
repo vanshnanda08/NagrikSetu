@@ -3,6 +3,10 @@ package com.civictrack.seed;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
+/**
+ * Holds the seed runner's report count, random seed, reference time, and labels output
+ * path.
+ */
 @ConfigurationProperties(prefix = "civictrack.seed")
 public record SeedProperties(
     boolean enabled,

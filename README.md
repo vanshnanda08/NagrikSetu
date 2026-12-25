@@ -13,9 +13,35 @@ observations into one issue, routes work to the relevant department, and exposes
 its progress publicly. Citizens, staff, supervisors and administrators have
 separate permissions and workspaces.
 
-**Verified for academic/demo browser use.** The hosted examples are labelled
-synthetic data around Thapar Institute and nearby Patiala neighbourhoods; they
-do not represent municipal adoption or real street conditions.
+**Sample data only.** The hosted examples are labelled synthetic data around
+Thapar Institute and nearby Patiala neighbourhoods. They do not represent
+municipal adoption or real street conditions. The demo API runs on a free tier
+that sleeps when idle, so the first visit can take a minute or two to load.
+
+## Highlights
+
+- **Duplicate reports become one ticket.** Grouping uses PostGIS distance, GPS
+  accuracy and a size cap. On 250 synthetic labelled reports it reached pairwise
+  precision 1.00, recall 0.79 and F1 0.88: it never joined unrelated reports, and
+  it missed some that belonged together.
+- **Safe under simultaneous reports.** Database locks kept up to 50 reports sent
+  at the same moment in a single ticket.
+- **Steady response time.** Median report intake stayed between 53 and 58 ms with
+  1,000 to 50,000 existing issues, measured locally.
+- **Staff cannot certify their own repairs.** They submit photo proof, and the
+  citizens who reported the problem confirm it or reopen it.
+
+The measurements and how to repeat them are in [evaluation/](evaluation/README.md).
+
+## Team
+
+Built by three students at Thapar Institute of Engineering and Technology.
+
+| Member | Main area |
+|---|---|
+| Vansh Nanda | Architecture, report intake, geospatial clustering, concurrency, database, deployment and evaluation |
+| Udhey Goyal | Ticket lifecycle, citizen verification, SLA and escalation, moderation, accounts and security |
+| Maurya Raheja | Reporting flow, maps and tracking, public dashboard, notifications, sample data and quality |
 
 ## Main workflow
 

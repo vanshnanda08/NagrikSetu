@@ -1,4 +1,5 @@
 import type { ProblemDetail } from "./types";
+import { isUnreachable, markAwake, markWaking, SLOW_FIRST_ANSWER_MS, wakeState } from "./serverWake";
 
 /**
  * The HTTP layer.
@@ -41,6 +42,10 @@ export interface RequestOptions extends Omit<RequestInit, "body"> {
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { body, token, headers, ...rest } = options;
 
+  // Browser only: the server renders for many visitors and has no notice to show.
+  const watching = typeof window !== "undefined" && wakeState() !== "ready";
+  const slow = watching ? setTimeout(markWaking, SLOW_FIRST_ANSWER_MS) : undefined;
+
   const res = await fetch(`${apiBase()}${path}`, {
     ...rest,
     headers: {
@@ -49,7 +54,10 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
       ...headers,
     },
     body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  }).catch((error: unknown) => {
+    if (watching && isUnreachable(error)) markWaking();
+    throw error;
+  }).finally(() => clearTimeout(slow));
 
   if (!res.ok) {
     // A ProblemDetail is JSON; a proxy error page is not. Failing to parse one
@@ -62,9 +70,15 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     } catch {
       problem = null;
     }
-    throw new ApiError(res.status, problem);
+    const failure = new ApiError(res.status, problem);
+    if (watching) {
+      if (isUnreachable(failure)) markWaking();
+      else markAwake();
+    }
+    throw failure;
   }
 
+  if (watching) markAwake();
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
 }

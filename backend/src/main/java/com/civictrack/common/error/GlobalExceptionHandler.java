@@ -23,8 +23,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.AccessDeniedException;
 
 /**
- * RFC 7807 problem responses, built with Spring 6's own {@link ProblemDetail}.
- * No third-party library: the framework has had this since Spring 6.
+ * Turns validation and application errors into structured API responses using
+ * Spring's {@link ProblemDetail}.
  *
  * <p>Each problem carries a stable {@code type} URI so a client can branch on
  * the failure without string-matching a human-readable message, and the extra

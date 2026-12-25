@@ -3,6 +3,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { AuthProvider } from "@/lib/auth";
+import { retryDelay, shouldRetry } from "@/lib/serverWake";
 import { ComposerProvider } from "@/lib/composer";
 import { SignInProvider } from "@/lib/signInDialog";
 import { OutboxSync } from "@/components/OutboxSync";
@@ -27,7 +28,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
           queries: {
             // A citizen outdoors on a weak connection retries by hand; three
             // silent retries just make the failure take longer to appear.
-            retry: 1,
+            // The exception is a server that is still starting, which is retried
+            // visibly: see lib/serverWake.ts and WakingNotice.
+            retry: shouldRetry,
+            retryDelay,
             refetchOnWindowFocus: false,
           },
         },
