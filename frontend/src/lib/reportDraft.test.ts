@@ -27,6 +27,15 @@ describe("when a draft starts (H1)", () => {
   });
 });
 
+describe("who a draft belongs to (H2)", () => {
+  it("has no owner while the form is blank, including blank drafts already saved", () => {
+    expect(withoutBlankDraft({ ...located, ownerId: "citizen-a" })).not.toHaveProperty("ownerId");
+  });
+  it("keeps its owner once there is something in it", () => {
+    expect(withoutBlankDraft({ ...located, categoryCode: "POTHOLE", ownerId: "citizen-a" }).ownerId).toBe("citizen-a");
+  });
+});
+
 describe("reopening a real draft somewhere else (H1)", () => {
   const saved = savedPlace({ ...located, categoryCode: "POTHOLE" });
   const north = (metres: number) => ({ kind: "ok" as const, lat: here.lat + metres / 111_195, lng: here.lng });

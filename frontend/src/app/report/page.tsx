@@ -90,9 +90,12 @@ function ReportComposerForm() {
   const formRef = useRef<HTMLFormElement | null>(null);
   const submissionId = useRef(report.submissionId);
   const online = useOnline();
+  // The draft belongs to an account from the first thing added to it. Opening the
+  // form is not enough: that used to lock out the next person on the device.
+  const started = isDraft(report);
   useEffect(() => {
-    if (session && report.ownerId === undefined) patch({ ownerId: session.userId });
-  }, [session, report.ownerId, patch]);
+    if (started && session && report.ownerId === undefined) patch({ ownerId: session.userId });
+  }, [started, session, report.ownerId, patch]);
   // The loaded form works offline; a different route may not be cached.
   // Keep the saved confirmation visible until navigation is possible again.
   useEffect(() => { if (held && online) router.push("/report/outbox"); }, [held, online, router]);
@@ -139,7 +142,6 @@ function ReportComposerForm() {
   // The location joins the draft once there is a draft. Opening the form saves
   // nothing. Safe to call because `patch` is stable -- see ComposerProvider. If
   // it were recreated on every report change this would loop forever.
-  const started = isDraft(report);
   useEffect(() => {
     if (!started || lat == null || lng == null) return;
     patch({ lat, lng, accuracyM, manualPin });

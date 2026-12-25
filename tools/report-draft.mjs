@@ -71,6 +71,14 @@ const storeDraft = (page, draft) => page.evaluate((value) => new Promise((resolv
     tx.oncomplete = () => { open.result.close(); resolve(); };
   };
 }), draft);
+/** A new citizen in the local database, signed in through the app's own route. */
+async function signIn(context) {
+  const person = { email: `draft-${crypto.randomUUID()}@example.test`, password: 'draft-check-password' };
+  await json('/auth/register', { method: 'POST', body: { ...person, fullName: 'Draft check' } });
+  const response = await context.request.post(`${APP}/api/auth/login`, { data: person });
+  assert.equal(response.status(), 200);
+  return { ...person, userId: (await response.json()).userId };
+}
 const settle = (page) => page.waitForTimeout(600);
 const near = (body, place) => Math.abs(body.lat - place.latitude) < 1e-6 && Math.abs(body.lng - place.longitude) < 1e-6;
 const blank = { categoryCode: null, manualPin: false, description: '', landmark: '', photo: null, photoUrl: null };
@@ -122,6 +130,29 @@ const checks = {
     await expect(page.getByText('Choose which location to send.')).toHaveCount(0);
     await send(page); await success(page);
     assert.ok(near(sent[0], HOME));
+    await context.close();
+  },
+  'H2 opening the form while signed in does not block the next person': async () => {
+    const { context, page, sent } = await device(HOME);
+    const { userId } = await signIn(context);
+    await openReport(page); await located(page); await settle(page);
+    assert.equal(await savedDraft(page), null);
+    // What the older version stored for a signed-in person who only looked.
+    await storeDraft(page, { ...blank, lat: HOME.latitude, lng: HOME.longitude, accuracyM: 8, ownerId: userId });
+    await context.clearCookies();
+    await openReport(page); await located(page); await addPhoto(page); await chooseCategory(page);
+    await expect(page.getByText(/belongs to its original account/)).toHaveCount(0);
+    await send(page); await success(page);
+    assert.equal(sent[0].signedIn, false);
+    await context.close();
+  },
+  'H2 a signed-in draft gets its owner with the first thing added': async () => {
+    const { context, page, sent } = await device(HOME);
+    const { userId } = await signIn(context);
+    await openReport(page); await located(page); await chooseCategory(page); await settle(page);
+    assert.equal((await savedDraft(page)).ownerId, userId);
+    await addPhoto(page); await send(page); await success(page);
+    assert.equal(sent[0].signedIn, true);
     await context.close();
   },
 };
