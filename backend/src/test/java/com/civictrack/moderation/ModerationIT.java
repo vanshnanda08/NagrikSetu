@@ -177,7 +177,7 @@ class ModerationIT extends IntegrationTestBase {
         // 200 m away: its own issue, the kind of near-duplicate a person merges.
         UUID source = ingest("POTHOLE", GeoFixtures.latOffsetM(200), GeoFixtures.LNG, 5, citizen.getId()).issueId();
         assertThat(source).isNotEqualTo(target);
-        jdbc.update("UPDATE issues SET escalation_level = 2 WHERE id = ?", source);
+        jdbc.update("UPDATE issues SET escalation_level = 2, escalated_to = ? WHERE id = ?", fixtures.adminId(), source);
         String targetRef = reload(target).getPublicRef();
 
         merge(roadsHead, target, source).andExpect(status().isOk());
@@ -190,6 +190,7 @@ class ModerationIT extends IntegrationTestBase {
         Issue t = reload(target);
         assertThat(t.getReportCount()).isEqualTo(3);
         assertThat(t.getEscalationLevel()).as("a merge must not shed an escalation").isEqualTo(2);
+        assertThat(t.getEscalatedTo()).as("nor the senior person it was raised to").isEqualTo(fixtures.adminId());
 
         Issue s = reload(source);
         assertThat(s.getStatus()).isEqualTo(IssueStatus.REJECTED);
