@@ -10,7 +10,7 @@ For the owner. Do the steps in order and stop if you do not see what a step says
 
 1. **Check the tests.** On the GitHub pull request, *backend*, *frontend* and *verification* must be green.
 2. **Pause escalation.** In Render, open the API service, then Environment. Add `CIVICTRACK_SLA_CRON` with the value `-` (one minus sign) and save, so that it deploys. This restarts the *old* version.
-   *See:* the deploy is Live, and 10 minutes later the log has no new line with `SLA sweep complete`. If the lines continue, stop here. We have not tried this setting on Render.
+   *See:* the deploy is Live, and 10 minutes later the log has no new line with `SLA sweep complete`. If the lines continue, stop here. This setting worked on the old version on a laptop. We have not tried it on Render.
 3. **Tell people.** Ask your teammates and anyone using the demo to stop for about 30 minutes. Anything they save after step 4 is lost if you go back with the backup.
 4. **Make a backup.** Docker must be running and `backend/.env.seed` must be filled in.
    ```bash

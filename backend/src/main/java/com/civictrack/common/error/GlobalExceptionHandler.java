@@ -327,6 +327,12 @@ public class GlobalExceptionHandler {
         return ProblemDetail.forStatusAndDetail(ex.getStatusCode(), ex.getReason() == null ? "Request refused." : ex.getReason());
     }
 
+    /** Somebody closed the page while the live dashboard was connected. Nobody is left to answer, and it is not a fault. */
+    @ExceptionHandler(org.springframework.web.context.request.async.AsyncRequestNotUsableException.class)
+    void onClientGone(Exception ex) {
+        log.debug("Client disconnected: {}", ex.getMessage());
+    }
+
     @ExceptionHandler(Exception.class)
     ProblemDetail onUnexpected(Exception ex) {
         log.error("Unhandled request failure", ex);

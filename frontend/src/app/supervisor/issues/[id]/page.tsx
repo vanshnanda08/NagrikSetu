@@ -321,7 +321,7 @@ function ReassignWard({ i, allowed }: { i: PublicIssue; allowed: boolean }) {
     <section>
       <h2 className="text-heading">Change the ward</h2>
       <p className="mt-1 text-dense" style={{ maxWidth: "var(--measure-prose)" }}>
-        For a pin on the wrong side of a ward line. The ward decides which officer hears about late work. The
+        For a pin on the wrong side of a ward line. The ward decides which officer late work goes to. The
         reports keep their own locations.
       </p>
       {!allowed ? (
