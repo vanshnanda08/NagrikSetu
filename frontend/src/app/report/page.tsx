@@ -23,6 +23,7 @@ import { useAuth } from "@/lib/auth";
 import { useGeolocation } from "@/lib/useGeolocation";
 import { deviceId } from "@/lib/deviceId";
 import { useOnline } from "@/lib/useOnline";
+import { useRoomForMap } from "@/lib/useMediaQuery";
 import { uploadPhoto, CLOUDINARY_CONFIGURED } from "@/lib/uploadPhoto";
 import { ApiError } from "@/lib/api";
 import { submitReport } from "@/lib/submitReport";
@@ -36,6 +37,9 @@ import {
   MAX_ACCURACY_M,
   type ComposerValues,
 } from "@/lib/schemas";
+
+/** Close enough to recognise the street. */
+const LOCATED_ZOOM = 17;
 
 /**
  * Report composer (blueprint §3.2).
@@ -51,9 +55,10 @@ import {
  * three levels away from the sentence that explains it.
  *
  * The performance budget here is stricter than every other screen combined,
- * which is why the map is not rendered unless manual pin placement is actually
- * needed: `MapCanvas` is a dynamic ssr:false import, so on the happy path
- * Leaflet is never downloaded.
+ * which is why a phone gets the map only when the pin has to be placed by hand:
+ * `MapCanvas` is a dynamic ssr:false import, so on a phone's happy path Leaflet
+ * is never downloaded. A wide window has the room, so it always shows the place
+ * that will be sent, and a wrong fix can be seen and corrected.
  *
  * On a network failure NOTHING IS DISCARDED. The composed report lives in the
  * ComposerProvider above this screen, the photo stays compressed in memory, an
@@ -170,6 +175,8 @@ function ReportComposerForm() {
   const staysAnonymous = report.ownerId === null && mayHaveArrived(report) && !formState.isSubmitting;
   const needsManualPin = !usingSaved &&
     (geo.kind === "too-imprecise" || geo.kind === "denied" || geo.kind === "unavailable");
+  const roomForMap = useRoomForMap();
+  const showMap = needsManualPin || manualPin || (roomForMap && lat != null && lng != null && place === "ok");
 
   function placePin(la: number, ln: number) {
     setPlaceChoice("new");
@@ -295,11 +302,11 @@ function ReportComposerForm() {
         <h1 className="text-display">Report a problem</h1>
         <p className="mt-3 text-body">Your draft stays on this device until you submit. <Link href="/report/outbox" className="underline">View outbox</Link></p>
         {storageError && <p role="alert">Browser storage is unavailable. Keep this tab open to preserve your draft.</p>}
-        <Button type="button" variant="secondary" className="mt-3" onClick={async () => {
+        {started && <Button type="button" variant="secondary" className="mt-3" onClick={async () => {
           if (!confirm("Discard this draft and its saved photo from this device?")) return;
           try { await offlineStore("drafts", "delete", "report"); window.location.reload(); }
           catch { setFailed("Could not clear browser storage. Please retry."); }
-        }}>Discard draft</Button>
+        }}>Discard draft</Button>}
       </div>
 
       {/* No action attribute and no server post: an event handler, per §6. */}
@@ -427,23 +434,25 @@ function ReportComposerForm() {
                 </p>
               )}
 
-              {(needsManualPin || manualPin) && (
+              {showMap && (
                 <div className="report-map-wrap">
                   <p className="text-meta text-ink-muted mb-3">
-                    Tap the map where the problem is, or focus the map, use arrow keys to move and press Enter to place the pin at its centre. Accuracy worse than {MAX_ACCURACY_M} m is
-                    not precise enough for a crew to find it.
+                    {needsManualPin || manualPin
+                      ? "Tap the map where the problem is, or focus the map, use arrow keys to move and press Enter to place the pin at its centre."
+                      : "Is the pin on the problem? If not, tap the right place on the map."}
+                    {needsManualPin && ` Accuracy worse than ${MAX_ACCURACY_M} m is not precise enough for a crew to find it.`}
                   </p>
-                  {/* Leaflet is downloaded ONLY at this point. */}
+                  {/* Leaflet is downloaded only when this renders. */}
                   <div className="report-map rounded-2xl overflow-hidden border border-rule">
                     <MapCanvas
                       center={{ lat: lat ?? SERVICE_AREA_CENTER.lat, lng: lng ?? SERVICE_AREA_CENTER.lng }}
-                      zoom={SERVICE_AREA_ZOOM}
+                      zoom={needsManualPin ? SERVICE_AREA_ZOOM : LOCATED_ZOOM}
                       preserveZoomOnCenterChange
                       height={240}
                       onPinPlace={placePin}
                       markers={
                         lat != null && lng != null
-                          ? [{ id: "pin", lat, lng, kind: "report" as const, color: "var(--ink)", label: "Your pin" }]
+                          ? [{ id: "pin", lat, lng, kind: "issue" as const, selected: true, color: "var(--brand-primary)", label: "Your pin" }]
                           : []
                       }
                     />

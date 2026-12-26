@@ -118,9 +118,11 @@ export default function MapCanvasInner({
   circles = [],
   height = 420,
   interactive = true,
+  wheelZoom = true,
   onViewportChange,
   onPinPlace,
   fitToMarkers = false,
+  fitPad = 0.35,
   onBoxSelect,
   boundaryGeoJson,
   density = [],
@@ -153,7 +155,7 @@ export default function MapCanvasInner({
       zoom,
       zoomControl: interactive,
       dragging: interactive,
-      scrollWheelZoom: interactive,
+      scrollWheelZoom: interactive && wheelZoom,
       doubleClickZoom: interactive,
       touchZoom: interactive,
       keyboard: interactive,
@@ -287,7 +289,8 @@ export default function MapCanvasInner({
     for (const m of markers) {
       const marker = L.marker([m.lat, m.lng], {
         icon: markerIcon(m),
-        keyboard: true,
+        keyboard: m.focusable !== false,
+        zIndexOffset: m.selected ? 1000 : 0,
         title: m.label,
         alt: m.label ?? "",
       });
@@ -302,13 +305,18 @@ export default function MapCanvasInner({
       });
       marker.addTo(layer);
     }
+  }, [markers, circles, boundaryGeoJson, density]);
 
-    if (fitToMarkers && markers.length > 0) {
-      const bounds = L.latLngBounds(markers.map((m) => [m.lat, m.lng] as [number, number]));
-      // Padded so the outermost accuracy circle is not clipped by the frame.
-      map.fitBounds(bounds.pad(0.35), { animate: false, maxZoom: 18 });
-    }
-  }, [markers, circles, fitToMarkers, boundaryGeoJson, density]);
+  // Fit when the places change, not on every redraw: a refresh or a highlight
+  // must not undo the reader's own panning and zooming.
+  const places = fitToMarkers ? markers.map((m) => `${m.lat},${m.lng}`).join(" ") : "";
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !places) return;
+    const bounds = L.latLngBounds(places.split(" ").map((p) => p.split(",").map(Number) as [number, number]));
+    // Padded so the outermost accuracy circle is not clipped by the frame.
+    map.fitBounds(bounds.pad(fitPad), { animate: false, maxZoom: 18 });
+  }, [places, fitPad]);
 
   return (
     <div

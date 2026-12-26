@@ -148,7 +148,7 @@ try {
     const a = await actor('offline-form');
     await a.context.route('**/report/outbox?*', r => r.abort());
     await a.page.goto(APP + '/report');
-    await a.page.getByRole('button', { name: 'Take a photo', exact: true }).waitFor();
+    await a.page.getByRole('button', { name: 'Add a photo', exact: true }).waitFor();
     const data = await a.page.evaluate(() => {
       const c = document.createElement('canvas'); c.width = 960; c.height = 640;
       const g = c.getContext('2d'); g.fillStyle = '#174c5b'; g.fillRect(0, 0, 960, 640);

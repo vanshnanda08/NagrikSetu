@@ -4,22 +4,23 @@
 @import "./viewport-layout.css";
 @import "./team-performance.css";
 @import "./fit-window.css";
+@import "./sky-theme.css";
 
 /* One light theme. Status colours always come with an icon and a word. */
 :root {
   color-scheme: only light;
-  --surface: #f3f7fa;
-  --surface-raised: #ffffff;
-  --surface-sunk: #e6eef5;
+  --surface: #eaf3fa;
+  --surface-raised: #f8fbff;
+  --surface-sunk: #d9e8f3;
   --ink: #0b2540;
   --ink-muted: #46607a;
   --ink-faint: #46607a;
-  --rule: #d5dfe8;
+  --rule: rgb(11 59 94 / .16);
   --rule-strong: #6f879d;
   --brand-primary: #0b3b5e;
   --brand-primary-hover: #082c47;
   --brand-ink: #FFFFFF;
-  --brand-orange: #bf5509;
+  --brand-orange: #a04506;
   --logo-detail: #e8761e;
   --logo-pin: #0b3b5e;
   --logo-bridge: #FFFFFF;
@@ -28,12 +29,12 @@
 
   --st-new: #4A5568;
   --st-active: #1D4ED8;
-  --st-pending: #A2570A;
-  --st-resolved: #15713C;
+  --st-pending: #934F09;
+  --st-resolved: #146E3A;
   --st-reopened: #6828C4;
   --st-breached: #B01818;
   --st-closed: #55524C;
-  --st-rejected: #6B645F;
+  --st-rejected: #665F5A;
   --chart-context: #6d7784;
   --chart-mark: #565B61;
   
@@ -48,12 +49,17 @@
   --size-meta: 0.8125rem; --lh-meta: 1.25rem;
   --size-ref: 0.875rem; --lh-ref: 1.375rem;
   --measure-prose: 68ch; --measure-form: 48ch;
-  --radius: 12px; --radius-sm: 8px;
+  --radius: 22px; --radius-sm: 14px;
   --radius-pill: 999px;
     --overlay: rgb(23 43 58 / 0.42);
   --hit-min: 44px;
   /* Only for things that float: menus, dialogs and notices. */
-  --shadow-float: 0 8px 24px rgb(11 37 64 / 0.14);
+  --shadow-float: 0 14px 36px rgb(15 23 42 / .2);
+  /* Clear panels over the sky (sky-theme.css). */
+  --glass: rgb(255 255 255 / .62);
+  --glass-thin: rgb(255 255 255 / .5);
+  --glass-edge: rgb(255 255 255 / .85);
+  --glass-shadow: inset 0 1px 0 rgb(255 255 255 / .8), 0 8px 28px rgb(15 23 42 / .07);
   --dur-instant: 80ms; --dur-fast: 140ms; --dur-base: 200ms; --dur-slow: 240ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
@@ -251,4 +257,8 @@ body { margin: 0; background: var(--surface); color: var(--ink); font-family: va
   .u-rise, .u-stagger > *, .ct-dialog[open] { animation: none !important; opacity: 1; transform: none; }
   .u-skeleton { animation: none !important; background: var(--rule); }
   .u-press:active { transform: none; }
+}
+/* sky-theme.css replaces the sky with a plain page for these readers. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root { --glass: var(--surface-raised); --glass-thin: var(--surface-raised); --glass-edge: var(--rule-strong); }
 }

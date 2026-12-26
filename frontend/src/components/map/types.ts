@@ -39,6 +39,8 @@ export interface MapMarker {
   reporters?: number;
   /** Draws the marker as the selected one: larger, with a ring. */
   selected?: boolean;
+  /** False keeps the marker out of the tab order, when a list beside the map offers the same links. */
+  focusable?: boolean;
   popupHtml?: string;
   onClick?: () => void;
 }
@@ -68,9 +70,13 @@ export interface MapCanvasProps {
   circles?: MapCircle[];
   height?: number;
   interactive?: boolean;
+  /** False leaves the mouse wheel to the page. */
+  wheelZoom?: boolean;
   onViewportChange?: (v: Viewport) => void;
   onPinPlace?: (lat: number, lng: number) => void;
   fitToMarkers?: boolean;
+  /** Space around the fitted markers, as a share of their extent. */
+  fitPad?: number;
   /**
    * Shift-drag draws a box and reports its bounds: the split tool's "select by
    * dragging a box" (blueprint 3.18). Leaflet's own shift-drag zoom is turned

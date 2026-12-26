@@ -4,16 +4,18 @@ The interface has seven citizen-facing screen types and role-specific municipal
 workspaces. List/map, profile/security, supervisor tools and administration no
 longer compete as separate main-menu destinations.
 
-The look is plain white cards on a pale page: one button set, one tab style and
-six text sizes. Tokens are in `src/app/globals.css`, shared styles in
-`civic-interface.css`, and single-screen layout in `fit-window.css` (from 1280 × 640 at the normal text size; anything smaller scrolls as a normal page),
-`viewport-layout.css` and `team-performance.css`.
+The look is a blue-to-orange morning sky with glass panels, round controls and
+navy selected tabs. There is one button set, one tab style and six text sizes.
+Colours are tokens in `src/app/globals.css`, the look is `sky-theme.css`, shared
+shapes are in `civic-interface.css`, and layout is in `fit-window.css` (one laptop
+window from 1280 × 640 at the normal text size; anything smaller scrolls as a
+normal page), `viewport-layout.css` and `team-performance.css`.
 
 ## Citizen and public screens
 
 | Screen | Route / views | Functionality |
 |---|---|---|
-| Dashboard | `/dashboard` | Four main figures (resolved, median resolution time, fixed on time, currently overdue); **More figures** and **About these figures** open in dialogs. One panel has Recent (six newest, with a ward filter, See all and Map), Overdue, Most reported, Wards and Trends (weekly, with an unfinished week labelled, or a sentence when there is too little data). Supervisors and administrators start on Overdue. Signed-in citizens first see repairs waiting for them to confirm and their recent reports. One line says reports nearby are grouped, another that this is a student project with sample data. Anonymous complaint-number tracking appears only when signed out; signed-in citizens use My reports. |
+| Dashboard | `/dashboard` | Four main figures (resolved, median resolution time, fixed on time, currently overdue); **More figures** and **About these figures** open in dialogs. One panel has Recent (the newest complaints with a ward filter, See all and Full map; from 1024 px wide a map of the 50 newest sits beside the list), Overdue, Most reported, Wards and Trends (weekly, with an unfinished week labelled, or a sentence when there is too little data). Supervisors and administrators start on Overdue. Signed-in citizens first see repairs waiting for them to confirm and their recent reports. One line says reports nearby are grouped, another that this is a student project with sample data. Anonymous complaint-number tracking appears only when signed out; signed-in citizens use My reports. |
 | Explore issues | `/issues`, `?view=map` | List and map views of civic issues; URL-backed status/category filters, list ward/sort/pagination, map position and marker details. Switching views retains the URL state. |
 | Report a problem | `/report` | Photo, category, description, location, draft restoration and anonymous/authenticated submission; offline outbox is linked from this flow. |
 | My reports | `/me/reports` | Paginated signed-in submissions, grouping outcomes, current progress and links to eligible fix verification. |

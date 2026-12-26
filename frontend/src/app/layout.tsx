@@ -11,7 +11,7 @@ const plexMono = IBM_Plex_Mono({
   display: "swap",
 });
 
-export const viewport: Viewport = { colorScheme: "light", themeColor: "#ffffff" };
+export const viewport: Viewport = { colorScheme: "light", themeColor: "#d3e8f6" };
 
 export const metadata: Metadata = {
   title: { default: "NagrikSetu", template: "%s · NagrikSetu" },

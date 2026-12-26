@@ -17,13 +17,14 @@
   .dashboard-page > .page-main > * { flex: none; margin: 0; }
   .dashboard-pitch { gap: 8px; }
   .dashboard-pitch > h1 { max-width: 30em; }
-  .dashboard-mine .dashboard-pitch > h1, .dashboard-intro:not(:has(> .complaint-tracker)) h1 { max-width: none; }
+  .dashboard-mine .dashboard-pitch > h1 { max-width: none; }
   .complaint-tracker { padding: 8px 16px 12px; }
   .complaint-tracker-form { margin-top: 0; }
   .complaint-tracker-controls { flex-wrap: nowrap; }
   .dashboard-figures { grid-template-columns: repeat(4, minmax(0, 1fr)) auto; }
   .dashboard-figures .metric-tile { justify-content: center; padding: 4px 16px; }
-  .dashboard-figure-links { grid-column: auto; flex-direction: column; justify-content: center; }
+  .dashboard-figure-links { grid-column: auto; flex-direction: column; justify-content: center; box-shadow: -1px 0 var(--rule); }
+  .dashboard-greeting { align-items: center; }
   .dashboard-figure-links > .ui-button { justify-content: flex-start; }
   .dashboard-page > .page-main > .dashboard-detail, .dashboard-page > .page-main > .my-reports { flex: 1 0 auto; }
   .dashboard-detail { display: flex; flex-direction: column; padding: 4px 16px 8px; }
@@ -33,16 +34,22 @@
   .dashboard-detail-body:has([data-all]) { flex: 1 1 0; min-height: 12rem; overflow-y: auto; scrollbar-width: thin; }
   .dashboard-detail-body:has([data-all]) > * { flex: none; }
   .complaint-lines-more { align-self: flex-start; }
+  /* The list and the map share the height. The list sets it; the map fills it. */
+  .recent-view { flex: 1 0 auto; }
+  .recent-list { display: flex; flex-direction: column; }
+  .recent-map { min-height: 0; }
+  .recent-view .complaint-line { min-height: 56px; padding: 6px 0; }
   .dashboard-detail-body > .complaint-lines { flex: 1 0 auto; align-content: stretch; }
   .dashboard-detail-body > .complaint-lines:not([data-all]) { max-height: 18rem; }
 
   .dashboard-mine > .page-main { display: grid; grid-template-columns: 360px minmax(0, 1fr); grid-template-rows: auto auto 1fr; grid-template-areas: "intro intro" "mine figures" "mine city"; gap: 12px 16px; }
-  .dashboard-mine .dashboard-intro { grid-area: intro; }
+  .dashboard-mine .dashboard-greeting { grid-area: intro; }
   .dashboard-mine .my-reports { grid-area: mine; gap: 4px; padding: 4px 16px; }
-  .dashboard-mine .dashboard-figures { grid-area: figures; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 12px; }
+  .dashboard-mine .dashboard-figures { grid-area: figures; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .dashboard-mine .dashboard-figures .metric-caption { flex-basis: 100%; }
-  .dashboard-mine .dashboard-figure-links { grid-column: 1 / -1; flex-direction: row; justify-content: flex-start; }
+  .dashboard-mine .dashboard-figure-links { grid-column: 1 / -1; flex-direction: row; justify-content: flex-start; box-shadow: none; }
   .dashboard-mine .dashboard-detail { grid-area: city; }
+  .dashboard-mine .dashboard-figures { padding: 0; }
 
   /* The chart takes what is left; its table takes the chart's place when open. */
   .chart-figure[data-fill] { flex: 1 0 auto; display: flex; flex-direction: column; }
@@ -112,7 +119,7 @@
   .report-page .report-fields > .report-notes { grid-area: notes; }
   .report-page .report-fields > :is(.report-photo, .report-location) { align-self: stretch; display: flex; flex-direction: column; }
   .report-page .report-photo > div { flex: 1 0 auto; }
-  .report-page .report-photo > div > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .report-page .photo-target[data-empty] { flex: 1 0 auto; max-height: 320px; }
   .report-page .report-photo figure { position: relative; flex: 1 0 auto; display: flex; flex-direction: column; }
   .report-page .report-photo figure > img { flex: 1 1 0; height: 0; min-height: 10rem; }
   .report-page .report-map-wrap { flex: 1 0 auto; display: flex; flex-direction: column; }
@@ -136,4 +143,16 @@
   .dashboard-mine .dashboard-detail .complaint-lines:not([data-all]) > :nth-child(n + 5) { display: none; }
   .dashboard-mine .ui-button.complaint-lines-more[data-only-short] { display: inline-flex; }
   .my-reports .complaint-lines > :nth-child(n + 3) { display: none; }
+}
+
+/* The recent list sits beside the map in one column, so a shorter window shows
+   fewer lines. "See all" leads to the rest, and the map still has them. */
+@media (min-width: 80em) and (min-height: 40em) and (max-height: 51em) {
+  .recent-view .complaint-lines > :nth-child(n + 6) { display: none; }
+}
+@media (min-width: 80em) and (min-height: 40em) and (max-height: 47em) {
+  .recent-view .complaint-lines > :nth-child(n + 5), .dashboard-mine .recent-view .complaint-lines > :nth-child(n + 4) { display: none; }
+}
+@media (min-width: 80em) and (min-height: 40em) and (max-height: 43.99em) {
+  .recent-view .complaint-lines > :nth-child(n + 4) { display: none; }
 }

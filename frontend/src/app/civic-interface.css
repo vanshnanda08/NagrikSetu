@@ -289,3 +289,9 @@
   .cluster-workspace > [data-map-canvas] { height: 100% !important; min-height: 220px; }
   .cluster-workspace > section { min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: 0 8px; }
 }
+
+/* Adding a photo: a large target that also takes a dropped file, then a plain
+   button once there is a photo to look at instead. */
+.photo-target { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: var(--hit-min); border: 1px solid var(--rule-strong); border-radius: var(--radius-sm); background: var(--surface-raised); color: var(--brand-primary); font-weight: 600; cursor: pointer; }
+.photo-target[data-empty] { flex-direction: column; min-height: 120px; border: 2px dashed var(--rule-strong); background: var(--surface); }
+.photo-target:hover, .photo-target[data-over] { border-color: var(--brand-primary); background: var(--surface-sunk); }
