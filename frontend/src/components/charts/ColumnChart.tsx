@@ -115,7 +115,7 @@ export function ColumnChart({
       )}
       <div ref={ref} className="relative" style={{ height }}>
         {width > 0 && (
-          <svg width={width} height={height} role="img" aria-label={title} aria-describedby={tableId} className="block">
+          <svg width={width} height={height} role="group" aria-label={title} aria-describedby={tableId} className="block">
             {ticks.map((t) => (
               <g key={t}>
                 <line x1={PAD.left} x2={PAD.left + plotW} y1={y(t)} y2={y(t)} stroke="var(--rule)" strokeWidth={1} />
