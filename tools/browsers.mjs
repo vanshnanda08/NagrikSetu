@@ -10,7 +10,7 @@ import { APP } from './http.mjs';
 
 const app = process.env.BROWSERS_APP ?? APP;
 const routes = [
-  ['/dashboard', 'Complaint Dashboard'],
+  ['/dashboard', 'People report street problems, nearby reports become one complaint, and citizens confirm the repair.'],
   ['/issues', 'Explore issues'],
   ['/report', 'Report a problem'],
   ['/forgot-password', 'Reset your password'],

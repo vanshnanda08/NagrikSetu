@@ -521,7 +521,11 @@ function ReportComposerForm() {
                 </p>
               )}
 
-              <Button type="submit" disabled={formState.isSubmitting} className="w-full">
+              <p id="report-public-notice" className="report-public-notice text-dense">
+                <strong>Your photo, location and description will be public.</strong>{" "}
+                Please avoid faces, number plates and private details.
+              </p>
+              <Button type="submit" disabled={formState.isSubmitting} className="w-full" aria-describedby="report-public-notice">
                 {formState.isSubmitting
                   ? "Sending…"
                   : failed

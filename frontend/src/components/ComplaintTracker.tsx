@@ -51,7 +51,7 @@ export function ComplaintTracker() {
 
   return (
     <section className="complaint-tracker surface-card" aria-labelledby="complaint-tracker-heading">
-      <div className="complaint-tracker-bar">
+      <div>
         <div>
           <h2 id="complaint-tracker-heading" className="text-heading">Track your complaint</h2>
           <p id="complaint-tracker-hint" className="text-meta text-ink-muted">Enter your complaint number. You do not need to sign in.</p>
@@ -75,7 +75,7 @@ export function ComplaintTracker() {
               aria-invalid={Boolean(validation)}
               className="font-mono text-body"
             />
-            <Button type="submit" disabled={busy}>
+            <Button type="submit" variant="secondary" disabled={busy}>
               <Search size={18} aria-hidden="true" />
               {busy ? "Checking…" : "Track complaint"}
             </Button>

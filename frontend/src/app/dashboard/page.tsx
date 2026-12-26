@@ -24,6 +24,7 @@ import {
 import { useState, type ReactNode } from "react";
 import { absoluteDateTime, reporters } from "@/lib/format";
 import { useAuth } from "@/lib/auth";
+import { canSupervise } from "@/lib/navigation";
 import type { ApiError } from "@/lib/api";
 import type { DashboardMetrics, DepartmentAccountability } from "@/lib/types";
 
@@ -67,14 +68,19 @@ function CityDashboard() {
   const s = summary.data;
   return (
     <PageShell wide className="open-page">
-      <div className="dashboard-greeting">
-        <div>
-          <h1 className="text-display">Complaint Dashboard</h1>
-          <p>A student project with sample data. It is not a real city service.</p>
+      <div className="dashboard-intro">
+        <div className="dashboard-pitch">
+          <h1 className="text-display">People report street problems, nearby reports become one complaint, and citizens confirm the repair.</h1>
+          <p className="text-dense text-ink-muted">NagrikSetu is a student project with sample data. It is not a real city service.</p>
+          {canSupervise(session?.role)
+            ? <Link href="/work" className="ui-button" data-variant="primary">Open complaints</Link>
+            : <div className="dashboard-actions">
+                <Link href="/report" className="ui-button" data-variant="primary">Report a problem</Link>
+                {session && <Link href="/me/reports" className="ui-button" data-variant="secondary">Track my reports</Link>}
+              </div>}
         </div>
+        {!session && <ComplaintTracker />}
       </div>
-
-      {!session && <ComplaintTracker />}
 
       <section aria-label="Main figures">
         <div className="dashboard-metric-grid">

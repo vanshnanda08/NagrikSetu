@@ -2,9 +2,14 @@
 .dashboard-greeting { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 24px; margin-bottom: 16px; }
 .dashboard-greeting p { margin-top: 4px; font-size: var(--size-dense); line-height: var(--lh-dense); color: var(--ink-muted); }
 
-.complaint-tracker { padding: 16px 24px; margin-bottom: 16px; }
-.complaint-tracker-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; }
-.complaint-tracker-form { flex: 0 1 520px; min-width: 0; }
+/* What this is and the one thing to do, with tracking beside it. */
+.dashboard-intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px); align-items: center; gap: 16px 48px; margin-bottom: 24px; }
+.dashboard-pitch { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.dashboard-pitch > h1 { max-width: 32em; }
+.dashboard-pitch > :is(.ui-button, .dashboard-actions) { margin-top: 4px; }
+.dashboard-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.complaint-tracker { padding: 16px 24px; }
+.complaint-tracker-form { margin-top: 12px; }
 .complaint-tracker-controls { display: flex; gap: 8px; margin-top: 4px; }
 .complaint-tracker-controls input { flex: 1; min-width: 0; width: 100%; }
 .complaint-tracker-controls button { flex: none; }
@@ -39,11 +44,11 @@
 
 @media (max-width: 1023px) {
   .dashboard-metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .dashboard-intro { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 767px) {
   .complaint-tracker, .dashboard-detail { padding: 16px; }
-  .complaint-tracker-bar { align-items: stretch; flex-direction: column; }
-  .complaint-tracker-form { flex-basis: auto; }
+  .dashboard-pitch > .ui-button, .dashboard-actions, .dashboard-actions > .ui-button { width: 100%; }
   .complaint-tracker-controls { flex-wrap: wrap; }
   .complaint-tracker-controls input { flex-basis: 100%; }
   .complaint-tracker-controls button { width: 100%; }

@@ -81,8 +81,9 @@
     padding: 12px 16px;
     align-items: center;
   }
-  .report-page .report-submit > .ui-button { grid-column: 1; grid-row: 1 / span 3; }
+  .report-page .report-submit > .ui-button { grid-column: 1; }
   .report-page .report-submit > p { grid-column: 2; }
+  .report-page .report-submit > .report-public-notice { grid-column: 1 / -1; margin-bottom: 4px; }
   .report-page .report-submit > [role="alert"], .report-page .report-submit > [role="status"] { grid-column: 2; }
 }
 
