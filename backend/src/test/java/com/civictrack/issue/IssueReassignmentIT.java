@@ -189,6 +189,53 @@ class IssueReassignmentIT extends IntegrationTestBase {
                 "SELECT full_name FROM users WHERE id = ?", String.class, late.getEscalatedTo())));
     }
 
+    @Test
+    @DisplayName("reopened work is started by the person who has it, not by a colleague")
+    void reopenedWorkStaysWithItsOwner() throws Exception {
+        reopen();
+        send(issue, second, "start", Map.of()).andExpect(status().isConflict());
+        assertThat(reload().getStatus()).isEqualTo(IssueStatus.REOPENED);
+        send(issue, first, "start", Map.of()).andExpect(status().isOk());
+        submitProof(first).andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("a colleague can start reopened work once it is handed to them, and a supervisor always can")
+    void reopenedWorkCanBeHandedOver() throws Exception {
+        reopen();
+        reassign(boss, second, REASON).andExpect(status().isOk());
+        send(issue, first, "start", Map.of()).andExpect(status().isConflict());
+        send(issue, second, "start", Map.of()).andExpect(status().isOk());
+
+        reopen();
+        send(issue, boss, "start", Map.of()).andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("the person who gets the work is told, for a first assignment and for a handover")
+    void tellsTheNewPerson() throws Exception {
+        assertThat(told()).containsExactly(first.getId());
+        reassign(boss, second, REASON).andExpect(status().isOk());
+        assertThat(told()).containsExactly(first.getId(), second.getId());
+        assertThat(jdbc.queryForList("SELECT title || body FROM notifications WHERE type = 'WORK_ASSIGNED'", String.class))
+                .allSatisfy(text -> assertThat(text).contains(issue.getPublicRef()).doesNotContain(REASON));
+
+        // A refused handover, and work a supervisor gives to themselves, tell nobody.
+        reassign(boss, second, REASON).andExpect(status().isConflict());
+        reassign(boss, boss, "I will do this one myself today").andExpect(status().isOk());
+        assertThat(told()).hasSize(2);
+    }
+
+    private List<UUID> told() {
+        return jdbc.queryForList("SELECT user_id FROM notifications WHERE type = 'WORK_ASSIGNED' ORDER BY id", UUID.class);
+    }
+
+    private void reopen() {
+        Issue current = reload();
+        current.setStatus(IssueStatus.REOPENED);
+        issues.saveAndFlush(current);
+    }
+
     private void unchanged() {
         assertThat(reload().getAssignedTo()).isEqualTo(first.getId());
         assertThat(jdbc.queryForObject("SELECT count(*) FROM issue_reassignments", Integer.class)).isZero();

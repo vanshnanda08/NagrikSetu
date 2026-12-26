@@ -324,7 +324,7 @@ export interface AwaitingVerdict {
   silenceDeadline: string | null;
 }
 
-export type NotificationType = "VERIFY_REQUESTED" | "RESOLVED" | "CLOSED" | "REOPENED" | "REJECTED" | "INFO_REQUESTED" | "CITIZEN_REPLIED";
+export type NotificationType = "VERIFY_REQUESTED" | "RESOLVED" | "CLOSED" | "REOPENED" | "REJECTED" | "INFO_REQUESTED" | "CITIZEN_REPLIED" | "WORK_ASSIGNED";
 
 export interface AppNotification {
   id: number;
@@ -467,6 +467,13 @@ export interface ClusterGeometry {
   distinctReporters: number;
   positionalUncertaintyM: number;
   firstReportedAt: string;
+}
+
+export interface MergePreview extends ClusterGeometry {
+  /** The widest group this category normally allows. */
+  extentCapM: number;
+  /** Wider than that, so the merge needs `confirmFar`. */
+  tooFar: boolean;
 }
 
 export interface SplitPreview {

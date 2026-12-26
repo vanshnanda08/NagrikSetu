@@ -3,6 +3,7 @@ package com.civictrack.issue;
 import com.civictrack.issue.dto.AssignmentDto;
 import com.civictrack.issue.policy.Guards;
 import com.civictrack.issue.policy.TransitionContext;
+import com.civictrack.notification.NotificationService;
 import com.civictrack.user.Actor;
 import com.civictrack.user.AppUser;
 import com.civictrack.user.UserRepository;
@@ -37,6 +38,7 @@ public class IssueReassignmentService {
     private final IssueRepository issues;
     private final UserRepository users;
     private final JdbcTemplate jdbc;
+    private final NotificationService notifications;
     private final Clock clock;
 
     @Transactional
@@ -71,6 +73,7 @@ public class IssueReassignmentService {
                     (issue_id, from_user_id, to_user_id, actor_id, actor_role, reason, created_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?)
                 """, issueId, from, assigneeId, actor.id(), actor.role().name(), reason.strip(), Timestamp.from(now));
+        notifications.workAssigned(issue, actor.id());
         return issue;
     }
 

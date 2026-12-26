@@ -63,7 +63,11 @@ public class TransitionPolicy {
         // -- work -------------------------------------------------------
         allow(ASSIGNED, IN_PROGRESS, of(STAFF, SUPERVISOR, ADMIN),
                 Guards.SAME_DEPARTMENT, Guards.IS_ASSIGNEE);
-        allow(REOPENED, IN_PROGRESS, of(STAFF, SUPERVISOR, ADMIN), Guards.SAME_DEPARTMENT);
+        // The same rule as a first start: reopened work still belongs to somebody,
+        // and only that person could submit the proof afterwards. A supervisor
+        // hands it over first if somebody else should do it.
+        allow(REOPENED, IN_PROGRESS, of(STAFF, SUPERVISOR, ADMIN),
+                Guards.SAME_DEPARTMENT, Guards.IS_ASSIGNEE);
         allow(IN_PROGRESS, PENDING_VERIFICATION, of(STAFF, SUPERVISOR, ADMIN),
                 Guards.SAME_DEPARTMENT, Guards.IS_ASSIGNEE,
                 Guards.PROOF_PHOTO_PRESENT, Guards.NOTE_MIN_20);

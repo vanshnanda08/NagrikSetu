@@ -180,7 +180,8 @@ class ModerationIT extends IntegrationTestBase {
         jdbc.update("UPDATE issues SET escalation_level = 2, escalated_to = ? WHERE id = ?", fixtures.adminId(), source);
         String targetRef = reload(target).getPublicRef();
 
-        merge(roadsHead, target, source).andExpect(status().isOk());
+        // Far beyond the 50 m a pothole group allows, so it takes an explicit yes.
+        mergeFar(roadsHead, target, source).andExpect(status().isOk());
 
         assertThat(reportIds(source)).isEmpty();
         assertThat(reportIds(target)).hasSize(3);
@@ -209,6 +210,34 @@ class ModerationIT extends IntegrationTestBase {
         assertThat(n.get("type")).isEqualTo("REJECTED");
         assertThat((String) n.get("title")).startsWith("Joined with another report");
         assertThat((String) n.get("body")).contains(targetRef);
+    }
+
+    @Test
+    @DisplayName("a merge wider than the category allows says so, and changes nothing until it is confirmed")
+    void farMergeNeedsConfirming() throws Exception {
+        UUID target = ingest("POTHOLE", GeoFixtures.LAT, GeoFixtures.LNG, 8, null).issueId();
+        UUID far = ingest("POTHOLE", GeoFixtures.latOffsetM(200), GeoFixtures.LNG, 8, null).issueId();
+        UUID near = ingest("POTHOLE", GeoFixtures.latOffsetM(-70), GeoFixtures.LNG, 8, null).issueId();
+        assertThat(near).isNotEqualTo(target);
+
+        previewMerge(target, far).andExpect(status().isOk())
+                .andExpect(jsonPath("$.tooFar").value(true))
+                .andExpect(jsonPath("$.extentCapM").value(50.0))
+                .andExpect(jsonPath("$.extentM").value(org.hamcrest.Matchers.closeTo(100, 1)));
+        merge(roadsHead, target, far).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("normally allows 50 m")));
+        assertThat(reportIds(far)).hasSize(1);
+        assertThat(reload(far).getStatus()).isEqualTo(IssueStatus.NEW);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM moderation_actions", Integer.class)).isZero();
+
+        // 70 m apart is 35 m from the middle: inside the limit, no extra question.
+        previewMerge(target, near).andExpect(jsonPath("$.tooFar").value(false));
+        merge(roadsHead, target, near).andExpect(status().isOk());
+
+        mergeFar(roadsHead, target, far).andExpect(status().isOk());
+        assertThat(reportIds(target)).hasSize(3);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM moderation_actions "
+                + "WHERE detail::text LIKE '%confirmedBeyondLimit%'", Integer.class)).isEqualTo(1);
     }
 
     @Test
@@ -391,6 +420,16 @@ class ModerationIT extends IntegrationTestBase {
 
     private ResultActions merge(AppUser who, UUID target, UUID source) throws Exception {
         return postJson(who, "/api/v1/supervisor/issues/{id}/merge", target,
+                "{\"sourceIssueId\":\"" + source + "\"}");
+    }
+
+    private ResultActions mergeFar(AppUser who, UUID target, UUID source) throws Exception {
+        return postJson(who, "/api/v1/supervisor/issues/{id}/merge", target,
+                "{\"sourceIssueId\":\"" + source + "\",\"confirmFar\":true}");
+    }
+
+    private ResultActions previewMerge(UUID target, UUID source) throws Exception {
+        return postJson(roadsHead, "/api/v1/supervisor/issues/{id}/merge/preview", target,
                 "{\"sourceIssueId\":\"" + source + "\"}");
     }
 

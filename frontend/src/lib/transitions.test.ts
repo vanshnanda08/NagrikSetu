@@ -56,12 +56,12 @@ describe("nextAction mirrors TransitionPolicy", () => {
     expect(nextAction("IN_PROGRESS", supervisor)?.verb).toBe("submit-for-verification");
   });
 
-  it("offers start work on a reopened issue with no assignee check", () => {
-    // REOPENED -> IN_PROGRESS carries no IS_ASSIGNEE guard on the server: a
-    // reopened issue may have lost its assignee and somebody must pick it up.
-    expect(nextAction("REOPENED", { role: "STAFF", userId: "u9", assignedTo: null, escalatedTo: null })?.verb).toBe(
-      "start",
-    );
+  it("keeps reopened work with the person who has it, as the server does", () => {
+    expect(nextAction("REOPENED", crew)?.verb).toBe("start");
+    expect(nextAction("REOPENED", supervisor)?.verb).toBe("start");
+    const colleague = { ...crew, userId: "somebody-else" };
+    expect(nextAction("REOPENED", colleague)).toBeNull();
+    expect(waitingOn("REOPENED", colleague)).toContain("still belongs to somebody else");
   });
 
   it("offers submission for citizen verification while work is under way", () => {

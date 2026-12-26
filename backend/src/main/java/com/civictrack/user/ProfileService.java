@@ -38,7 +38,7 @@ public class ProfileService {
      */
     public static final Set<NotificationType> MUTABLE = EnumSet.of(
             NotificationType.RESOLVED, NotificationType.CLOSED, NotificationType.REOPENED, NotificationType.REJECTED,
-            NotificationType.INFO_REQUESTED, NotificationType.CITIZEN_REPLIED);
+            NotificationType.INFO_REQUESTED, NotificationType.CITIZEN_REPLIED, NotificationType.WORK_ASSIGNED);
 
     private final UserRepository users;
     private final PasswordEncoder passwordEncoder;

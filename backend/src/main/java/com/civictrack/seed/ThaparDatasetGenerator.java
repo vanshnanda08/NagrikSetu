@@ -160,7 +160,7 @@ public class ThaparDatasetGenerator implements CommandLineRunner {
                 var split=moderation.split(id,List.of(selected),supervisor(id),LABEL+"Review of two nearby observations found separate illustrative defects; evidence retained on both tickets.");
                 issueIds.put(e.path("createdGroup").asText(),split.created().getId());creationHistory(split.created().getId(),now);
             }
-            case "MERGE" -> {UUID source=issueIds.get(e.path("sourceGroup").asText());moderation.previewMerge(id,source);moderation.merge(id,source,supervisor(id),LABEL+"Supervisor confirmed that the cautious separate observations describe one illustrative defect; original reference retained as a redirect.");}
+            case "MERGE" -> {UUID source=issueIds.get(e.path("sourceGroup").asText());moderation.previewMerge(id,source);moderation.merge(id,source,supervisor(id),LABEL+"Supervisor confirmed that the cautious separate observations describe one illustrative defect; original reference retained as a redirect.",true);}
             case "CONFIRM" -> moderation.confirm(id,supervisor(id),LABEL+"Supervisor checked the uncertain grouping and confirmed these observations concern the same illustrative problem.");
             case "FOLLOW" -> {UUID user=reporters.get(e.path("reporter").asInt());engagement.follow(id,user);jdbc.update("UPDATE issue_followers SET created_at=? WHERE issue_id=? AND user_id=?",Timestamp.from(now),id,user);}
             case "QUESTION" -> engagement.post(id,worker(id),true,LABEL+"Private clarification: which side of the illustrative crossing needs attention?");

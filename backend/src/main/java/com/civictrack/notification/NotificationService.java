@@ -24,8 +24,9 @@ import java.util.UUID;
  * sweep that re-runs and finds nothing to settle writes nothing.
  *
  * <p>Verification requests, settlement, reopening, rejection and administrator
- * closure notify. The intermediate staff steps --
- * acknowledged, assigned, started -- are visible on the issue's public
+ * closure notify the citizens; an assignment notifies only the person who got
+ * the work. The intermediate staff steps -- acknowledged, assigned, started --
+ * are visible on the issue's public
  * timeline, and a message for each would teach a citizen to ignore the one
  * that needs an answer from them.
  */
@@ -108,10 +109,29 @@ public class NotificationService {
                 }
             }
 
+            case ASSIGNED -> workAssigned(issue, event.actor().id());
+
             default -> {
                 // No message. See the class comment.
             }
         }
+    }
+
+    /**
+     * Tells the person who now holds the work. Called for a first assignment and
+     * for a handover, which is not a transition. Nobody is told about work they
+     * gave to themselves.
+     */
+    public void workAssigned(Issue issue, UUID givenBy) {
+        UUID assignee = issue.getAssignedTo();
+        if (assignee == null || assignee.equals(givenBy)) {
+            return;
+        }
+        String what = categories.findById(issue.getCategoryCode())
+                .map(Category::getDisplayName).orElse("Issue");
+        send(List.of(assignee), issue, NotificationType.WORK_ASSIGNED,
+                "Assigned to you: " + what + " " + issue.getPublicRef(),
+                "This complaint is now yours to fix. Open it to see the place, the photos and the deadline.");
     }
 
     /** Used by the clarification thread, which is not itself a status transition. */
@@ -145,10 +165,12 @@ public class NotificationService {
                 .map(uid -> Notification.of(uid, issue.getId(), type, title, body,
                         clock.instant()))
                 .toList());
+        String path = type == NotificationType.WORK_ASSIGNED
+                ? "/work?view=mine&issue=" + issue.getId() : "/issues/" + issue.getId();
         for (UUID uid : recipients) {
             jdbc.queryForList("SELECT email FROM users WHERE id = ? AND active AND email_notifications AND email IS NOT NULL",
                     String.class, uid).forEach(email -> mail.enqueue(email, title,
-                    (body == null ? "" : body) + "\n\n" + mail.publicUrl() + "/issues/" + issue.getId()));
+                    (body == null ? "" : body) + "\n\n" + mail.publicUrl() + path));
         }
     }
 }

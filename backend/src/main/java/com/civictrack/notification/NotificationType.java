@@ -22,5 +22,8 @@ public enum NotificationType {
     INFO_REQUESTED,
 
     /** A citizen answered a clarification request. */
-    CITIZEN_REPLIED
+    CITIZEN_REPLIED,
+
+    /** Staff only: a complaint was given to you, first time or handed over. */
+    WORK_ASSIGNED
 }
