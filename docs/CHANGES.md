@@ -137,6 +137,8 @@ Everything here was approved, apart from the small wording items marked with a s
 | `categoryGlyphs.tsx` | Nothing used it | No | `f0c64ad` |
 | `committed-light.css` | The theme was written twice | Its rules are in `civic-interface.css` and `sky-theme.css` | `bb542fb` |
 
+**No longer in the repository:** the Word documents in `prompts/`, one page of exam notes and the first month's report. They are not part of the project. Older commits still contain them.
+
 ## Moved
 
 | What | Old place | New place |

@@ -261,9 +261,7 @@ complaint-system/
 ├── evaluation/                       Clustering, concurrency and latency workloads
 ├── artifacts/evaluation/             Retained CSV measurements and PDF charts
 ├── docs/                             Decisions, completion evidence, dataset, reports, demo runbook
-├── paper/                            Manuscript source, figures, evidence and QA scripts
-├── prompts/                          Historical briefs and supplied project documents
-└── MONTH-1-PROJECT-REPORT.pdf          Historical report
+└── paper/                            Manuscript source, figures, evidence and QA scripts
 ```
 
 ### Backend package responsibilities
@@ -303,7 +301,7 @@ All package names in this table are relative to `backend/src/main/java/com/civic
 submission and demonstration. `frontend/SCREENS.md` defines the current screen
 map; `frontend/README.md` explains frontend setup and implementation boundaries.
 
-Historical specifications in `docs/`, Word documents in `prompts/` and earlier reports describe requested or past work. They do not override current source behavior. `paper/README.md` identifies a manuscript baseline of commit `011ecb5`, so its diagrams and claims should not be treated as a complete description of later local interface changes.
+Historical specifications and earlier reports in `docs/` describe requested or past work. They do not override current source behavior. `paper/README.md` identifies a manuscript baseline of commit `011ecb5`, so its diagrams and claims should not be treated as a complete description of later local interface changes.
 
 ## 5. Frontend Architecture
 

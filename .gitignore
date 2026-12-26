@@ -117,3 +117,17 @@ storage-state*.json
 /paper/*.fdb_latexmk
 /paper/*.synctex.gz
 /paper/main.pdf
+
+# Private notes: team details, exam preparation, supplied documents and drafts
+/prompts/
+/docs/review/
+/docs/viva/
+/output/
+/ANALYSIS.md
+/MONTH-1-PROJECT-REPORT.pdf
+
+# Local tool settings and browser test output
+.claude/settings.local.json
+.codex/
+**/test-results/
+**/playwright-report/
