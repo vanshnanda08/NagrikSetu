@@ -2,18 +2,11 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "./api";
+import { announce, onOtherTab } from "./authChannel";
 import { runAuthenticated, type AuthenticatedRequest } from "./authenticatedRequest";
 import { readRefresh } from "./sessionRefresh";
 import { isUnreachable, markAwake, markWaking, WAKE_DELAYS_MS } from "./serverWake";
 import { useQueryClient } from "@tanstack/react-query";
-
-/** Tells the other tabs of this browser who is signed in now. The cookie is shared; the token in memory is not. */
-const announce = (userId: string | null) => {
-  if (typeof BroadcastChannel === "undefined") return;
-  const channel = new BroadcastChannel("ct-auth");
-  channel.postMessage({ userId });
-  channel.close();
-};
 
 /**
  * Authentication.
@@ -122,15 +115,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const userId = session?.userId ?? null;
   useEffect(() => {
-    if (typeof BroadcastChannel === "undefined") return;
-    const channel = new BroadcastChannel("ct-auth");
-    channel.onmessage = (event: MessageEvent<{ userId: string | null }>) => {
-      if (event.data.userId === userId) return;
+    return onOtherTab((now) => {
+      if (now === userId) return;
       queryClient.clear();
       setSession(null);
-      if (event.data.userId) void refresh().catch(() => {});
-    };
-    return () => channel.close();
+      if (now) void refresh().catch(() => {});
+    });
   }, [userId, queryClient, refresh]);
 
   const signIn = useCallback(async (email: string, password: string) => {
