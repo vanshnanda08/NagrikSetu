@@ -20,6 +20,7 @@ import {
 import { absoluteDateTime } from "@/lib/format";
 import { useAuth } from "@/lib/auth";
 import { canSupervise } from "@/lib/navigation";
+import { PROJECT_NOTE } from "@/lib/projectNote";
 import type { ApiError } from "@/lib/api";
 import type { DashboardMetrics, DashboardSummary, DepartmentAccountability } from "@/lib/types";
 
@@ -98,8 +99,6 @@ function CityDashboard() {
   );
 }
 
-const PROJECT_NOTE = "A student project with sample data, not a real city service.";
-
 /** On a phone the menu is closed, so the main action is on the page. Wider windows have it in the menu. */
 function PhoneReportLink() {
   return <Link href="/report" className="ui-button phone-report" data-variant="primary">Report a problem</Link>;
@@ -120,7 +119,7 @@ function MoreFigures({ summary: s }: { summary?: DashboardSummary }) {
         </>}
         <DepartmentRecord />
       </div>
-      {!!s?.closedWithoutResolution && <p className="mt-3 text-dense text-ink-muted">{count(s.closedWithoutResolution)} closed by an administrator before being resolved. They are not counted in these figures.</p>}
+      {!!s?.closedWithoutResolution && <p className="mt-3 text-dense text-ink-muted">{count(s.closedWithoutResolution)} closed by an administrator before being resolved, so not counted in these figures.</p>}
     </>
   );
 }

@@ -30,6 +30,7 @@ const numeric: Record<string, [number, number, number]> = { merge_radius_m: [1, 
 const UNSAVED = "This record has changes that are not saved. Leave without saving them?";
 const camel = (key: string) => key.replace(/_([a-z])/g, (_, letter: string) => letter.toUpperCase());
 const ROLE_WORD: Record<string, string> = { CITIZEN: "Citizen", STAFF: "Crew", SUPERVISOR: "Supervisor", ADMIN: "Administrator" };
+const SETTING_WORD: Record<string, string> = { categories: "Category", users: "User", departments: "Department", wards: "Ward" };
 const rowId = (row: Row) => String(row.id ?? row.code);
 const rowName = (row: Row) => String(row.display_name ?? row.full_name ?? row.name);
 
@@ -74,6 +75,11 @@ export default function ConfigurationPage() {
   if (initialising) return <PageShell><LoadingState label="Checking your session" /></PageShell>;
   if (session?.role !== "ADMIN") return <PageShell><h1 className="text-display">Administration</h1><EmptyState message={session ? "Administration requires an administrator account." : "Sign in with an administrator account to manage configuration."} {...(!session ? { actionLabel: "Sign in", onAction: openSignIn } : { actionLabel: session.role === "CITIZEN" ? "Back to dashboard" : "Open complaints", actionHref: session.role === "CITIZEN" ? "/dashboard" : "/work" })} /></PageShell>;
   const data = config.data;
+  /** The name of a changed record, or its id if it is not in the list. */
+  const recordName = (resource: string, id: string) => {
+    const row = data?.[resource as Group]?.find(item => rowId(item) === id);
+    return row ? rowName(row) : id;
+  };
   const matching = data?.[group].filter(row => [rowName(row), row.email, row.code, row.role].some(value => String(value ?? "").toLowerCase().includes(search.trim().toLowerCase()))) ?? [];
   const choices = (field: string): [string, string][] | null => {
     if (field === "role") return Object.entries(ROLE_WORD);
@@ -104,7 +110,7 @@ export default function ConfigurationPage() {
       {audit.isError && <ErrorState action="Loading configuration history" problem={(audit.error as ApiError)?.problem} onRetry={() => void audit.refetch()} />}
       {audit.data && <>
         {!audit.data.length && <p className="mt-2 text-dense">No configuration changes on this page.</p>}
-        <ul className="configuration-audit mt-2 grid gap-2">{audit.data.map(entry => <li key={String(entry.id)} className="border border-rule p-3"><details><summary>{absoluteDateTime(String(entry.created_at))} · {String(entry.resource)} · {String(entry.resource_id)}</summary><p className="text-meta">Administrator: {String(entry.actor_id)}</p><pre className="whitespace-pre-wrap break-all text-meta">Before: {String(entry.before_value)}{"\n"}After: {String(entry.after_value)}</pre></details></li>)}</ul>
+        <ul className="configuration-audit mt-2 grid gap-2">{audit.data.map(entry => <li key={String(entry.id)} className="border border-rule p-3"><details><summary>{absoluteDateTime(String(entry.created_at))} · {SETTING_WORD[String(entry.resource)] ?? String(entry.resource)} · {recordName(String(entry.resource), String(entry.resource_id))}</summary><p className="text-meta">Administrator: {recordName("users", String(entry.actor_id))}</p><pre className="whitespace-pre-wrap break-all text-meta">Before: {String(entry.before_value)}{"\n"}After: {String(entry.after_value)}</pre></details></li>)}</ul>
         {(auditOffset > 0 || audit.data.length === 50) && <nav className="flex gap-3 mt-2" aria-label="Configuration history pages"><Button variant="secondary" disabled={auditOffset === 0 || audit.isFetching} onClick={() => setAuditOffset(Math.max(0, auditOffset - 50))}>Newer changes</Button><Button variant="secondary" disabled={audit.data.length < 50 || audit.isFetching} onClick={() => setAuditOffset(auditOffset + 50)}>Older changes</Button></nav>}
       </>}
     </details>

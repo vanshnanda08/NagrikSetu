@@ -88,7 +88,11 @@
   .issue-panel-body:not([hidden]) { position: relative; flex: 1 1 0; min-height: 0; margin-top: 8px; overflow-y: auto; scrollbar-width: thin; }
   .complaint-page .issue-panel-body:focus-visible { outline-offset: -3px; }
   .complaint-page .issue-photos:not([hidden]), .complaint-page .issue-location:not([hidden]) { display: flex; flex-direction: column; }
+  /* The room here lets a ring around a photo show. */
+  .complaint-page .issue-photos:not([hidden]) { container-type: size; margin: 4px -4px 0; padding: 4px 4px 0; }
   .complaint-page .issue-photo-pair { flex: 1 0 auto; grid-auto-rows: 1fr; }
+  /* A long text beside a single photo scrolls; the photo stays whole and in view. */
+  .complaint-page .issue-photo-pair:has(> .issue-photo-beside) > .evidence-photo { position: sticky; top: 0; align-self: start; height: 100cqh; }
   .complaint-page .issue-photo-pair > .evidence-photo { display: flex; flex-direction: column; }
   .complaint-page .issue-photo-pair .evidence-photo-open { position: relative; flex: 1 0 8rem; }
   .complaint-page .issue-photo-pair .evidence-photo-open > :is(img, [role="img"]) { position: absolute; inset: 0; height: 100% !important; aspect-ratio: auto; }
@@ -169,11 +173,15 @@
 }
 
 /* A short window: the map stands beside the facts, and steps sit closer. */
-@media (min-width: 72em) and (min-height: 38em) and (max-height: 43.99em) {
-  .complaint-page .issue-location:not([hidden]) { display: grid; grid-template: minmax(7rem, 1fr) auto / minmax(0, 1fr) minmax(0, 1.1fr); gap: 4px 16px; }
-  .complaint-page .issue-facts { grid-template-columns: minmax(0, 1fr); align-content: start; margin-top: 0; gap: 0; }
+@media (min-width: 72em) and (min-height: 38em) and (max-height: 45.99em) {
+  .complaint-page .issue-location:not([hidden]) { display: grid; grid-template: 1fr auto / minmax(0, 1fr) minmax(0, 1.6fr); gap: 4px 16px; }
+  .complaint-page .issue-facts { grid-template-columns: minmax(0, 1fr); align-content: start; margin-top: 0; gap: 4px; }
+  .complaint-page .issue-fact { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
   .complaint-page .issue-context-links { grid-column: 1 / -1; }
+  .complaint-page .issue-location-map { min-height: 7rem; }
+  .complaint-page .issue-photo-pair .evidence-photo-open { flex-basis: 6rem; }
   .complaint-page .issue-timeline > li { padding-block: 6px; }
+  .complaint-page .issue-timeline p { margin-top: 0; }
   .complaint-page .issue-activity form { margin-top: 8px; }
   .complaint-page .issue-activity textarea { height: 5rem; }
   .complaint-page .issue-timeline > li:first-child { padding-top: 0; }

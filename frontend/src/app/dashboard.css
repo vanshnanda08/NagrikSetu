@@ -91,6 +91,7 @@
 @media (min-width: 1024px) {
   .recent-view { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px; }
   .recent-view .recent-controls { flex-wrap: nowrap; }
+  .recent-view .recent-controls > :not(select) { flex: none; }
   .recent-view .recent-controls > select { flex: 0 1 240px; width: 0; }
   .recent-view .recent-links { flex: none; gap: 16px; }
   .recent-view .complaint-lines { grid-template-columns: minmax(0, 1fr); }

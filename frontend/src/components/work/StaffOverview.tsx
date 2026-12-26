@@ -1,5 +1,6 @@
 "use client";
 
+import { PROJECT_NOTE } from "@/lib/projectNote";
 import { workflowRefresh } from "@/lib/workflowRefresh";
 
 import Link from "next/link";
@@ -51,6 +52,7 @@ export function StaffOverview() {
       <div>
         <h1 className="text-display">Department overview</h1>
         <p>{data ? `${data.department.name} · ${data.ward?.name ?? "All wards"}` : "Your work and your department’s work."}</p>
+        <p>{PROJECT_NOTE}</p>
       </div>
       <div className="dashboard-actions">
       {data && <InfoDialog label="Department figures" wide>

@@ -103,7 +103,7 @@ export default function IssueDetailPage({ params, searchParams }: { params: Prom
   const firstReport = allReports[0];
   // With a single report and no repair photo, its words are already beside its photo.
   const listsReports = allReports.length > 1 || (allReports.length === 1 && Boolean(i.resolutionPhotoUrl));
-  const ended = i.status === "CLOSED" || i.status === "REJECTED";
+  const ended = ["RESOLVED", "CLOSED", "REJECTED"].includes(i.status);
   // Newest first, so the latest step is the one on screen.
   const steps = [...(history.data ?? [])].reverse();
 

@@ -114,8 +114,11 @@
 .feedback-panel[role="alert"] { border-left: 4px solid var(--st-breached); }
 .loading-state { display: flex; align-items: center; gap: 12px; padding: 16px; margin-block: 16px; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-sm); }
 .loading-state::before { content: ""; width: 18px; height: 18px; border: 2px solid var(--rule-strong); border-top-color: var(--brand-primary); border-radius: 50%; flex-shrink: 0; }
-/* The two connection notices float over the page, so they stay fixed. */
-:is(.app-shell, .ct-dialog) .offline-notice { position: fixed; bottom: 24px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); box-shadow: var(--shadow-float); border-left: 4px solid var(--st-pending); }
+/* The two connection notices float at the bottom of the window. They are solid,
+   and the page keeps room for them, so they cover nothing. */
+:is(.app-shell, .ct-dialog) .offline-notice { position: fixed; bottom: 12px; transform: translateX(-50%); width: max-content; max-width: min(1100px, calc(100vw - 32px)); background: var(--surface-raised); box-shadow: var(--shadow-float); border-left: 4px solid var(--st-pending); }
+.app-shell:has(.offline-notice) { padding-bottom: 72px; }
+@media (max-width: 1023px) { .app-shell:has(.offline-notice) { padding-bottom: 152px; } }
 .issue-detail-panel { padding: 24px; }
 .skeleton-row > .flex { max-width: 100%; }
 .skeleton-row .u-skeleton { max-width: 100%; flex-shrink: 1; }
