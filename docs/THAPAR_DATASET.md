@@ -72,6 +72,8 @@ Credentials are read from `backend/.env.seed`; use `--env-file` for another file
    python scripts/refresh_thapar_dataset.py rehearse --env-file copy.env
    ```
    This tries all refusals, a failure half way, two runs and a run ten days later, and undoes everything.
+   If it is refused because of the real data, do what the message says on the copy first. Add
+   `--discard-staff-actions` here too if you will use it in step 5.
 4. Look, without changing anything. `wouldKeep` lists the real tickets that stay:
    ```bash
    python scripts/refresh_thapar_dataset.py check
@@ -105,6 +107,16 @@ the site are kept, byte for byte. The tool compares every other row in the datab
 after, inside the transaction. Real complaints also count in the dashboard, so its totals are
 a little higher than the table above. If a real complaint lies close to a new sample of the same
 category, the tool only says so.
+
+**Tried on a copy of the deployed database** (backup of 27 December 2026). It holds 12 real tickets, not three.
+The tool refused at first, for two reasons to settle on the live site before applying:
+
+- `CT-2026-D000033` also holds a real report from 26 November. Sign in as the water department's
+  supervisor or the administrator and split that report into its own ticket.
+- A staff account worked on `CT-2026-D000048` on 25 November. Add `--discard-staff-actions` if that was a demonstration.
+
+After that it applied, and all 13 real tickets stayed identical. The dashboard then showed 11 overdue
+(5 samples and 6 real complaints), 40 resolved, 83% fixed on time and a median of 2.1 days.
 
 **The TEST report** is safe if it has a ticket of its own, such as `CT-2026-000920`. If it was
 sent close to a sample complaint of the same category, the site adds it to that sample ticket, as

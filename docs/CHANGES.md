@@ -262,7 +262,7 @@ The features are those in section 3 of FRONTEND-REVIEW.md.
 **Not tested:**
 
 - Real photo uploads to Cloudinary, and the server's check that a photo really exists. Both were replaced by local stand-ins.
-- The live site, its database and its hosting.
+- The live site and its hosting. The database was tested only as a local copy.
 - Email delivery.
 - Real phones, and speech from a screen reader.
 - Slow networks, heavy load, and how long V12 takes on a large database. It took under a second on 119 complaints.
@@ -276,3 +276,4 @@ The features are those in section 3 of FRONTEND-REVIEW.md.
 - Two full rounds by separate test agents: every main journey, 334 forbidden API calls (all refused), and 836 combinations of page and window size.
 - A last recheck of the fixes, with one full journey on the new sample data and 84 page and size combinations. It found the demo mode fault, now fixed, and the offline notice limit above.
 - V12 and V13 on 19 kinds of old complaint, on local copies only.
+- V12, V13 and the new sample data on a local copy of the deployed database, restored from a backup of 27 December 2026. The migrations took under a second and changed nothing else.

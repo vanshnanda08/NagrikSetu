@@ -471,16 +471,16 @@ def build(conn, jar, output):
 
 # ---------------------------------------------------------------- rehearsal (local only)
 
-def rehearse(conn, payload):
+def rehearse(conn, payload, discard_staff_actions=False):
     """Try everything that must fail and everything that must work. Always rolls back, so the database stays as it is."""
     results, original = {}, fingerprints(conn, [])
     conn.rollback()
 
-    def attempt(name, expected, prepare=None, **options):
+    def attempt(name, expected, prepare=None, discard=discard_staff_actions):
         try:
             if prepare:
                 prepare()
-            refresh(conn, payload, **options)
+            refresh(conn, payload, discard)
             outcome = 'was not refused'
         except Refused as refusal:
             outcome = str(refusal)
@@ -490,7 +490,7 @@ def rehearse(conn, payload):
             raise RuntimeError('%s: expected "%s", got: %s' % (name, expected, outcome))
         results[name] = 'refused: ' + outcome
 
-    old, _ = find_sample(conn)
+    old, _ = find_sample(conn, discard_staff_actions)
     target = conn.execute("SELECT id, public_ref FROM issues WHERE id = ANY(%s) AND status NOT IN ('CLOSED', 'REJECTED') AND report_count > 0 ORDER BY public_ref LIMIT 1", (old,)).fetchone()
     conn.rollback()
     if not target:
@@ -516,10 +516,10 @@ def rehearse(conn, payload):
     attempt('real follower', ref + ' has a follow', lambda: add('INSERT INTO issue_followers(issue_id, user_id) VALUES (%s, %s)', issue, person))
     attempt('real complaint merged into a sample', 'was merged into ' + ref, lambda: (real_complaint(), add('UPDATE issues SET merged_into_id = %s WHERE id = %s', issue, real)))
     attempt('sample merged into a real complaint', ref + ' was merged into', lambda: (real_complaint(), add('UPDATE issues SET merged_into_id = %s WHERE id = %s', real, issue)))
-    attempt('staff handover', 'handover by a staff account', lambda: add("""INSERT INTO issue_reassignments(issue_id, to_user_id, actor_id, actor_role, reason, created_at)
-        SELECT %s, id, id, role, 'Handed over during a demonstration', now() FROM users WHERE email = 'head.roads@civictrack.example'""", issue))
-    attempt('staff status change', 'status change by a staff account', lambda: add("""INSERT INTO issue_status_history(issue_id, to_status, actor_id, actor_role, note)
-        SELECT %s, 'ACKNOWLEDGED', id, role, 'Seen' FROM users WHERE email = 'head.roads@civictrack.example'""", issue))
+    attempt('staff handover', ref + ': handover by a staff account', lambda: add("""INSERT INTO issue_reassignments(issue_id, to_user_id, actor_id, actor_role, reason, created_at)
+        SELECT %s, id, id, role, 'Handed over during a demonstration', now() FROM users WHERE email = 'head.roads@civictrack.example'""", issue), discard=False)
+    attempt('staff status change', ref + ': status change by a staff account', lambda: add("""INSERT INTO issue_status_history(issue_id, to_status, actor_id, actor_role, note)
+        SELECT %s, 'ACKNOWLEDGED', id, role, 'Seen' FROM users WHERE email = 'head.roads@civictrack.example'""", issue), discard=False)
     attempt('real ticket marked as sample', 'CT-2026-999999 holds a report marked', lambda: (real_complaint(), report_into(real, scenario.LABEL + ' not really')))
     attempt('sample ticket number on something else', 'is not one of the sample complaints', lambda: (real_complaint(), add("UPDATE issues SET public_ref = 'CT-2026-D999999', merged_into_id = null WHERE id = %s", real)))
     attempt('older database', 'at migration V11', lambda: add("DELETE FROM flyway_schema_history WHERE version IN ('12', '13')"))
@@ -529,7 +529,7 @@ def rehearse(conn, payload):
     # A failure in the middle of writing: the sample complaints are gone, half of the new ones are in.
     broken = dict(payload, tables=dict(payload['tables'], notifications=[dict(payload['tables']['notifications'][0], user_id=str(uuid.uuid4()))]))
     try:
-        refresh(conn, broken)
+        refresh(conn, broken, discard_staff_actions)
         raise RuntimeError('The broken data was accepted')
     except psycopg.errors.ForeignKeyViolation:
         conn.rollback()
@@ -541,11 +541,11 @@ def rehearse(conn, payload):
     real_complaint()
     report_into(real)
     kept = conn.execute('SELECT md5(i::text), md5(r::text) FROM issues i JOIN reports r ON r.issue_id = i.id WHERE i.id = %s', (real,)).fetchone()
-    first = refresh(conn, payload)['summary']
-    second = refresh(conn, payload)['summary']
+    first = refresh(conn, payload, discard_staff_actions)['summary']
+    second = refresh(conn, payload, discard_staff_actions)['summary']
     if conn.execute('SELECT md5(i::text), md5(r::text) FROM issues i JOIN reports r ON r.issue_id = i.id WHERE i.id = %s', (real,)).fetchone() != kept:
         raise RuntimeError('The real complaint changed')
-    later = refresh(conn, payload, now=datetime.now(timezone.utc) + timedelta(days=10))['summary']
+    later = refresh(conn, payload, discard_staff_actions, now=datetime.now(timezone.utc) + timedelta(days=10))['summary']
     conn.rollback()
     if second['removedComplaints'] != first['complaints'] or {k: first[k] for k in ('statuses', 'rowsPerTable')} != {k: second[k] for k in ('statuses', 'rowsPerTable')}:
         raise RuntimeError('The second run differs')
@@ -585,7 +585,7 @@ def main():
             run_driver(conn, dict(version='age', seed=0, start=a.start, anchor=a.end, events=[]), a.jar)
             result = dict(aged=[a.start, a.end])
         elif a.command == 'rehearse':
-            result = rehearse(conn, json.loads(a.payload.read_text()))
+            result = rehearse(conn, json.loads(a.payload.read_text()), a.discard_staff_actions)
         elif a.command == 'verify':
             ids, _ = find_sample(conn, discard_staff_actions=True)
             result = verify(conn, ids, conn.execute('SELECT now()').fetchone()[0])
