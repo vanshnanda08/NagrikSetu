@@ -6,8 +6,8 @@
    this applies and the page scrolls normally.
 
    Heights are minimums. If something is longer than expected the page grows
-   and scrolls; nothing is cut off. Only the work page holds its height, with a
-   minimum of its own, so that the list and the complaint scroll separately. */
+   and scrolls; nothing is cut off. Only the work page and a complaint hold their
+   height, with a minimum of their own, so that their panels scroll separately. */
 @media (min-width: 72em) and (min-height: 38em) {
   .app-shell.open-page { min-height: 100dvh; }
   .app-shell.open-page > .page-main { padding-top: 16px; padding-bottom: 12px; }
@@ -66,8 +66,12 @@
   .dashboard-page .dashboard-metric-grid:not([data-pairs]) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .dashboard-page .dashboard-metric-grid .metric-tile { gap: 0; padding-block: 8px; }
 
-  /* ---------- A complaint: status, progress, photos and the latest step ---------- */
-  .complaint-page { --photo-height: clamp(11rem, min(100dvh - 27rem, (100vw - 32rem) * .375), 21rem); }
+  /* ---------- A complaint: the page stays still ----------
+     The photos and the map take the height that is left. A long list of
+     reports, steps or questions scrolls inside its own panel. */
+  .complaint-page { height: 100dvh; }
+  .complaint-page > .page-main { flex: 1 0 0; min-height: 0; display: flex; flex-direction: column; }
+  .complaint-page > .page-main > * { flex: none; }
   .complaint-page .issue-summary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0; }
   .complaint-page .issue-summary > * { grid-column: 1 / -1; }
   .complaint-page .issue-summary > .ticket-back-link { grid-area: 1 / 1; margin: 0 16px 0 0; }
@@ -78,10 +82,23 @@
   .complaint-page .progress-card { margin-top: 12px; padding-bottom: 8px; }
   .complaint-page .progress-text { padding-bottom: 4px; }
   .complaint-page .progress-note { margin-top: 0; padding-bottom: 4px; max-width: none; }
-  .complaint-page .issue-overview-grid { grid-template-columns: calc(var(--photo-height) * 8 / 3 + 50px) minmax(0, 1fr); margin-top: 12px; }
-  .complaint-page .issue-panel { padding: 16px; }
-  .complaint-page .issue-photo-pair { margin-top: 8px; }
-  .complaint-page .issue-activity h2 { margin-top: 12px; }
+  .complaint-page > .page-main > .issue-overview-grid { flex: 1 1 0; min-height: 17rem; grid-template: minmax(0, 1fr) / minmax(0, 1.6fr) minmax(0, 1fr); align-items: stretch; margin-top: 12px; }
+  .complaint-page .issue-panel { min-height: 0; display: flex; flex-direction: column; padding: 8px 16px 12px; }
+  .complaint-page .issue-panel > :not(.issue-panel-body) { flex: none; }
+  .issue-panel-body:not([hidden]) { position: relative; flex: 1 1 0; min-height: 0; margin-top: 8px; overflow-y: auto; scrollbar-width: thin; }
+  .complaint-page .issue-panel-body:focus-visible { outline-offset: -3px; }
+  .complaint-page .issue-photos:not([hidden]), .complaint-page .issue-location:not([hidden]) { display: flex; flex-direction: column; }
+  .complaint-page .issue-photo-pair { flex: 1 0 auto; grid-auto-rows: 1fr; }
+  .complaint-page .issue-photo-pair > .evidence-photo { display: flex; flex-direction: column; }
+  .complaint-page .issue-photo-pair .evidence-photo-open { position: relative; flex: 1 0 8rem; }
+  .complaint-page .issue-photo-pair .evidence-photo-open > :is(img, [role="img"]) { position: absolute; inset: 0; height: 100% !important; aspect-ratio: auto; }
+  .complaint-page .issue-fix { flex: none; margin-top: 8px; padding-top: 8px; }
+  .complaint-page .issue-verification-notice { margin-top: 8px; padding-block: 4px; }
+  .complaint-page .issue-location-map { position: relative; flex: 1 0 7rem; }
+  .complaint-page .issue-location-map [data-map-canvas] { position: absolute !important; inset: 0; height: auto !important; }
+  .complaint-page .issue-location > :not(.issue-location-map) { flex: none; }
+  .complaint-page .issue-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px; margin-top: 8px; }
+  .complaint-page .issue-context-links { margin-top: 0; }
 
   /* ---------- Work: the page stays still ---------- */
   .complaints-workspace { height: 100dvh; }
@@ -149,6 +166,17 @@
   .report-page .report-notes > div { gap: 8px; }
   .report-page .report-map-wrap > p { margin-bottom: 4px; margin-top: 0; }
   .report-page .report-form > .report-submit { padding-block: 8px; }
+}
+
+/* A short window: the map stands beside the facts, and steps sit closer. */
+@media (min-width: 72em) and (min-height: 38em) and (max-height: 43.99em) {
+  .complaint-page .issue-location:not([hidden]) { display: grid; grid-template: minmax(7rem, 1fr) auto / minmax(0, 1fr) minmax(0, 1.1fr); gap: 4px 16px; }
+  .complaint-page .issue-facts { grid-template-columns: minmax(0, 1fr); align-content: start; margin-top: 0; gap: 0; }
+  .complaint-page .issue-context-links { grid-column: 1 / -1; }
+  .complaint-page .issue-timeline > li { padding-block: 6px; }
+  .complaint-page .issue-activity form { margin-top: 8px; }
+  .complaint-page .issue-activity textarea { height: 5rem; }
+  .complaint-page .issue-timeline > li:first-child { padding-top: 0; }
 }
 
 /* Overdue complaints carry one more line of detail each. */

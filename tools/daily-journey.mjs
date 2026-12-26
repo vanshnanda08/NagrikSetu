@@ -98,8 +98,9 @@ async function layout(a,path,label){
     // Wait for the relevant real record instead of photographing skeletons.
     if(path.includes('issue='))await a.page.getByRole('region',{name:'Selected complaint',exact:true}).getByRole('heading',{name:'Pothole',exact:true}).waitFor();
     if(path.startsWith('/issues/')){
-      await a.page.locator('.issue-photo-strip .evidence-photo-open img').first().waitFor();
-      await expect.poll(()=>a.page.locator('.issue-photo-strip .evidence-photo-open img').evaluateAll(images=>images.length>0&&images.every(image=>image.complete&&image.naturalWidth>0)),{timeout:45000}).toBe(true);
+      await a.page.getByRole('tab',{name:'Details',exact:true}).click();
+      await a.page.locator('.issue-photos .evidence-photo-open img').first().waitFor();
+      await expect.poll(()=>a.page.locator('.issue-photos .evidence-photo-open img').evaluateAll(images=>images.length>0&&images.every(image=>image.complete&&image.naturalWidth>0)),{timeout:45000}).toBe(true);
       await a.page.locator('.leaflet-container .leaflet-tile-loaded').first().waitFor({timeout:45000});
     }
     const dimensions=await a.page.evaluate(()=>({width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight}));

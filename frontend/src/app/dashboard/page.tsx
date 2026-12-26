@@ -58,25 +58,14 @@ function CityDashboard() {
     <PageShell wide className={`open-page dashboard-page${citizen ? " dashboard-mine" : ""}`}>
       {session && (
         <div className="dashboard-greeting">
-          <div>
-            <h1 className="text-display">{supervises ? "City overview" : "What is happening with your reports"}</h1>
-            <p>A student project with sample data, not a real city service.</p>
-          </div>
-          {supervises
-            ? <Link href="/work" className="ui-button" data-variant="primary">Open complaints</Link>
-            : <Link href="/report" className="ui-button" data-variant="primary">Report a problem</Link>}
+          <h1 className="text-display">{supervises ? "City overview" : "What is happening with your reports"}</h1>
+          {supervises && <Link href="/work" className="ui-button" data-variant="primary">Open complaints</Link>}
         </div>
       )}
       {!session && <div className="dashboard-intro">
         <div className="dashboard-pitch">
           <h1 className="text-display">Report a street problem. Follow it until the people who reported it confirm the repair.</h1>
-          <div className="dashboard-pitch-row">
-            <Link href="/report" className="ui-button" data-variant="primary">Report a problem</Link>
-            <div className="text-dense text-ink-muted">
-              <p>Reports of the same problem nearby are grouped into one complaint.</p>
-              <p>This is a student project with sample data, not a real city service.</p>
-            </div>
-          </div>
+          <p className="text-dense text-ink-muted">Reports of the same problem nearby are grouped into one complaint.</p>
         </div>
         <ComplaintTracker />
       </div>}

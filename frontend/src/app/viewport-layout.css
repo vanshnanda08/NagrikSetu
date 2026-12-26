@@ -1,50 +1,46 @@
 /* Layout of single screens: the complaint page, photos, account and administration. */
 :root { --detail-map-height: 220px; }
 
-/* Complaint page: the story on the left, the facts and the map on the right. */
+/* Complaint page: photos and reports on the left; history, details and questions on the right. */
 .ticket-back-link { display: inline-flex; align-items: center; align-self: flex-start; min-height: var(--hit-min); margin-top: -12px; }
 .issue-summary { display: flex; flex-direction: column; gap: 4px; }
 .issue-reference-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
 .issue-merge-notice { margin-top: 8px; padding-left: 12px; border-left: 4px solid var(--brand-primary); }
 .issue-overview-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 16px; min-width: 0; align-items: start; }
 .issue-panel { min-width: 0; padding: 16px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--surface-raised); }
-.issue-photo-pair { display: grid; gap: 16px; margin-top: 12px; }
+.issue-photo-pair { display: grid; gap: 16px; }
 .issue-photo-pair > .evidence-photo { width: 100%; }
-.issue-photo-beside > .issue-report-details { margin-top: 0; padding-top: 0; border-top: 0; }
+.issue-photo-beside > .issue-report-note { padding: 8px 0 12px; }
 .issue-photo-empty { padding-top: 12px; border-top: 1px solid var(--rule); }
-.issue-photo-more { margin-top: 16px; }
-.issue-photo-strip { display: flex; align-items: start; gap: 12px; overflow-x: auto; margin-top: 4px; padding: 4px; margin-inline: -4px; scrollbar-width: thin; }
-.issue-photo-strip > .evidence-photo { flex: none; width: 200px; }
-.issue-report-details, .issue-fix { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--rule); }
-.issue-report-note { padding: 12px 0; }
-.issue-report-note + .issue-report-note { border-top: 1px solid var(--rule); }
+.issue-panel-body { margin-top: 12px; }
+.issue-report-list > li { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.issue-report-list > li:first-child { padding-top: 0; }
+.issue-report-list > li:last-child { border-bottom: 0; }
+.issue-fix { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--rule); }
 .issue-report-note p { margin-top: 4px; }
 .issue-fix p { margin-top: 4px; }
 .issue-verification-notice { margin-top: 12px; padding: 8px 12px; color: var(--st-pending); border-left: 4px solid currentColor; background: var(--surface); }
-.issue-location-map { margin-top: 12px; }
 .issue-location-map [data-map-canvas] { height: var(--detail-map-height) !important; min-height: 0 !important; border-radius: var(--radius-sm) !important; }
-.issue-facts { display: grid; gap: 12px; margin: 0; }
+.issue-facts { display: grid; gap: 12px; margin: 12px 0 0; }
 .issue-fact dt { color: var(--ink-muted); font-size: var(--size-meta); }
 .issue-fact dd { margin: 0; font-size: var(--size-dense); overflow-wrap: anywhere; }
-.issue-context-links { display: grid; justify-items: start; margin-top: 8px; }
+.issue-context-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; margin-top: 8px; }
 .issue-context-links > a, .issue-context-links details a { display: inline-flex; align-items: center; min-height: var(--hit-min); }
 .issue-context-links details a { margin-right: 16px; }
-.issue-activity h2 { margin-top: 16px; }
-.issue-timeline { margin: 8px 0 0; }
+.issue-timeline { margin: 0; }
+.issue-timeline > li:first-child { padding-top: 0; }
 .issue-timeline > li { padding: 12px 0; border-bottom: 1px solid var(--rule); }
 .issue-timeline > li:last-child { border-bottom: 0; padding-bottom: 0; }
-.issue-timeline time { display: block; margin-top: 4px; }
 .issue-timeline p { margin-top: 4px; }
 .issue-activity [role="tabpanel"] > section { margin-top: 0; }
+/* The tab above already says it. */
+.issue-activity [role="tabpanel"] > section > div > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (min-width: 768px) {
   .issue-panel { padding: 24px; }
   .issue-photo-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (min-width: 1024px) {
-  .issue-overview-grid { grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto 1fr; }
-  .issue-evidence { grid-row: 1 / span 2; }
-  .issue-activity { grid-column: 2; }
-  .issue-location { grid-column: 2; }
+  .issue-overview-grid { grid-template-columns: minmax(0, 1fr) 380px; }
 }
 
 /* Progress: a thick line that is solid as far as the complaint really came. */
