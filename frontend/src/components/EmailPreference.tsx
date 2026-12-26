@@ -13,7 +13,7 @@ export function EmailPreference() {
   const key = ["email-preferences", session?.userId];
   const preference = useQuery({ queryKey: key, enabled: !!session,
     queryFn: () => authed(token => request<{ enabled: boolean }>("/me/email-preferences", { token })) });
-  return <section className="mt-6 border-t border-rule pt-4">
+  return <section className="email-preference mt-6 border-t border-rule pt-4">
     <h2 className="text-heading">Email notifications</h2>
     <p className="text-body mt-2">Get the same updates by email as well as here.</p>
     <label className="flex gap-3 items-center mt-3 text-body">

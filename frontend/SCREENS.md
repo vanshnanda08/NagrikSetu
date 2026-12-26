@@ -8,7 +8,7 @@ The look is a blue-to-orange morning sky with glass panels, round controls and
 navy selected tabs. There is one button set, one tab style and six text sizes.
 Colours are tokens in `src/app/globals.css`, the look is `sky-theme.css`, shared
 shapes are in `civic-interface.css`, and layout is in `fit-window.css` (one laptop
-window from 1280 × 640 at the normal text size; anything smaller scrolls as a
+window from 1152 × 608 at the normal text size, the report form from 1024 × 544; anything smaller scrolls as a
 normal page), `viewport-layout.css` and `team-performance.css`.
 
 ## Citizen and public screens

@@ -133,6 +133,18 @@
   .security-options .security-device { gap: 8px; }
 }
 @media (min-width: 1152px) and (min-height: 600px) {
+  .verification-photos .evidence-photo-open > :is(img, [role="img"]) { height: clamp(180px, 100dvh - 430px, 460px) !important; }
+  /* Settings: contact details and Save on the left, both kinds of notification on the right. */
+  .workspace-scroll:has(> .email-preference) { display: grid; grid-template: "contact choices" auto "contact email" 1fr "save email" auto / minmax(0, 1fr) minmax(0, 2.2fr); gap: 12px 32px; }
+  .workspace-scroll:has(> .email-preference) > .profile-grid, .workspace-scroll .profile-settings-form { display: contents; }
+  .profile-settings-form > .feedback-panel { grid-column: 1 / -1; }
+  .profile-contact { grid-area: contact; }
+  .profile-preferences { grid-area: choices; }
+  .profile-preferences > ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 24px; }
+  .workspace-scroll > .email-preference { grid-area: email; margin-top: 0; padding-top: 12px; }
+  .workspace-scroll .profile-save-actions { grid-area: save; border: 0; background: none; }
+  .email-preference > :is(p, label) { margin-top: 4px; }
+  .security-grid > .profile-grid form { gap: 8px; }
   .password-save-actions { position: sticky; bottom: 0; padding-block: 8px; background: var(--surface-raised); border-top: 1px solid var(--rule); }
   .work-detail-scroll .work-actions figure > :is(img, [role="img"]) { height: clamp(100px, 20vh, 180px) !important; width: 100%; object-fit: contain; }
 }

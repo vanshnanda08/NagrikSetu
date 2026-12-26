@@ -94,6 +94,8 @@
      containing block here they enlarge main's scroll range and shift titles. */
   .work-queue > .work-list, .work-issue > .work-detail-scroll { position: relative; flex: 1 1 0; min-height: 0; overflow: auto; scrollbar-width: thin; }
   .work-queue > :not(.work-list), .work-issue > .work-detail-toolbar { flex-shrink: 0; }
+  /* The scrolling part takes the panel's round corners, and so does the bar in it. */
+  .work-issue > .work-detail-scroll { border-end-start-radius: inherit; border-end-end-radius: inherit; }
   /* The one main button stays in view. Its wrappers step aside so that it can
      stick for the whole length of the complaint, not only inside its section. */
   .work-detail-scroll { padding-block: 0; scroll-padding-block: 80px; }
@@ -159,7 +161,7 @@
    or "Show all" leads to the rest. */
 @media (min-width: 72em) and (min-height: 38em) and (max-height: 43.99em) {
   .dashboard-mine .dashboard-detail .complaint-lines:not([data-all]) > :nth-child(n + 5) { display: none; }
-  .dashboard-mine .ui-button.complaint-lines-more[data-only-short] { display: inline-flex; }
+  .dashboard-mine .ui-button.complaint-lines-more[data-only-short]:not([data-only-shortest]) { display: inline-flex; }
   .my-reports .complaint-lines > :nth-child(n + 3) { display: none; }
 }
 
@@ -184,4 +186,19 @@
 }
 @media (min-width: 72em) and (max-width: 79.99em) and (min-height: 38em) and (max-height: 43.99em) {
   .dashboard-mine .recent-view .complaint-lines > :nth-child(n + 3) { display: none; }
+}
+
+/* The smallest laptop windows, 1152 x 608 up to about 1280 x 700. Everything is
+   still one press away: "Show all" opens the whole list. */
+@media (min-width: 72em) and (max-width: 79.99em) and (min-height: 38em) and (max-height: 43.99em), (min-width: 72em) and (min-height: 38em) and (max-height: 40.6em) {
+  .dashboard-page:not(.dashboard-mine) .complaint-lines:not([data-all]):has(+ .complaint-lines-more) > :nth-child(n + 5) { display: none; }
+  .dashboard-page:not(.dashboard-mine) .ui-button.complaint-lines-more[data-only-short]:not([data-only-shortest]) { display: inline-flex; }
+  .dashboard-mine .dashboard-detail .complaint-lines:not([data-all]):has(+ .complaint-lines-more) > :nth-child(n + 3) { display: none; }
+  .dashboard-mine .ui-button.complaint-lines-more[data-only-short] { display: inline-flex; }
+  .dashboard-page .dashboard-metric-grid .metric-value { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+  .dashboard-page .dashboard-metric-grid .metric-tile { padding-block: 4px; }
+  .dashboard-detail-body > .complaint-lines > .complaint-line { min-height: 56px; padding-block: 4px; }
+}
+@media (min-width: 72em) and (min-height: 38em) and (max-height: 39.4em) {
+  .recent-view .complaint-lines > :nth-child(n + 3) { display: none; }
 }
