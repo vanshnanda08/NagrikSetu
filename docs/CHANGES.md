@@ -28,7 +28,7 @@ One thing had been removed by mistake: the **department name in the dashboard's 
 | Moderation | One long page. Reject took one click, and errors appeared after a successful change. | One tab for each task. Final actions ask twice, and success is stated clearly. | Less to read, fewer accidents |
 | Split and merge | Far complaints could be merged without a warning | Split and merge have a tab each. A far merge shows the distance and asks for confirmation. | Prevents a wrong merge |
 | Administration | Codes in the audit log, and unsaved edits lost silently | The log uses words, and you are asked before losing edits, also when you follow a link | Easier to read, safer to edit |
-| Offline and "Starting the demo server" notices | See-through, and covering the page below | Solid, with room kept for them, so they cover nothing | You can read both |
+| Offline and "Starting the demo server" notices | See-through, and covering the page below | Solid, with room kept for them at the end of the page | You can read both |
 | Ward page | One long page of figures, charts, map and lists | Tabs: Figures, Map, Trends, and Open by category | No long scroll |
 | Team performance | Fitted a large window, with "SLA" as a label | Same content in smaller windows too, with "Fixed on time" | Easier to read |
 | Settings and security | Technical text about tokens | Plain wording. Changing your password keeps you signed in on this device. | Written for citizens |
@@ -93,6 +93,8 @@ Tests that stay in the project are named. "Browser check" means it was tried in 
 | A long report text stretched the photo out of view | The photo stays whole and in view | Browser check | `098d24e` |
 | A resolved complaint without a repair photo said "has not sent a repair photo yet" | It says "did not send" | Browser check | `098d24e` |
 | Administration showed ids in the change history | It shows names | Browser check | `098d24e` |
+| Saved reports could keep saying "Waiting to send" after the report was sent, until you reloaded. Older than this branch. | The page hears about it, also on a first visit or after a forced refresh | `tools/report-draft.mjs` | `82cc417` |
+| Local demo mode could stage its overdue complaint on one that had already escalated, which then failed again and again in the log. The deployed site does not use this mode. | It picks a complaint that has not escalated | `DemoScenarioBootstrapIT` | `81ed4ac` |
 
 ### Low
 
@@ -249,6 +251,7 @@ The features are those in section 3 of FRONTEND-REVIEW.md.
 - On the maps, pins that overlap are hard to tap one by one. The map page has a list that does the same job.
 - In windows shorter than about 630 px, a few staff panels still scroll a little.
 - **An escalation does not send a notification.** The senior person finds the complaint in their work list. This was never built.
+- While you are offline, the notice covers the last line or two of the dashboard in short laptop windows (about 630 px high) until you scroll.
 - A supervisor of another department still sees the Reject, Split and Merge forms. The server refuses them.
 - After the next escalation, the previous senior person from another department can no longer open the complaint.
 
@@ -263,4 +266,11 @@ The features are those in section 3 of FRONTEND-REVIEW.md.
 - Slow networks, heavy load, and how long V12 takes on a large database. It took under a second on 119 complaints.
 - Removing the last administrator (on purpose).
 
-**Tested at the end:** 434 backend tests (2 optional speed tests are skipped), 178 frontend tests, lint, type check, build, and the checks in `tools/` that CI runs. The backend tests and two of the checks in `tools/` (`contract` and `transitions`) ran before the last small frontend fixes, which did not touch the backend. A separate reviewer ran both full journeys, all 8 high and 24 medium bugs, about 240 attempts at forbidden actions, and V12 and V13 on 19 kinds of old complaint.
+**Tested at the end:**
+
+- 438 backend tests ran and none failed. 2 of them are optional speed tests, which are skipped.
+- 178 frontend tests, lint, type check and build.
+- All seven checks in `tools/` that CI runs.
+- Two full rounds by separate test agents: every main journey, 334 forbidden API calls (all refused), and 836 combinations of page and window size.
+- A last recheck of the fixes, with one full journey on the new sample data and 84 page and size combinations. It found the demo mode fault, now fixed, and the offline notice limit above.
+- V12 and V13 on 19 kinds of old complaint, on local copies only.
