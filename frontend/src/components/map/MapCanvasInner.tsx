@@ -110,6 +110,10 @@ const CIRCLE_STYLE = {
   extentCap: { color: "var(--st-pending)", weight: 2, fillOpacity: 0, dashArray: "2 5" },
 } as const;
 
+/** Half of a marker's 44 px box, and a little air. */
+const MARKER_ROOM = 28;
+const HANDLED_BY = ["pointerdown", "wheel", "keydown"] as const;
+
 export default function MapCanvasInner({
   center,
   zoom = 15,
@@ -135,6 +139,9 @@ export default function MapCanvasInner({
   const drawn = useRef(new Map<string, { marker: L.Marker; look: string }>());
   const clicks = useRef(new Map<string, () => void>());
   const previousZoom = useRef(zoom);
+  /** Shows every marker; null unless `fitToMarkers`. `handled`: the reader has moved the map since. */
+  const fitPlaces = useRef<(() => void) | null>(null);
+  const handled = useRef(false);
 
   // Callbacks live in refs so a parent re-rendering with a new closure does not
   // tear down and rebuild the map, which would reset the viewport out from
@@ -180,7 +187,15 @@ export default function MapCanvasInner({
     // The desktop workspace changes size when a detail panel or disclosure
     // opens. Leaflet observes window resize, but also needs container resize.
     // Keep the centre, not the top left corner, or a pin can slide out of view.
-    const resize = new ResizeObserver(() => map.invalidateSize({ pan: true, animate: false }));
+    // Until the reader moves the map, also fit the markers again: the first fit
+    // can happen before the layout has given the map its final size.
+    const resize = new ResizeObserver(() => {
+      map.invalidateSize({ pan: true, animate: false });
+      if (!handled.current) fitPlaces.current?.();
+    });
+    const node = nodeRef.current;
+    const handle = () => { handled.current = true; };
+    for (const event of HANDLED_BY) node.addEventListener(event, handle, { passive: true });
     resize.observe(nodeRef.current);
 
     let timer: number | undefined;
@@ -241,6 +256,7 @@ export default function MapCanvasInner({
     return () => {
       window.clearTimeout(timer);
       resize.disconnect();
+      for (const event of HANDLED_BY) node.removeEventListener(event, handle);
       map.remove();
       mapRef.current = null;
       layerRef.current = null;
@@ -353,8 +369,16 @@ export default function MapCanvasInner({
     const map = mapRef.current;
     if (!map || !places) return;
     const bounds = L.latLngBounds(places.split(" ").map((p) => p.split(",").map(Number) as [number, number]));
-    // Padded so the outermost accuracy circle is not clipped by the frame.
-    map.fitBounds(bounds.pad(fitPad), { animate: false, maxZoom: 18 });
+    // Padded so the outermost accuracy circle is not clipped by the frame, and
+    // by pixels so that no marker is cut at the edge or lies under the zoom buttons.
+    const fit = () => {
+      const { x, y } = map.getSize();
+      if (x && y) map.fitBounds(bounds.pad(fitPad), { animate: false, maxZoom: 18, paddingTopLeft: [60, MARKER_ROOM], paddingBottomRight: [MARKER_ROOM, MARKER_ROOM] });
+    };
+    fitPlaces.current = fit;
+    handled.current = false;
+    fit();
+    return () => { fitPlaces.current = null; };
   }, [places, fitPad]);
 
   return (
