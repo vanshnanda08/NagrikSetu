@@ -132,6 +132,28 @@ class EscalationLadderIT extends IntegrationTestBase {
                 .containsExactly(crew, fixtures.departmentHeadId("ROADS"));
     }
 
+    @Test
+    @DisplayName("time already spent waiting for citizens is not granted again by an escalation")
+    void pausedTimeIsNotCountedTwice() {
+        Issue plain = fixtures.breachedIssue("POTHOLE", now);
+        escalationService.escalateOne(plain.getId(), now);
+        Instant granted = effectiveDeadline(plain.getId());
+
+        fixtures.clearIssues();
+        Issue paused = fixtures.breachedIssue("POTHOLE", now);
+        paused.setPausedSeconds(86_400);
+        paused.setDueAt(paused.getDueAt().minusSeconds(86_400));
+        issues.saveAndFlush(paused);
+        escalationService.escalateOne(paused.getId(), now);
+
+        assertThat(effectiveDeadline(paused.getId())).isEqualTo(granted);
+    }
+
+    private Instant effectiveDeadline(UUID id) {
+        Issue issue = issues.findById(id).orElseThrow();
+        return issue.getDueAt().plusSeconds(issue.getPausedSeconds());
+    }
+
     private Issue escalateFromLevel(int startingLevel) {
         Issue issue = fixtures.breachedIssue("POTHOLE", now);
         issue.setEscalationLevel(startingLevel);

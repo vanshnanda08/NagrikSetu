@@ -93,8 +93,11 @@ public class EscalationService {
         Instant rearmed = slaService.rearmedDeadline(
                 category, issue.getPriority(), nextLevel, now);
 
+        // The effective deadline adds the paused time to the stored one. Without
+        // taking it off here, time spent waiting for citizens would count twice.
         int updated = issueRepo.advanceEscalation(issueId, currentLevel, nextLevel,
-                nextOwner.orElse(issue.getEscalatedTo()), rearmed, now);
+                nextOwner.orElse(issue.getEscalatedTo()),
+                rearmed.minusSeconds(issue.getPausedSeconds()), now);
         if (updated == 0) {
             // Somebody advanced the level between our lock and our update. The
             // row lock makes this all but impossible; treating it as an error
