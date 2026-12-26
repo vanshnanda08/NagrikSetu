@@ -14,14 +14,14 @@ One thing had been removed by mistake: the **department name in the dashboard's 
 
 | Page | Before | Now | Why |
 |---|---|---|---|
-| Dashboard | Eight equal number boxes, a dropdown to reach the lists, and a graph first | Four main figures, tabs, the newest complaints beside a map, and "Report a problem" as the main button. Citizens first see their own reports and any repair waiting for their answer. | The important things come first, and nothing hides in a dropdown |
+| Dashboard | Eight equal number boxes, a dropdown to reach the lists, and a graph first | Four main figures, tabs, and the newest complaints beside a map. "Report a problem" is in the menu. Citizens first see their own reports and any repair waiting for their answer. | The important things come first, and nothing hides in a dropdown |
 | Dashboard trend | 90 daily points | One bar per week, with unfinished weeks labelled | Easier to read |
-| Complaint page | Three equal boxes with small photos and grouping measurements | Large Before and After photos, a progress track made only from recorded steps, a details card and a short history | Shows what happened from report to repair |
+| Complaint page | Three equal boxes with small photos and grouping measurements | Large Before and After photos, a progress track made only from recorded steps, and tabs for all reports, history, details and questions. It fits one laptop window. | Shows what happened from report to repair, without scrolling |
 | How reports were grouped | Words such as "extent", "cap" and "merge radius in force" | Plain sentences with the same numbers. The technical terms open under "How this works". | A citizen can follow it, and the detail is still there for an interview |
 | Report form | The place sent was shown only as text, and nothing said what would be public | A map shows the place that will be sent, a note says what will be public, and Send stays in view on a laptop | Fewer wrong locations and no privacy surprises |
 | Saved reports (offline) | Called the "outbox", with messages such as "Failed to fetch" | Plain messages, and the reason a report has not been sent | People know what to do next |
 | After sending a report | Counted reports as people and could show a deadline that had passed | Counts people, explains a reopening and says when it is already late | It was wrong |
-| Track a complaint | A large box | A smaller box beside the main button. It still needs no account. | One main action per screen |
+| Track a complaint | A large box | A smaller box beside the heading. It still needs no account. | Leaves room for the complaints |
 | List and map | The map had no ward filter, and its note promised a shape for each status although all markers are circles | Both share one set of filters, the map moves to the chosen ward, and the note is correct | List and map now agree |
 | Work page | Two links on each row, repeated help text and small controls | Click a row to open the work. The panel names who has the job, and the Assign button stays in view. | Fewer clicks |
 | Needs review | Five equal buttons on each row | "Confirm grouping" and "Split or merge". The rest is in the opened complaint. | The likely choice is clear |
@@ -106,6 +106,8 @@ Everything here was approved, apart from the small wording items marked with a s
 | What | Why | Can you still reach it? | Commit to revert |
 |---|---|---|---|
 | Daily points in the dashboard trend | Weekly bars are easier to read | Only as weekly totals | `1401a6e` |
+| "Report a problem" button on the dashboard, for visitors and citizens | It is already in the menu | Yes, in the menu. On phones, open the menu first. | `7afe8a8` |
+| "This is a student project with sample data" on the dashboard | You asked for it to go | No | `7afe8a8` |
 | "Forgot password?" on the sign-in window | It led to "not available" | Yes, `/forgot-password` still opens | `b738b58` |
 | "Sign in to be asked whether this gets fixed" after an anonymous report | The promise could not be kept | No. The page now suggests keeping the ticket number. | `9b59603` |
 | "Clock paused" and how long it was paused | Confusing | No. It says "Waiting for reporters". | `bb542fb` |
@@ -129,6 +131,8 @@ Everything here was approved, apart from the small wording items marked with a s
 | Department totals for staff | Boxes on the staff overview | "Department figures" |
 | Centre point, report span, grouping limit, GPS uncertainty | Complaint page | "How these reports were grouped", under "How this works" |
 | Older history steps | Complaint page | Same page, "Earlier steps" |
+| Every report's text and photo | Lists on the complaint page | Same page, "All reports" tab |
+| Map, deadline and reporters | Box on the complaint page | Same page, "Details" tab |
 | Rules for confirming a repair | Two paragraphs on the page | Same page, "How this is decided" |
 | Ward charts, map, repeat places and categories | One long ward page | Ward page tabs |
 | Moderation forms, public descriptions and history | One long page | Moderation page tabs |
@@ -172,7 +176,7 @@ The features are those in section 3 of FRONTEND-REVIEW.md.
 | Automatic grouping | Same | The rules did not change |
 | Success page | Improved | M3, M4 |
 | Anonymous report and ticket number | Improved | The false promise is gone (L3) |
-| Tracking by number | Moved | Beside the main button. L4 remains. |
+| Tracking by number | Moved | Beside the heading. L4 remains. |
 | Drafts | Improved | H1, H2, H3, M1 |
 | Offline outbox | Improved | Now called Saved reports (M5, M6) |
 | My reports | Improved | Also on the dashboard |
