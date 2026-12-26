@@ -144,7 +144,7 @@ function Tool({ issue, reports }: { issue: PublicIssue; reports: PublicReport[] 
       <h1 className="mt-3 text-display">Split or merge</h1>
       <p className="mt-1 text-body text-ink-muted">
         {issue.categoryName} · {issue.wardName} · {reporters(issue.distinctReporterCount)} across {issue.reportCount} report
-        {issue.reportCount === 1 ? "" : "s"} · {metres(issue.clusterExtentM)} across, limit {metres(issue.clusterExtentCapM)}
+        {issue.reportCount === 1 ? "" : "s"} · up to {metres(issue.clusterExtentM)} from the middle, limit {metres(issue.clusterExtentCapM)}
       </p>
       {cause && (
         <p className="mt-2 text-dense" style={{ maxWidth: "var(--measure-prose)" }}>

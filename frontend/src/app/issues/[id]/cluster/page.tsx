@@ -31,13 +31,13 @@ import { isUnknownTicket, type ApiError } from "@/lib/api";
  * with the engine the first time somebody changed it.
  */
 
-/** Staff-facing vocabulary. Correct here: for staff these ARE the domain terms. */
+/** Anyone can open this page, so it says what happened. The technical terms are under "How this works". */
 const DECISION_LABEL: Record<ClusterDecision, string> = {
-  NEW_ISSUE: "New issue",
-  MERGED: "Merged",
-  MERGED_LOW_CONF: "Merged, low confidence",
-  SPLIT_LOW_CONF: "Split, low confidence",
-  SPLIT_EXTENT_CAPPED: "Split, extent cap reached",
+  NEW_ISSUE: "Started this complaint",
+  MERGED: "Joined this complaint",
+  MERGED_LOW_CONF: "Joined, but it was a close call",
+  SPLIT_LOW_CONF: "Kept separate, but it was a close call",
+  SPLIT_EXTENT_CAPPED: "Kept separate, the group would be too wide",
   MANUAL: "Placed by a supervisor",
 };
 
@@ -58,7 +58,7 @@ export default function ClusterInspectorPage({ params }: { params: Promise<{ id:
   if (issue.isPending || reports.isPending) {
     return (
       <PageShell wide>
-        <LoadingState label="Loading the cluster" />
+        <LoadingState label="Loading the reports" />
       </PageShell>
     );
   }
@@ -88,7 +88,7 @@ export default function ClusterInspectorPage({ params }: { params: Promise<{ id:
     return (
       <PageShell wide>
         <ErrorState
-          action="Loading the cluster"
+          action="Loading the reports"
           problem={((issue.error ?? reports.error) as ApiError)?.problem}
           onRetry={() => {
             void issue.refetch();
@@ -128,16 +128,27 @@ export default function ClusterInspectorPage({ params }: { params: Promise<{ id:
 
       <h1 className="mt-2 text-display">How these reports were grouped</h1>
 
-      {/* The header line blueprint §3.7 asks for: extent, cap, and sigma. This is
-          the adaptive-radius argument made concrete -- a twenty-report cluster
-          has a tighter uncertainty than a two-report one, visibly. */}
+      {/* The numbers blueprint §3.7 asks for, in everyday words. */}
       <p className="mt-2 text-body" style={{ maxWidth: "var(--measure-prose)" }}>
-        Extent <strong>{metres(i.clusterExtentM)}</strong> of a{" "}
-        <strong>{metres(i.clusterExtentCapM)}</strong> cap · positional
-        uncertainty <strong>{metres(i.positionalUncertaintyM)}</strong> · merge
-        radius in force <strong>{metres(effectiveRadius)}</strong> · centre point{" "}
-        <span className="font-mono text-ref">{coordinates(i.lat, i.lng)}</span>
+        {singleReport ? "One report so far. " : <>The reports are up to <strong>{metres(i.clusterExtentM)}</strong> from the middle of the group. </>}
+        A new report of the same problem joins if it is within about <strong>{metres(effectiveRadius)}</strong>, as long
+        as no report ends up more than <strong>{metres(i.clusterExtentCapM)}</strong> from the middle. The middle is known
+        to within about <strong>{metres(i.positionalUncertaintyM)}</strong>.
       </p>
+
+      <details className="mt-2 text-dense" style={{ maxWidth: "var(--measure-prose)" }}>
+        <summary className="cursor-pointer underline">How this works</summary>
+        <dl className="mt-2 grid gap-2">
+          <div><dt className="font-semibold">Merge radius in force: {metres(effectiveRadius)}</dt>
+            <dd className="m-0 text-ink-muted">The blue dashed circle. It starts from {metres(category?.mergeRadiusM ?? i.mergeRadiusM)} for this category and is adjusted for how exact the phone locations are.</dd></div>
+          <div><dt className="font-semibold">Extent: {metres(i.clusterExtentM)}, cap: {metres(i.clusterExtentCapM)}</dt>
+            <dd className="m-0 text-ink-muted">Extent is the distance from the middle to the furthest report. The cap is the orange dotted circle. It stops a chain of nearby reports from growing into one huge complaint.</dd></div>
+          <div><dt className="font-semibold">Positional uncertainty: {metres(i.positionalUncertaintyM)}</dt>
+            <dd className="m-0 text-ink-muted">How far off the middle may be. It gets smaller as more people report the same problem.</dd></div>
+          <div><dt className="font-semibold">Centroid: <span className="font-mono text-ref">{coordinates(i.lat, i.lng)}</span></dt>
+            <dd className="m-0 text-ink-muted">The middle of the group, drawn as a crosshair. More exact locations count for more.</dd></div>
+        </dl>
+      </details>
 
       <div className="cluster-workspace mt-5 grid gap-5" style={{ gridTemplateColumns: "minmax(0, 1fr)" }}>
         <MapCanvas
@@ -162,7 +173,7 @@ export default function ClusterInspectorPage({ params }: { params: Promise<{ id:
               lng: i.lng,
               kind: "centroid" as const,
               color: "var(--st-active)",
-              label: "Cluster centroid",
+              label: "Middle of the group",
             },
           ]}
           circles={[
@@ -189,13 +200,12 @@ export default function ClusterInspectorPage({ params }: { params: Promise<{ id:
             // Single-report clusters are the common case and must not look
             // broken (blueprint §3.7).
             <p className="mt-2 text-body" style={{ maxWidth: "var(--measure-prose)" }}>
-              One report. Merge radius {metres(category?.mergeRadiusM ?? i.mergeRadiusM)}, no
-              cluster uncertainty yet.
+              Nobody else has reported this problem here yet.
             </p>
           ) : (
             <p className="mt-1 text-dense text-ink-muted">
-              Each row is one submission, with the decision the engine made and the
-              numbers it made it from. Tap a row to highlight its pin.
+              Each row is one report: what the system decided, and the distances it used. Choose a row to
+              highlight its pin.
             </p>
           )}
 
@@ -253,24 +263,20 @@ function ReportRow({
               borderRadius: "var(--radius-sm)",
             }}
           >
-            Flagged for review
+            Needs a person to check
           </span>
         )}
         <span className="ml-auto text-meta text-ink-muted">{absoluteDateTime(r.createdAt)}</span>
       </div>
 
       <div className="mt-1 flex flex-wrap gap-x-5 text-meta text-ink-muted">
-        <span>GPS accuracy {metres(r.gpsAccuracyM)}</span>
+        <span>Location exact to {metres(r.gpsAccuracyM)}</span>
         <span>
           {r.clusterDistanceM == null
-            ? "First report, no distance"
-            : `${metres(r.clusterDistanceM)} from the centroid at the time`}
+            ? "First report"
+            : `${metres(r.clusterDistanceM)} from the middle at the time`}
         </span>
-        <span>
-          {r.effectiveRadiusM == null
-            ? "No radius in force"
-            : `radius in force ${metres(r.effectiveRadiusM)}`}
-        </span>
+        {r.effectiveRadiusM != null && <span>Allowed distance {metres(r.effectiveRadiusM)}</span>}
         {r.manualPin && <span>Pin placed by hand</span>}
       </div>
 
