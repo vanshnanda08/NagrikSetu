@@ -57,7 +57,7 @@ export function AssigneePicker({ issueId, departmentId, handOverFrom, onDone }: 
   const choices = members.data?.filter((member) => member.id !== handOverFrom);
 
   return (
-    <div className="mt-2" style={{ maxWidth: 560 }}>
+    <div className={handOver ? "mt-2" : "work-assign mt-2"} style={{ maxWidth: 560 }}>
       {members.isPending && <LoadingState label="Loading the department" />}
       {members.isError && <ErrorState action="Loading the department" problem={(members.error as ApiError)?.problem} onRetry={() => void members.refetch()} />}
       {choices?.length === 0 && (
@@ -102,7 +102,7 @@ export function AssigneePicker({ issueId, departmentId, handOverFrom, onDone }: 
           <TextField label="Note (optional)" hint="Shown publicly in the complaint’s history." value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} />
         )}
       </div>
-      <div className="mt-3">
+      <div className={handOver ? "mt-3" : "work-main-action mt-3"}>
         <Button disabled={!choices?.some(member => member.id === assignee) || reasonLeft > 0 || members.isFetching || assign.isPending} onClick={() => assign.mutate()}>
           {assign.isPending ? "Saving…" : handOver ? "Hand over the work" : "Assign"}
         </Button>

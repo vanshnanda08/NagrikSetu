@@ -6,14 +6,14 @@ longer compete as separate main-menu destinations.
 
 The look is plain white cards on a pale page: one button set, one tab style and
 six text sizes. Tokens are in `src/app/globals.css`, shared styles in
-`civic-interface.css`, and single-screen layout in `dashboard.css`,
+`civic-interface.css`, and single-screen layout in `fit-window.css` (from 1280 × 640 at the normal text size; anything smaller scrolls as a normal page),
 `viewport-layout.css` and `team-performance.css`.
 
 ## Citizen and public screens
 
 | Screen | Route / views | Functionality |
 |---|---|---|
-| Dashboard | `/dashboard` | Four main figures (overdue, resolved, median time, fixed on time) with four more under **More figures**, then Trends, Overdue, Most reported and Wards tabs. One line says this is a student project with sample data. Anonymous complaint-number tracking appears only when signed out; signed-in citizens use My reports. |
+| Dashboard | `/dashboard` | Four main figures (resolved, median resolution time, fixed on time, currently overdue); **More figures** and **About these figures** open in dialogs. One panel has Recent (six newest, with a ward filter, See all and Map), Overdue, Most reported, Wards and Trends (weekly, with an unfinished week labelled, or a sentence when there is too little data). Supervisors and administrators start on Overdue. Signed-in citizens first see repairs waiting for them to confirm and their recent reports. One line says reports nearby are grouped, another that this is a student project with sample data. Anonymous complaint-number tracking appears only when signed out; signed-in citizens use My reports. |
 | Explore issues | `/issues`, `?view=map` | List and map views of civic issues; URL-backed status/category filters, list ward/sort/pagination, map position and marker details. Switching views retains the URL state. |
 | Report a problem | `/report` | Photo, category, description, location, draft restoration and anonymous/authenticated submission; offline outbox is linked from this flow. |
 | My reports | `/me/reports` | Paginated signed-in submissions, grouping outcomes, current progress and links to eligible fix verification. |
@@ -33,7 +33,7 @@ Signing out from any screen returns every role to the public Dashboard.
 | Workspace | Route / role views | Functionality |
 |---|---|---|
 | Complaints | `/work` — Staff | My work combines the scoped queue and selected complaint's work form. Queue filters retain assigned-to-me, unassigned and all-open work. Staff and assignment queues default to newest first, with date-added oldest-first and priority/deadline sorting available; sorting applies before pagination and is retained in the URL. Each row shows status and deadline, category, place, then ticket number, priority, reporters and age. The whole row opens the work. The right pane retains permitted acknowledgement/start/proof actions and private clarification. |
-| Department overview | `/dashboard` — Staff | The existing overview destination now shows the signed-in staff member’s department and optional ward scope. Four cards show personal open, overdue, ready and in-progress work; department totals are under **Department figures**. My priorities, Department priorities and Workload by status are tabs in one card, with direct links into the existing complaint work screen. |
+| Department overview | `/dashboard` — Staff | The existing overview destination now shows the signed-in staff member’s department and optional ward scope. Four cards show personal open, overdue, ready and in-progress work; department totals open in a **Department figures** dialog. My priorities, Department priorities and Workload by status are tabs in one card, with direct links into the existing complaint work screen. |
 | Complaints | `/work?view=assignments` — Supervisor / Admin | Assignments combines bulk acknowledgement, the assignment queue and selected complaint details. The existing department-member picker, workload hints, assignment note and Assign action now live in the detail pane. Work actions refresh both the detail and queue. Administrators also get a Ready to close filter for resolved complaints, with a reasoned, confirmed closure action in this same pane. Administrators can also close open/pending work with a reason; early closure is explicitly disclosed and never counts as a successful repair. |
 | Complaints | `/work?view=review` — Supervisor / Admin | Needs review keeps grouping reasons and maps. Each row has Confirm grouping and Split or merge; opening the row shows its work and the moderation link. |
 | Complaints | `/work?view=performance` — Supervisor / Admin | Team performance keeps eight compact department metrics on the left and Crew / Trends / Backlog views on the right. Crew tables and chart data scroll internally; phones use crew cards with every field. Department scope, refresh, minimum-sample explanations and the administrator’s department selector remain available. |

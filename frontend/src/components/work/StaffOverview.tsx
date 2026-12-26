@@ -10,7 +10,9 @@ import { PageShell } from "@/components/PageShell";
 import { Button } from "@/components/Button";
 import { MetricTile } from "@/components/MetricTile";
 import { SectionTabs } from "@/components/SectionTabs";
-import { IssueRow } from "@/components/IssueRow";
+import { DeadlineCountdown } from "@/components/DeadlineCountdown";
+import { InfoDialog } from "@/components/InfoDialog";
+import { ComplaintLine, ComplaintLines } from "@/components/dashboard/ComplaintLines";
 import { StatusRule } from "@/components/StatusRule";
 import { ErrorState } from "@/components/ErrorState";
 import { EmptyState } from "@/components/EmptyState";
@@ -44,15 +46,25 @@ export function StaffOverview() {
   const total = data ? (view === "mine" ? data.personal.open : data.departmentWork.open) : 0;
   const queueHref = workHref("", { view: "mine", tab: view === "mine" ? "mine" : "all" });
 
-  return <PageShell wide className="open-page">
+  return <PageShell wide className="open-page dashboard-page">
     <div className="dashboard-greeting">
       <div>
         <h1 className="text-display">Department overview</h1>
         <p>{data ? `${data.department.name} · ${data.ward?.name ?? "All wards"}` : "Your work and your department’s work."}</p>
       </div>
-      <Button variant="secondary" onClick={() => void overview.refetch()} disabled={overview.isFetching}>
+      <div className="dashboard-actions">
+      {data && <InfoDialog label="Department figures" wide>
+        <div className="dashboard-metric-grid" data-pairs>
+          <MetricTile label="Department open" value={count(data.departmentWork.open)} trend="All active complaints you can see" />
+          <MetricTile label="Department overdue" value={count(data.departmentWork.overdue)} trend="Not counting repairs being checked" />
+          <MetricTile label="Needs a crew member" value={count(data.departmentWork.needsAssignment)} trend="Your supervisor assigns these" />
+          <MetricTile label="Waiting for reporters" value={count(data.departmentWork.awaitingVerification)} trend="Repairs being checked by citizens" />
+        </div>
+      </InfoDialog>}
+      <Button type="button" variant="secondary" onClick={() => void overview.refetch()} disabled={overview.isFetching}>
         <RefreshCw size={16} aria-hidden="true" />{overview.isFetching ? "Refreshing…" : "Refresh"}
       </Button>
+      </div>
     </div>
 
     {overview.isError && <ErrorState action="Loading your department overview" problem={(overview.error as ApiError)?.problem} onRetry={() => void overview.refetch()} />}
@@ -68,15 +80,6 @@ export function StaffOverview() {
           <MetricTile label="Ready to start" value={count(data.personal.readyToStart)} trend="Assigned to you or reopened" />
           <MetricTile label="In progress" value={count(data.personal.inProgress)} trend="Repairs you are working on" />
         </div>
-        <details className="dashboard-more">
-          <summary>Department figures</summary>
-          <div className="dashboard-metric-grid">
-            <MetricTile label="Department open" value={count(data.departmentWork.open)} trend="All active complaints you can see" />
-            <MetricTile label="Department overdue" value={count(data.departmentWork.overdue)} trend="Not counting repairs being checked" />
-            <MetricTile label="Needs a crew member" value={count(data.departmentWork.needsAssignment)} trend="Your supervisor assigns these" />
-            <MetricTile label="Waiting for reporters" value={count(data.departmentWork.awaitingVerification)} trend="Repairs being checked by citizens" />
-          </div>
-        </details>
       </section>
 
       <section className="dashboard-detail surface-card" aria-label="Work priorities">
@@ -91,12 +94,14 @@ export function StaffOverview() {
             </tr>)}</tbody>
             <tfoot><tr><th scope="row">Total open</th><td>{count(data.departmentWork.open)}</td><td>{count(data.personal.open)}</td></tr></tfoot>
           </table> : <>
-            {rows.length > 0 && <p className="text-meta text-ink-muted">Showing {rows.length} of {count(total)}, most urgent first.</p>}
+            {rows.length > 0 && <p className="text-meta text-ink-muted">The {rows.length} most urgent of {count(total)}.</p>}
             {rows.length === 0 && <EmptyState message={id === "mine" ? "Nothing is assigned to you. See Department priorities for other open work." : "Your department has no open complaints."} />}
-            <ol className="list-none m-0 p-0">{rows.map(row => <li key={row.id}><IssueRow
-              {...row} href={workHref("", { view: "mine", tab: id === "mine" ? "mine" : "all", issue: row.id })}
-              ageLabel={timeAgo(row.firstReportedAt)} audience="staff"
-            /></li>)}</ol>
+            <ComplaintLines key={id} items={rows} line={row => <ComplaintLine key={row.id}
+              href={workHref("", { view: "mine", tab: id === "mine" ? "mine" : "all", issue: row.id })}
+              category={row.categoryName} place={row.wardName} status={row.status} audience="staff"
+              aside={<DeadlineCountdown status={row.status} effectiveDeadline={row.effectiveDeadline} />}
+              details={<><span className="font-mono">{row.publicRef}</span><span>{timeAgo(row.firstReportedAt)}</span></>}
+            />} />
           </>)}
         </div>)}
         <div className="staff-overview-footer">

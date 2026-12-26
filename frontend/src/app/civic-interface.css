@@ -81,12 +81,12 @@
 .complaints-workspace :is(.segmented-control, .work-queue-tabs, .section-tabs) > :is(a, button):hover:not(:disabled) { background: none; color: var(--ink); box-shadow: inset 0 -2px var(--rule-strong); }
 .complaints-workspace :is(.segmented-control, .work-queue-tabs, .section-tabs) > :is([aria-current="page"], [aria-selected="true"]), .complaints-workspace :is(.segmented-control, .work-queue-tabs, .section-tabs) > :is([aria-current="page"], [aria-selected="true"]):hover:not(:disabled) { background: none; color: var(--brand-primary); font-weight: 600; box-shadow: inset 0 -2px var(--brand-primary); }
 .scroll-tabs { position: relative; min-width: 0; max-width: 100%; }
-.scroll-tabs > .account-nav { position: relative; min-width: 0; }
+.scroll-tabs > :is(.account-nav, .section-tabs) { position: relative; min-width: 0; }
 /* Laid over the row's edge: an arrow that took up room would push the last tab out of view again. */
 .scroll-tabs-more { position: absolute; z-index: 1; top: 0; display: grid; place-items: center; width: 40px; height: var(--hit-min); padding: 0; border: 0; border-radius: 0; background: var(--surface-raised); color: var(--brand-primary); cursor: pointer; }
 .scroll-tabs-more[data-end="start"] { left: 0; border-right: 1px solid var(--rule-strong); }
 .scroll-tabs-more[data-end="end"] { right: 0; border-left: 1px solid var(--rule-strong); }
-.open-page .scroll-tabs-more { background: var(--surface); }
+.open-page .workspace-titlebar .scroll-tabs-more { background: var(--surface); }
 [role="tabpanel"][hidden] { display: none !important; }
 
 /* ---------- Forms ---------- */
@@ -242,9 +242,9 @@
   .ct-dialog .auth-panel { padding: 16px; }
   :is(.section-tabs, .account-nav, .segmented-control, .work-queue-tabs) > :is(a, button) { padding-inline: 12px; }
   .scroll-tabs { width: 100%; }
-  .scroll-tabs > .account-nav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; scroll-padding-inline: 48px; scroll-behavior: smooth; }
-  .scroll-tabs > .account-nav > a { flex: none; white-space: nowrap; }
-  .scroll-tabs > .account-nav > a:focus-visible { outline-offset: -3px; }
+  .scroll-tabs > :is(.account-nav, .section-tabs) { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; scroll-padding-inline: 48px; scroll-behavior: smooth; }
+  .scroll-tabs > :is(.account-nav, .section-tabs) > :is(a, button) { flex: none; white-space: nowrap; }
+  .scroll-tabs > :is(.account-nav, .section-tabs) > :is(a, button):focus-visible { outline-offset: -3px; }
   .work-detail-toolbar { padding-inline: 16px; }
   .work-detail-scroll { padding: 16px; }
 }
@@ -255,11 +255,10 @@
 
 /* ---------- Desktop: headings stay put, long regions scroll ---------- */
 @media (min-width: 1280px) and (min-height: 600px) {
-  .app-shell { height: 100dvh; min-height: 0; }
-  .app-shell > .page-main { flex: 0 1 auto; min-height: 0; margin: 16px auto; overflow-y: auto; scrollbar-width: thin; display: flex; flex-direction: column; }
+  .app-shell:not(.open-page, .report-page) { height: 100dvh; min-height: 0; }
+  .app-shell:not(.open-page, .report-page) > .page-main { flex: 0 1 auto; min-height: 0; margin: 16px auto; overflow-y: auto; scrollbar-width: thin; display: flex; flex-direction: column; }
   .app-shell .page-main > * { flex-shrink: 0; }
-  .app-shell.open-page > .page-main { flex: 1 1 0; }
-  .app-shell .page-main:has(> .workspace-scroll, > .report-form, > .configuration-layout, > .profile-grid, > .audit-table, > .overflow-x-auto, > .report-list, > .cluster-workspace, > .map-workspace, > div > a.issue-row, > :is(ol, ul).list-none) { flex: 1 1 0; }
+  .app-shell .page-main:has(> .workspace-scroll, > .configuration-layout, > .profile-grid, > .audit-table, > .overflow-x-auto, > .report-list, > .cluster-workspace, > .map-workspace, > div > a.issue-row, > :is(ol, ul).list-none) { flex: 1 1 0; }
   .app-shell .page-main > div:has(> a.issue-row), .app-shell .page-main > :is(ol, ul).list-none { flex: 1 1 0; min-height: 160px; overflow-y: auto; scrollbar-width: thin; position: relative; }
   .explore-page .page-main > div:has(> a.issue-row) { min-height: 0; }
   .app-shell .page-main > .map-workspace { flex: 1 1 0; min-height: 220px !important; display: flex; flex-direction: column; }
@@ -269,7 +268,7 @@
   .map-workspace > .grid > div { min-height: 0; }
   .map-workspace .issue-detail-panel { min-height: 0; overflow-y: auto; scrollbar-width: thin; }
   .issue-detail-panel > * { flex-shrink: 0; }
-  .page-main > .workspace-scroll, .page-main > .report-form, .page-main > .profile-grid, .page-main > .configuration-layout,
+  .page-main > .workspace-scroll, .page-main > .profile-grid, .page-main > .configuration-layout,
   .page-main > .overflow-x-auto:has(> table), .page-main > .audit-table, .page-main > .report-list { flex: 1 1 0; min-height: 0; overflow: auto; scrollbar-width: thin; position: relative; margin-top: 16px; }
   .page-main > .profile-grid { align-items: start; gap: 16px; }
   .page-main > .configuration-layout { align-items: stretch; grid-template-rows: minmax(0, 1fr); }
@@ -284,28 +283,9 @@
   .page-main thead th { position: sticky; top: 0; z-index: 2; }
   .workspace-scroll { scrollbar-gutter: stable; }
   .workspace-scroll [data-map-canvas] { max-height: min(380px, 45dvh); }
-  .report-form { display: flex; flex-direction: column; }
-  .report-form > .report-fields { flex: 1 1 0; min-height: 0; overflow: auto; scrollbar-width: thin; padding: 16px 8px 16px 2px !important; gap: 24px; border-top: 1px solid var(--rule); scrollbar-gutter: stable; }
-  .report-form > .report-submit { flex: none; display: grid; grid-template-columns: minmax(220px, 1fr) 2fr; gap: 8px 24px; align-items: center; margin-top: 12px; padding: 16px; background: var(--surface); }
-  .report-submit > .ui-button { grid-column: 1; }
-  .report-submit > p { grid-column: 2; }
-  .report-submit > .report-public-notice { grid-column: 1 / -1; }
-  .report-submit > [role="alert"], .report-submit > [role="status"] { grid-column: 1 / -1; }
-  .report-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 24px; margin-bottom: 4px; }
-  .report-heading h1 { grid-column: 1; }
-  .report-heading > p { grid-column: 1; margin-top: 0; max-width: var(--measure-prose); font-size: var(--size-dense); line-height: var(--lh-dense); }
-  .report-heading > button { grid-column: 2; grid-row: 1 / span 2; margin-top: 0; align-self: start; }
   .verification-workspace > .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .verification-workspace figure img { max-height: 260px; object-fit: contain; background: var(--surface); }
   .page-main > .cluster-workspace { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) !important; grid-template-rows: minmax(0, 1fr); flex: 1 1 0; min-height: 0; }
   .cluster-workspace > [data-map-canvas] { height: 100% !important; min-height: 220px; }
   .cluster-workspace > section { min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: 0 8px; }
-
-  .complaints-workspace .page-main { padding-block: 16px; }
-  .complaints-workspace .page-main > .work-master-detail { flex: 1 1 0; min-height: 0; }
-  .work-master-detail > :is(.work-queue, .work-issue) { min-height: 0; }
-  /* Keep absolute accessibility labels inside their own scrollport. Without
-     a containing block here they enlarge main's scroll range and shift titles. */
-  .work-queue > .work-list, .work-issue > .work-detail-scroll { position: relative; flex: 1 1 0; min-height: 0; overflow: auto; scrollbar-width: thin; }
-  .work-queue > :not(.work-list), .work-issue > .work-detail-toolbar { flex-shrink: 0; }
 }

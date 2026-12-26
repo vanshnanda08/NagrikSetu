@@ -26,7 +26,7 @@ export function AdminCloseComplaint({ issueId, publicRef, status, onClosed }: { 
       void qc.invalidateQueries({ queryKey: ["admin", "audit"] });
     },
   });
-  return <section className="mt-4 border-t border-rule pt-4" aria-label="Administrator closure">
+  return <section className="admin-close mt-4 border-t border-rule pt-4" data-main={!early || undefined} aria-label="Administrator closure">
     <h3 className="text-heading">{early ? "Close before resolution" : "Close resolved complaint"}</h3>
     <p className="mt-2 text-dense text-ink-muted">{early ? "Administrative closure stops work and any pending verification. It does not record a resolved or verified repair." : "Closing ends the automatic reopening window."} Future reports start a new complaint. Reporters and followers are told, if they asked for updates.</p>
     <label className="mt-3 flex flex-col gap-1 text-meta">
@@ -34,7 +34,7 @@ export function AdminCloseComplaint({ issueId, publicRef, status, onClosed }: { 
       <span className="text-ink-muted">Shown publicly in the complaint’s history.</span>
       <textarea value={reason} onChange={event => setReason(event.target.value)} rows={3} minLength={MIN_CLOSURE_REASON} maxLength={MAX_CLOSURE_REASON} required disabled={close.isPending} className="border border-rule bg-surface-raised px-3 py-2 text-body" />
     </label>
-    <div className="mt-3"><Button variant="secondary" disabled={!validClosureReason(reason) || close.isPending || close.isSuccess} onClick={() => { close.reset(); dialog.current?.showModal(); }}>Close complaint</Button></div>
+    <div className="work-main-action mt-3"><Button variant="secondary" disabled={!validClosureReason(reason) || close.isPending || close.isSuccess} onClick={() => { close.reset(); dialog.current?.showModal(); }}>Close complaint</Button></div>
     <dialog ref={dialog} className="ct-dialog closure-dialog" aria-labelledby={`close-title-${issueId}`} onCancel={event => { if (close.isPending) event.preventDefault(); }}>
       <div className="auth-panel">
         <h2 id={`close-title-${issueId}`} className="text-heading">Close {publicRef}?</h2>

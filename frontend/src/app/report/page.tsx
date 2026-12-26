@@ -377,7 +377,7 @@ function ReportComposerForm() {
               {place === "checking" && (
                 <div ref={placeQuestion} tabIndex={-1} className="mb-3 text-dense" role="status">
                   Checking whether you have moved since you saved this draft.{" "}
-                  <button type="button" className="underline bg-transparent border-0 p-0 cursor-pointer text-ink font-medium" onClick={() => setPlaceChoice("saved")}>
+                  <button type="button" className="ui-button" data-variant="link" onClick={() => setPlaceChoice("saved")}>
                     Keep the saved location
                   </button>
                 </div>
@@ -386,11 +386,11 @@ function ReportComposerForm() {
               {usingSaved && place === "ok" && !manualPin && lat != null && lng != null && (
                 <p className="mb-3 text-dense">
                   Using the location saved with your draft.{" "}
-                  <button type="button" className="underline bg-transparent border-0 p-0 cursor-pointer text-ink font-medium" onClick={useCurrentPlace}>
+                  <button type="button" className="ui-button" data-variant="link" onClick={useCurrentPlace}>
                     Use where I am now
                   </button>{" "}
                   or{" "}
-                  <button type="button" className="underline bg-transparent border-0 p-0 cursor-pointer text-ink font-medium" onClick={() => placePin(lat, lng)}>
+                  <button type="button" className="ui-button" data-variant="link" onClick={() => placePin(lat, lng)}>
                     adjust the pin
                   </button>
                 </p>
@@ -399,11 +399,11 @@ function ReportComposerForm() {
               {!usingSaved && geo.kind === "locating" && <LoadingState label="Finding your location" />}
 
               {!usingSaved && geo.kind === "ok" && !manualPin && (
-                <p className="mb-3 text-dense">
-                  Located to within {metres(geo.accuracyM)}.{" "}
+                <p className="mb-1 flex flex-wrap items-center gap-x-3 text-dense">
+                  Located to within {metres(geo.accuracyM)}.
                   <button
                     type="button"
-                    className="underline bg-transparent border-0 p-0 cursor-pointer text-ink font-medium"
+                    className="ui-button" data-variant="link"
                     onClick={() => placePin(geo.lat, geo.lng)}
                   >
                     Place the pin myself instead
@@ -457,10 +457,10 @@ function ReportComposerForm() {
               )}
 
               {!usingSaved && geo.kind !== "ok" && !manualPin && (
-                <p className="mt-3">
+                <p>
                   <button
                     type="button"
-                    className="underline bg-transparent border-0 p-0 cursor-pointer text-ink font-medium"
+                    className="ui-button" data-variant="link"
                     onClick={locate}
                   >
                     Try locating me again
@@ -536,7 +536,7 @@ function ReportComposerForm() {
               </Button>
 
               {/* The one place report §12.6's limitation is surfaced to a citizen. */}
-              {report.ownerId && report.ownerId !== session?.userId && <p className="text-meta text-ink-muted">This draft belongs to its original account. <button type="button" className="underline text-ink" onClick={() => openSignIn()}>Sign in to that account</button> before retrying. Your photo and details stay here.</p>}
+              {report.ownerId && report.ownerId !== session?.userId && <p className="text-meta text-ink-muted">This draft belongs to its original account. <button type="button" className="-my-3 py-3 underline text-ink" onClick={() => openSignIn()}>Sign in to that account</button> before retrying. Your photo and details stay here.</p>}
               {staysAnonymous && (
                 <p className="text-meta text-ink-muted">
                   This report may already have been sent without an account. It stays anonymous, so that it is not counted twice.
@@ -546,7 +546,7 @@ function ReportComposerForm() {
                 <p className="text-meta text-ink-muted">
                   You are reporting anonymously. An anonymous report cannot be used to
                   confirm the fix later.{" "}
-                  <button type="button" className="underline text-ink" onClick={() => openSignIn()}>
+                  <button type="button" className="-my-3 py-3 underline text-ink" onClick={() => openSignIn()}>
                     Sign in first
                   </button>{" "}
                   if you want to be asked.

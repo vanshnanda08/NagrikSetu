@@ -11,16 +11,25 @@ import { useEffect, useRef, useState } from "react";
  * pixels for a reason.
  */
 export function useWidth<T extends HTMLElement>() {
+  const [ref, { width }] = useSize<T>();
+  return [ref, width] as const;
+}
+
+/** Width and height, for a chart that fills the space it is given. */
+export function useSize<T extends HTMLElement>() {
   const ref = useRef<T | null>(null);
-  const [width, setWidth] = useState(0);
+  const [size, setSize] = useState({ width: 0, height: 0 });
   useEffect(() => {
     const node = ref.current;
     if (!node) return;
-    const ro = new ResizeObserver(([entry]) => setWidth(Math.floor(entry.contentRect.width)));
+    const ro = new ResizeObserver(([entry]) => {
+      const width = Math.floor(entry.contentRect.width), height = Math.floor(entry.contentRect.height);
+      setSize(s => (s.width === width && s.height === height ? s : { width, height }));
+    });
     ro.observe(node);
     return () => ro.disconnect();
   }, []);
-  return [ref, width] as const;
+  return [ref, size] as const;
 }
 
 /** Round tick values from zero: 0 / 5 / 10, never 0 / 3.7 / 7.4. */

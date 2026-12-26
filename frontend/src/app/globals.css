@@ -3,6 +3,7 @@
 @import "./dashboard.css";
 @import "./viewport-layout.css";
 @import "./team-performance.css";
+@import "./fit-window.css";
 
 /* One light theme. Status colours always come with an icon and a word. */
 :root {

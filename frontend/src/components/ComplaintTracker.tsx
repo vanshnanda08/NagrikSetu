@@ -54,10 +54,10 @@ export function ComplaintTracker() {
       <div>
         <div>
           <h2 id="complaint-tracker-heading" className="text-heading">Track your complaint</h2>
-          <p id="complaint-tracker-hint" className="text-meta text-ink-muted">Enter your complaint number. You do not need to sign in.</p>
         </div>
         <form onSubmit={track} className="complaint-tracker-form" role="search" aria-label="Track a complaint">
-          <label htmlFor="complaint-number" className="text-meta">Complaint number</label>
+          <label htmlFor="complaint-number" className="text-meta">Complaint number</label>{" "}
+          <span id="complaint-tracker-hint" className="text-meta text-ink-muted">(no need to sign in)</span>
           <div className="complaint-tracker-controls">
             <input
               id="complaint-number"

@@ -102,7 +102,7 @@ export default function IssueDetailPage({ params, searchParams }: { params: Prom
 
   const mapQuery = new URLSearchParams({ view: "map", status: i.status, c: `${i.lat - .002},${i.lng - .002},${i.lat + .002},${i.lng + .002}`, z: "17" });
   return (
-    <PageShell wide className="open-page">
+    <PageShell wide className="open-page complaint-page">
       {issue.isError && <ErrorState action="Refreshing this complaint" problem={(issue.error as ApiError)?.problem} onRetry={() => void issue.refetch()} />}
       <header className="issue-summary">
         <BackToWork href={backToWork} />

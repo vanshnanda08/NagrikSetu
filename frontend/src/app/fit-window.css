@@ -1,0 +1,139 @@
+/* The dashboard, a complaint, the work page and the report form fit one laptop
+   window, from 1280 x 650 up.
+
+   The limits are in em, which follows the reader's own text size and browser
+   zoom. With larger text, 200% zoom, a short window or a narrow one, none of
+   this applies and the page scrolls normally.
+
+   Heights are minimums. If something is longer than expected the page grows
+   and scrolls; nothing is cut off. Only the work page holds its height, with a
+   minimum of its own, so that the list and the complaint scroll separately. */
+@media (min-width: 80em) and (min-height: 40em) {
+  .app-shell:is(.open-page, .report-page) { min-height: 100dvh; }
+  .app-shell.open-page > .page-main { padding-top: 16px; padding-bottom: 12px; }
+
+  /* ---------- Dashboard ---------- */
+  .dashboard-page > .page-main { flex: 1 0 auto; display: flex; flex-direction: column; gap: 12px; }
+  .dashboard-page > .page-main > * { flex: none; margin: 0; }
+  .dashboard-pitch { gap: 8px; }
+  .dashboard-pitch > h1 { max-width: 30em; }
+  .dashboard-mine .dashboard-pitch > h1, .dashboard-intro:not(:has(> .complaint-tracker)) h1 { max-width: none; }
+  .complaint-tracker { padding: 8px 16px 12px; }
+  .complaint-tracker-form { margin-top: 0; }
+  .complaint-tracker-controls { flex-wrap: nowrap; }
+  .dashboard-figures { grid-template-columns: repeat(4, minmax(0, 1fr)) auto; }
+  .dashboard-figures .metric-tile { justify-content: center; padding: 4px 16px; }
+  .dashboard-figure-links { grid-column: auto; flex-direction: column; justify-content: center; }
+  .dashboard-figure-links > .ui-button { justify-content: flex-start; }
+  .dashboard-page > .page-main > .dashboard-detail, .dashboard-page > .page-main > .my-reports { flex: 1 0 auto; }
+  .dashboard-detail { display: flex; flex-direction: column; padding: 4px 16px 8px; }
+  .dashboard-detail > .scroll-tabs { flex: none; padding-bottom: 4px; }
+  .dashboard-detail-body:not([hidden]) { flex: 1 0 auto; display: flex; flex-direction: column; padding-top: 4px; }
+  /* Opening the whole list keeps the page still and scrolls the list. */
+  .dashboard-detail-body:has([data-all]) { flex: 1 1 0; min-height: 12rem; overflow-y: auto; scrollbar-width: thin; }
+  .dashboard-detail-body:has([data-all]) > * { flex: none; }
+  .complaint-lines-more { align-self: flex-start; }
+  .dashboard-detail-body > .complaint-lines { flex: 1 0 auto; align-content: stretch; }
+  .dashboard-detail-body > .complaint-lines:not([data-all]) { max-height: 18rem; }
+
+  .dashboard-mine > .page-main { display: grid; grid-template-columns: 360px minmax(0, 1fr); grid-template-rows: auto auto 1fr; grid-template-areas: "intro intro" "mine figures" "mine city"; gap: 12px 16px; }
+  .dashboard-mine .dashboard-intro { grid-area: intro; }
+  .dashboard-mine .my-reports { grid-area: mine; gap: 4px; padding: 4px 16px; }
+  .dashboard-mine .dashboard-figures { grid-area: figures; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 12px; }
+  .dashboard-mine .dashboard-figures .metric-caption { flex-basis: 100%; }
+  .dashboard-mine .dashboard-figure-links { grid-column: 1 / -1; flex-direction: row; justify-content: flex-start; }
+  .dashboard-mine .dashboard-detail { grid-area: city; }
+
+  /* The chart takes what is left; its table takes the chart's place when open. */
+  .chart-figure[data-fill] { flex: 1 0 auto; display: flex; flex-direction: column; }
+  .chart-figure[data-fill] .chart-plot { flex: 1 0 9rem; height: auto; }
+  .chart-figure[data-fill]:has(> .chart-table[open]) > :not(.chart-table) { display: none; }
+  .chart-figure[data-fill] > .chart-table { margin-top: 0; }
+  .chart-figure[data-fill] > .chart-table[open] { flex: 1 1 0; min-height: 12rem; overflow-y: auto; scrollbar-width: thin; }
+
+  .staff-overview-footer { margin-top: auto; padding-top: 8px; }
+  /* The status table is narrow, so its link sits beside it instead of below. */
+  .dashboard-detail:has(> .dashboard-detail-body:not([hidden]) > .staff-workload-table) { display: grid; grid-template-columns: minmax(0, 640px) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 24px; }
+  .dashboard-detail:has(> .dashboard-detail-body:not([hidden]) > .staff-workload-table) > .scroll-tabs { grid-column: 1 / -1; }
+  .page-main .staff-workload-table :is(th, td) { padding-block: 4px; }
+  .dashboard-page .dashboard-metric-grid:not([data-pairs]) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .dashboard-page .dashboard-metric-grid .metric-tile { gap: 0; padding-block: 8px; }
+
+  /* ---------- A complaint: status, progress, photos and the latest step ---------- */
+  .complaint-page { --photo-height: clamp(11rem, min(100dvh - 27rem, (100vw - 32rem) * .375), 21rem); }
+  .complaint-page .issue-summary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0; }
+  .complaint-page .issue-summary > * { grid-column: 1 / -1; }
+  .complaint-page .issue-summary > .ticket-back-link { grid-area: 1 / 1; margin: 0 16px 0 0; }
+  .complaint-page .issue-summary > h1 { grid-area: 1 / 2; }
+  .complaint-page .issue-summary > h1 + p { grid-area: 2 / 1 / auto / 3; max-width: none; }
+  .complaint-page .issue-summary > :has(> .font-mono) { grid-area: 1 / 3; justify-self: end; }
+  .complaint-page .issue-summary > .issue-reference-row { grid-area: 2 / 3; }
+  .complaint-page .progress-card { margin-top: 12px; padding-bottom: 8px; }
+  .complaint-page .progress-text { padding-bottom: 4px; }
+  .complaint-page .progress-note { margin-top: 0; padding-bottom: 4px; max-width: none; }
+  .complaint-page .issue-overview-grid { grid-template-columns: calc(var(--photo-height) * 8 / 3 + 50px) minmax(0, 1fr); margin-top: 12px; }
+  .complaint-page .issue-panel { padding: 16px; }
+  .complaint-page .issue-photo-pair { margin-top: 8px; }
+  .complaint-page .issue-activity h2 { margin-top: 12px; }
+
+  /* ---------- Work: the page stays still ---------- */
+  .complaints-workspace { height: 100dvh; }
+  .complaints-workspace > .page-main { flex: 1 0 0; min-height: 0; display: flex; flex-direction: column; }
+  .complaints-workspace > .page-main > * { flex: none; }
+  .complaints-workspace > .page-main > .work-master-detail { flex: 1 1 0; min-height: 20rem; grid-template-rows: minmax(0, 1fr); }
+  .complaints-workspace > .page-main > .work-queue-pagination { padding: 8px 0 0; border-top: 0; }
+  .work-master-detail > :is(.work-queue, .work-issue) { min-height: 0; }
+  /* Keep absolute accessibility labels inside their own scrollport. Without a
+     containing block here they enlarge main's scroll range and shift titles. */
+  .work-queue > .work-list, .work-issue > .work-detail-scroll { position: relative; flex: 1 1 0; min-height: 0; overflow: auto; scrollbar-width: thin; }
+  .work-queue > :not(.work-list), .work-issue > .work-detail-toolbar { flex-shrink: 0; }
+  /* The one main button stays in view. Its wrappers step aside so that it can
+     stick for the whole length of the complaint, not only inside its section. */
+  .work-detail-scroll { padding-block: 0; scroll-padding-block: 80px; }
+  .work-detail-scroll > :first-child { margin-top: 16px; }
+  .work-detail-scroll > :last-child { padding-bottom: 24px; }
+  .work-actions, .work-actions > section, .work-actions .work-assign, .admin-close[data-main] { display: contents; }
+  :is(.work-actions, .admin-close[data-main]) > :is(section > h3, h3) { margin-top: 12px; padding-top: 16px; border-top: 1px solid var(--rule); }
+  .work-actions > section > h3 { margin-top: 12px; padding-top: 16px; border-top: 1px solid var(--rule); }
+  .work-assign > * { max-width: 560px; }
+  :is(.work-actions, .admin-close[data-main]) .work-main-action { position: sticky; z-index: 2; top: 0; bottom: 0; max-width: none; margin: 12px -24px 0; padding: 8px 24px; border-block: 1px solid var(--rule); background: var(--surface-raised); }
+
+  /* ---------- Report form: three columns, the notice and Send always in view ---------- */
+  .report-page > .page-main { flex: 1 0 auto; display: flex; flex-direction: column; margin-block: 12px; padding: 12px 24px 0; }
+  .report-page .report-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 24px; margin-bottom: 8px; }
+  .report-page .report-heading > p { grid-column: 1; margin: 0; font-size: var(--size-dense); line-height: var(--lh-dense); }
+  .report-page .report-heading > button { grid-area: 1 / 2 / span 2; margin: 0; align-self: center; }
+  .report-page .report-form { flex: 1 0 auto; display: flex; flex-direction: column; }
+  .report-page .report-fields { flex: 1 0 auto; grid-template: "photo details location" auto "photo notes location" 1fr / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: 12px 24px; padding-block: 12px; border-top: 1px solid var(--rule); }
+  .report-page .report-fields h2 { margin-bottom: 8px; }
+  .report-page .report-fields > .report-photo { grid-area: photo; }
+  .report-page .report-fields > .report-details { grid-area: details; }
+  .report-page .report-fields > .report-location { grid-area: location; }
+  .report-page .report-fields > .report-notes { grid-area: notes; }
+  .report-page .report-fields > :is(.report-photo, .report-location) { align-self: stretch; display: flex; flex-direction: column; }
+  .report-page .report-photo > div { flex: 1 0 auto; }
+  .report-page .report-photo > div > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .report-page .report-photo figure { position: relative; flex: 1 0 auto; display: flex; flex-direction: column; }
+  .report-page .report-photo figure > img { flex: 1 1 0; height: 0; min-height: 10rem; }
+  .report-page .report-map-wrap { flex: 1 0 auto; display: flex; flex-direction: column; }
+  .report-page .report-map { position: relative; flex: 1 0 9.5rem; }
+  .report-page .report-map [data-map-canvas] { position: absolute !important; inset: 0; height: auto !important; }
+  .report-page .report-form > .report-submit { position: sticky; z-index: 2; bottom: 0; flex: none; display: grid; grid-template-columns: minmax(220px, 1fr) 2fr; align-items: center; gap: 4px 24px; margin: 0 -24px; padding: 8px 24px 12px; border-width: 1px 0 0; border-radius: 0 0 var(--radius) var(--radius); background: var(--surface); }
+  .report-page .report-submit > * { grid-column: 1 / -1; }
+  .report-page .report-submit > .ui-button { grid-column: 1; }
+  .report-page .report-submit > .ui-button + p { grid-column: 2; }
+}
+
+/* Overdue complaints carry one more line of detail each. */
+@media (min-width: 80em) and (min-height: 40em) and (max-height: 46.5em) {
+  .dashboard-mine .dashboard-detail .complaint-lines:not([data-all]):has(.font-mono) > :nth-child(n + 5) { display: none; }
+}
+
+/* A citizen's own list takes room, so in a short window it is shorter: four
+   city complaints instead of six, and two reports instead of three. "See all"
+   or "Show all" leads to the rest. */
+@media (min-width: 80em) and (min-height: 40em) and (max-height: 43.99em) {
+  .dashboard-mine .dashboard-detail .complaint-lines:not([data-all]) > :nth-child(n + 5) { display: none; }
+  .dashboard-mine .ui-button.complaint-lines-more[data-only-short] { display: inline-flex; }
+  .my-reports .complaint-lines > :nth-child(n + 3) { display: none; }
+}

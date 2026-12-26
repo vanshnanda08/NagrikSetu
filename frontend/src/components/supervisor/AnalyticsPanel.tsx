@@ -21,7 +21,7 @@ import type { DepartmentAccountability, DepartmentAnalytics, StaffAnalyticsRow }
 const DETAIL_VIEWS = [
   { id: "crew", label: "Crew" }, { id: "trends", label: "Trends" }, { id: "backlog", label: "Backlog" },
 ];
-const SHORT_DESKTOP = "(min-width: 1280px) and (min-height: 600px) and (max-height: 699px)";
+const SHORT_DESKTOP = "(min-width: 80em) and (min-height: 40em) and (max-height: 43.9em)";
 function subscribeViewport(callback: () => void) {
   const media = window.matchMedia(SHORT_DESKTOP);
   media.addEventListener("change", callback);

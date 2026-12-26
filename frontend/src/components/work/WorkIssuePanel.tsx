@@ -296,7 +296,7 @@ function IssueWork({ id }: { id: string }) {
               </div>
             )}
 
-            <div className="mt-4">
+            <div className="work-main-action mt-4">
               <Button
                 onClick={
                   needsProof
