@@ -116,10 +116,11 @@ const saveJob = (page, job) => page.evaluate((value) => new Promise((resolve, re
 }), { id: crypto.randomUUID(), userId: null, body: { photoUrl: 'https://res.cloudinary.com/local/image/upload/v1/test.jpg' },
   blob: null, cloud: '', preset: '', createdAt: Date.now(), nextAttempt: 0, attempts: 0, state: 'pending', ...job });
 /** Answers the background sender instead of the server, so no report is created. */
-async function answerSender(context, answer) {
+async function answerSender(context, answer, until = null) {
   const asked = [];
-  await context.route('**/api/offline-report', (route) => {
+  await context.route('**/api/offline-report', async (route) => {
     asked.push(route.request().postDataJSON());
+    await until;
     const { status, ...json } = answer();
     return route.fulfill({ status, json });
   });
@@ -295,6 +296,27 @@ const checks = {
     await submitSignIn(page, person);
     await page.getByRole('heading', { name: 'Sent', exact: true }).waitFor();
     assert.equal(asked.length, 2);
+    await context.close();
+  },
+  'M7 a page opened with a forced refresh still shows that its report was sent': async () => {
+    const { context, page } = await device(HOME, undefined, { sender: true });
+    let release;
+    const held = new Promise((resolve) => { release = resolve; });
+    const asked = await answerSender(context, () => ({ status: 201, publicRef: 'CT-2099-000001' }), held);
+    await page.goto(`${APP}/report/outbox`);
+    await page.getByText('No reports are waiting on this device.').waitFor();
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => {}));
+    await saveJob(page, {});
+    // A forced refresh leaves the page outside the background sender's control.
+    const browserControl = await context.newCDPSession(page);
+    const loaded = page.waitForEvent('load');
+    await browserControl.send('Page.reload', { ignoreCache: true });
+    await loaded;
+    assert.equal(await page.evaluate(() => navigator.serviceWorker.controller), null);
+    await page.getByRole('heading', { name: 'Waiting to send' }).waitFor();
+    release();
+    await page.getByRole('heading', { name: 'Sent', exact: true }).waitFor();
+    assert.equal(asked.length, 1);
     await context.close();
   },
 };

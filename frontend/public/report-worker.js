@@ -69,7 +69,8 @@ async function send({ now = false, userId = null } = {}) {
       retry ||= !permanent && !job.needsSignIn;
     }
     await store("put", job);
-    for (const client of await self.clients.matchAll()) client.postMessage("outbox-updated");
+    // A page opened before this worker took over, or with a forced refresh, is "uncontrolled" but still needs the news.
+    for (const client of await self.clients.matchAll({ includeUncontrolled: true })) client.postMessage("outbox-updated");
   }
   if (retry) throw new Error("Reports remain queued for retry.");
 }
