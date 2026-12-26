@@ -140,10 +140,13 @@
   .profile-settings-form > .feedback-panel { grid-column: 1 / -1; }
   .profile-contact { grid-area: contact; }
   .profile-preferences { grid-area: choices; }
-  .profile-preferences > ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 24px; }
+  .profile-preferences > ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 24px; }
   .workspace-scroll > .email-preference { grid-area: email; margin-top: 0; padding-top: 12px; }
   .workspace-scroll .profile-save-actions { grid-area: save; border: 0; background: none; }
-  .email-preference > :is(p, label) { margin-top: 4px; }
+  .workspace-scroll > .email-preference { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 0 24px; align-content: start; align-items: center; }
+  .email-preference > :is(p, label) { margin-top: 0; }
+  .email-preference > :is([role="alert"], span) { grid-column: 1 / -1; }
+  .email-preference > label { grid-area: 1 / 2; }
   .security-grid > .profile-grid form { gap: 8px; }
   .password-save-actions { position: sticky; bottom: 0; padding-block: 8px; background: var(--surface-raised); border-top: 1px solid var(--rule); }
   .work-detail-scroll .work-actions figure > :is(img, [role="img"]) { height: clamp(100px, 20vh, 180px) !important; width: 100%; object-fit: contain; }
@@ -174,18 +177,33 @@
 }
 
 /* ---------- Split or merge, and moderation ---------- */
-.split-tool, .split-actions { display: grid; gap: 24px; }
-.split-actions { margin-top: 24px; border-top: 1px solid var(--rule); padding-top: 20px; }
+/* The top of a page with tools: one block on a phone, two or three lines on a laptop. */
+.tool-head { display: grid; gap: 4px; margin-bottom: 12px; }
+.tool-head p { max-width: none; }
+@media (min-width: 1024px) {
+  .tool-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; }
+  .tool-head > p:not(:first-child) { flex: 0 0 100%; }
+}
+
+/* Columns that share the height that is left on a laptop. A list in one of them
+   scrolls by itself; a map takes what the text above it leaves. */
+.fill-columns, .merge-tool { display: grid; gap: 24px; }
 .geometry-card { border-radius: var(--radius-sm); }
 @media (min-width: 1024px) {
-  .split-tool { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
-  .split-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
-  .split-report-list { max-height: 21rem; overflow-y: auto; scrollbar-width: thin; }
+  .ward-places { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .split-tool { grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr) minmax(0, 1.1fr); }
+  .merge-tool { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); gap: 24px; }
+}
+@media (min-width: 1152px) and (min-height: 600px) {
+  .page-main > .section-tabs, .page-main > .scroll-tabs { flex: none; }
+  .workspace-scroll > .fill-columns { height: 100%; min-height: 220px; grid-template-rows: minmax(0, 1fr); }
+  .fill-columns > section { min-height: 0; display: flex; flex-direction: column; }
+  .fill-columns > section > * { flex: none; }
+  .fill-columns [data-map-canvas] { flex: 1 1 0; height: auto !important; min-height: 140px; max-height: none; }
+  .fill-columns .fill-list { flex: 0 1 auto; min-height: 96px; overflow-y: auto; scrollbar-width: thin; }
 }
 .moderation-tools { display: grid; gap: 24px 40px; }
-.moderation-tools > div { display: grid; align-content: start; gap: 24px; }
-.moderation-tools section + section { border-top: 1px solid var(--rule); padding-top: 20px; }
-@media (max-width: 1023px) { .moderation-tools > div + div { border-top: 1px solid var(--rule); padding-top: 20px; } }
+@media (max-width: 1023px) { .moderation-tools > * + * { border-top: 1px solid var(--rule); padding-top: 20px; } }
 @media (min-width: 1024px) { .moderation-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* ---------- Filters and the map list ---------- */
@@ -203,20 +221,28 @@
 .closure-dialog-reason { min-height: 0; overflow: auto; scrollbar-width: thin; }
 
 @media (min-width: 1152px) and (min-height: 600px) {
-  .admin-configuration .configuration-layout { grid-template-rows: minmax(0, 1fr); }
+  .admin-configuration .configuration-layout { grid-template-rows: minmax(0, 1fr); margin-top: 8px; }
+  .configuration-bar { display: flex; flex-flow: row-reverse wrap; align-items: center; justify-content: space-between; }
+  .configuration-bar > * { margin: 0; }
+  .configuration-bar > .configuration-guidance[open] { flex: 0 0 100%; order: 1; }
+  .configuration-layout > .configuration-editor { gap: 4px; }
+  .ward-categories { columns: 2; column-gap: 32px; }
+  .ward-categories > li { break-inside: avoid; }
+  .configuration-history { margin-top: 4px; }
   .admin-configuration .configuration-layout > :is(div, form) { overflow: visible; display: flex; flex-direction: column; }
   .configuration-layout > .configuration-editor { border-left: 1px solid var(--rule); padding-left: 24px; }
   .configuration-records, .configuration-editor .configuration-fields { position: relative; flex: 1 1 0; min-height: 0; overflow: auto; scrollbar-width: thin; }
   .configuration-sidebar > :not(.configuration-records), .configuration-editor > :not(.configuration-fields) { flex-shrink: 0; }
-  .configuration-editor .configuration-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 10px 14px; }
+  .configuration-editor .configuration-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: start; gap: 6px 14px; }
   .configuration-history[open] { max-height: 150px; }
 }
 
 /* A selected record replaces the list on phones/tablets, keeping the editor near the tap. */
+.configuration-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
 .configuration-back { display: none; }
 @media (max-width: 1279px) {
   .admin-configuration .configuration-layout { grid-template-columns: minmax(0, 1fr); }
   .admin-configuration .configuration-layout:not(.has-selection) > .configuration-empty { display: none; }
   .configuration-layout.has-selection > .configuration-sidebar { display: none; }
-  .configuration-back { display: inline-flex; align-self: flex-start; }
+  .configuration-back { display: inline-flex; }
 }

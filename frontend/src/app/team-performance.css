@@ -30,7 +30,7 @@
 .performance-crew-cards { display: none; }
 .performance-context { flex-shrink: 0; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--rule); }
 .performance-context details { position: relative; }
-.performance-context details > summary { min-height: 36px; padding-block: 6px; }
+.performance-context details > summary { min-height: var(--hit-min); padding-block: 12px; }
 .performance-definitions { padding: 10px 0 2px; }
 .performance-detail-body:focus-visible, .performance-metrics:focus-visible { outline-offset: -3px; }
 
@@ -40,9 +40,9 @@
   .performance-heading > div:first-child { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
   .performance-heading h2 { margin: 0; }
   .performance-controls label { flex-direction: row; align-items: center; gap: 8px; }
-  .performance-layout { flex: 1 1 0; min-height: 0; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
-  .performance-metrics { min-height: 0; overflow-y: auto; scrollbar-width: thin; }
-  .performance-metrics .scope-metric-grid { height: 100%; grid-template-rows: repeat(4, minmax(82px, 1fr)); }
+  .performance-workspace > .page-main > .performance-layout { flex: 1 1 0; min-height: 0; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+  .performance-metrics { min-height: 0; overflow-y: auto; scrollbar-width: thin; display: flex; flex-direction: column; }
+  .performance-metrics .scope-metric-grid { flex: 1 0 auto; grid-template-rows: repeat(4, minmax(82px, 1fr)); }
   .performance-detail { display: flex; flex-direction: column; min-height: 0; }
   .performance-detail-body { flex: 1 1 0; min-height: 0; overflow: auto; scrollbar-width: thin; padding: 2px; }
   .performance-table-wrap { overflow: visible; }
@@ -51,7 +51,7 @@
   .performance-definitions { position: absolute; bottom: calc(100% + 8px); left: auto; right: 0; z-index: 4; width: min(520px, 46vw); max-height: min(300px, 55dvh); overflow: auto; padding: 14px; border: 1px solid var(--rule); border-radius: var(--radius-sm); background: var(--surface-raised); box-shadow: var(--shadow-float); }
 }
 @media (min-width: 72em) and (min-height: 38em) and (max-height: 43.9em) {
-  .performance-metrics .metric-tile { padding: 8px 12px; gap: 4px 8px; }
+  .performance-metrics .metric-tile { padding: 4px 12px; gap: 2px 8px; }
   .performance-metrics .metric-figure > span:first-child { font-size: 28px; }
   .performance-metrics .scope-metric-grid { gap: 8px; }
 }

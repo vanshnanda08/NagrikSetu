@@ -133,6 +133,15 @@ export function useCategories() {
   });
 }
 
+/** Wards with their outlines, which are too heavy to load where only names are needed. */
+export function useWardBoundaries() {
+  return useQuery({
+    queryKey: [...keys.wards(), "boundaries"],
+    queryFn: () => request<Ward[]>("/wards?includeBoundary=true"),
+    staleTime: REFERENCE_STALE,
+  });
+}
+
 export function useWards() {
   return useQuery({
     queryKey: keys.wards(),

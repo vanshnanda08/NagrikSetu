@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { use, useState } from "react";
 import { PageShell } from "@/components/PageShell";
+import { InfoDialog } from "@/components/InfoDialog";
 import { MapCanvas } from "@/components/MapCanvas";
 import { TicketRef } from "@/components/TicketRef";
 import { ErrorState } from "@/components/ErrorState";
@@ -136,9 +137,8 @@ export default function ClusterInspectorPage({ params }: { params: Promise<{ id:
         to within about <strong>{metres(i.positionalUncertaintyM)}</strong>.
       </p>
 
-      <details className="mt-2 text-dense" style={{ maxWidth: "var(--measure-prose)" }}>
-        <summary className="cursor-pointer underline">How this works</summary>
-        <dl className="mt-2 grid gap-2">
+      <p><InfoDialog label="How this works">
+        <dl className="m-0 grid gap-3 text-dense">
           <div><dt className="font-semibold">Merge radius in force: {metres(effectiveRadius)}</dt>
             <dd className="m-0 text-ink-muted">The blue dashed circle. It starts from {metres(category?.mergeRadiusM ?? i.mergeRadiusM)} for this category and is adjusted for how exact the phone locations are.</dd></div>
           <div><dt className="font-semibold">Extent: {metres(i.clusterExtentM)}, cap: {metres(i.clusterExtentCapM)}</dt>
@@ -148,7 +148,7 @@ export default function ClusterInspectorPage({ params }: { params: Promise<{ id:
           <div><dt className="font-semibold">Centroid: <span className="font-mono text-ref">{coordinates(i.lat, i.lng)}</span></dt>
             <dd className="m-0 text-ink-muted">The middle of the group, drawn as a crosshair. More exact locations count for more.</dd></div>
         </dl>
-      </details>
+      </InfoDialog></p>
 
       <div className="cluster-workspace mt-5 grid gap-5" style={{ gridTemplateColumns: "minmax(0, 1fr)" }}>
         <MapCanvas

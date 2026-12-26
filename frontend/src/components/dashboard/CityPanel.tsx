@@ -117,7 +117,7 @@ function Overdue() {
   if (breaching.isError) return <ErrorState action="Loading overdue complaints" problem={(breaching.error as ApiError)?.problem} onRetry={() => void breaching.refetch()} />;
   if (breaching.data.length === 0) return <p className="text-dense">Nothing is past its deadline right now.</p>;
   return <ComplaintLines items={breaching.data} noun="overdue complaints" moreLabel={breaching.data.length >= OVERDUE_LIMIT ? `Show the ${OVERDUE_LIMIT} most overdue` : undefined} line={b => (
-    <ComplaintLine key={b.id} href={`/issues/${b.id}`} category={b.categoryName} place={b.wardName} status={b.status}
+    <ComplaintLine key={b.id} href={`/issues/${b.id}`} category={b.categoryName} place={[b.wardName, b.departmentName].filter(Boolean).join(" · ")} status={b.status}
       aside={<DeadlineCountdown status={b.status} effectiveDeadline={b.effectiveDeadline} />}
       details={<><span className="font-mono">{b.publicRef}</span><span>{reporters(b.distinctReporterCount)}{b.escalationLevel > 0 && `, escalated to level ${b.escalationLevel}`}</span></>} />
   )} />;

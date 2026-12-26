@@ -72,7 +72,8 @@ an item focuses the detail; Back to queue retains the queue filter and restores
 focus. On mobile/tablet, a selected complaint replaces the list until Back to
 queue is used, with natural page scrolling and all fields still available.
 
-Moderation (`/supervisor/issues/[id]`) and split/merge
+Moderation (`/supervisor/issues/[id]`, tabs for category and ward, reject, split or merge, public descriptions
+and changes made) and split/merge
 (`/supervisor/issues/[id]/cluster`) remain contextual tools with a return link to
 Complaints. Rejecting and merging ask for a second press, and a merge wider than the
 category's limit also needs a tick that it is the same problem. They share the same active primary navigation. Private engagement is
@@ -96,7 +97,8 @@ These remain reachable from a relevant parent rather than occupying the main men
   Before/after evidence opens in full-size photo dialogs.
 - Saved reports `/report/outbox`: reports waiting for a connection or for their own account to sign in; linked from Report a problem.
 - Submission confirmation `/report/success/[ref]`: after successful submission or a sent outbox entry.
-- Ward details `/dashboard/wards/[id]`: Dashboard ward summaries.
+- Ward details `/dashboard/wards/[id]`: Dashboard ward summaries. Tabs: Figures, Map (with the places that keep
+  coming back), Trends and Open by category.
 - Grouping explanation `/issues/[id]/cluster`: complaint details.
 - Sign-in/registration: the existing shared dialog and deep-link entry routes.
 - Password recovery/reset: retained entry routes show an unavailable notice;

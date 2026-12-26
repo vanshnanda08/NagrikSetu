@@ -85,7 +85,7 @@ export function ScopeOverview({ m, charts = true, compact = false }: { m: ScopeM
 
 /** Same chart definitions for wards and private department views. */
 export function ScopeCharts({ m, view, height }: { m: ScopeMetrics; view?: "trends" | "backlog"; height?: number }) {
-  return <div className={`scope-charts${view ? "" : " mt-6 grid grid-cols-1 xl:grid-cols-2 gap-6"}`}>
+  return <div className={`scope-charts${view ? "" : " mt-6 grid grid-cols-1 lg:grid-cols-2 gap-6"}`}>
     {view !== "backlog" && <section>
       <h2 className="text-heading">New vs resolved complaints, last 90 days</h2>
       <div className="mt-3">

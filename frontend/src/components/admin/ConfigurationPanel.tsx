@@ -53,8 +53,17 @@ export default function ConfigurationPage() {
   useEffect(() => {
     if (!dirty) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    // A link inside the app does not unload the page, so it is asked about here,
+    // before the router sees the click. A link to a new tab leaves this page alone.
+    const follow = (event: MouseEvent) => {
+      const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href]") : null;
+      if (!link || link.target === "_blank" || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (window.confirm(UNSAVED)) setDirty(false);
+      else { event.preventDefault(); event.stopPropagation(); }
+    };
     window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
+    document.addEventListener("click", follow, true);
+    return () => { window.removeEventListener("beforeunload", warn); document.removeEventListener("click", follow, true); };
   }, [dirty]);
   /** Every way out of the editor goes through here, so typed changes are never dropped without asking. */
   const leave = (next: () => void) => {
@@ -74,8 +83,10 @@ export default function ConfigurationPage() {
     return [["", "None"], ...source.map(row => [String(row.id), String(row.name ?? row.full_name)] as [string, string])];
   };
   return <WorkspaceShell title="Administration" links={ADMIN_VIEWS} current="/admin" className="admin-configuration">
+    <div className="configuration-bar">
     <details className="configuration-guidance"><summary>How changes apply</summary><p className="text-dense text-ink-muted">Changes to a category apply to new complaints. Existing deadlines and ward boundaries stay the same. A change to somebody’s access takes effect within 15 minutes. Every save is recorded.</p></details>
     <div className="configuration-groups mt-3"><SectionTabs label="Configuration sections" prefix="configuration" items={groups} current={group} disabled={busy} onChange={id => { if (id !== group) leave(() => { setGroup(id as Group); setSelected(null); setSearch(""); }); }} /></div>
+    </div>
     {config.isPending && <LoadingState label="Loading configuration" />}
     {config.isError && <ErrorState action="Loading configuration" problem={(config.error as ApiError)?.problem} onRetry={() => void config.refetch()} />}
     {data && <div id={`configuration-panel-${group}`} role="tabpanel" aria-labelledby={`configuration-tab-${group}`} className={`configuration-layout grid md:grid-cols-2 gap-4 mt-3${selected ? " has-selection" : ""}`}>
@@ -115,8 +126,10 @@ function ConfigurationEditor({ group, initial, choices, onBack, onBusy, onDirty,
     } catch (failure) { setError(failure as ApiError); }
     finally { setBusy(false); onBusy(false); }
   }}>
+    <div className="configuration-title">
     <Button className="configuration-back" type="button" variant="secondary" disabled={busy} onClick={onBack}>← Back to records</Button>
     <div><h2 id="configuration-editor-heading" tabIndex={-1} className="text-heading">{rowName(initial)}</h2>{group === "users" && <p className="text-meta text-ink-muted">{initial.email ?? "No email"}</p>}</div>
+    </div>
     <fieldset disabled={busy} className="configuration-fields border-0 p-0 m-0" tabIndex={0} aria-label="Configuration fields">
       {fields[group].map(field => { const value = draft[field], options = choices(field), range = numeric[field]; return <label key={field} className="flex flex-col gap-1 text-meta">{labels[field]}
         {typeof value === "boolean" ? <input type="checkbox" checked={value} onChange={event => setDraft({ ...draft, [field]: event.target.checked })} /> : options ? <select value={String(value ?? "")} onChange={event => setDraft({ ...draft, [field]: event.target.value || null })}>{options.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select> : <input required type={range ? "number" : "text"} min={range?.[0]} max={range?.[1]} step={range?.[2]} maxLength={group === "categories" ? 120 : 160} value={String(value ?? "")} onChange={event => setDraft({ ...draft, [field]: range && event.target.value !== "" ? Number(event.target.value) : event.target.value })} />}

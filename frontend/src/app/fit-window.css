@@ -200,5 +200,7 @@
   .dashboard-detail-body > .complaint-lines > .complaint-line { min-height: 56px; padding-block: 4px; }
 }
 @media (min-width: 72em) and (min-height: 38em) and (max-height: 39.4em) {
+  .dashboard-page:not(.dashboard-mine) .complaint-lines:not([data-all]):has(+ .complaint-lines-more) > :nth-child(n + 3) { display: none; }
+  .dashboard-page .ui-button.complaint-lines-more[data-only-short] { display: inline-flex; }
   .recent-view .complaint-lines > :nth-child(n + 3) { display: none; }
 }

@@ -8,8 +8,8 @@ import { ComplaintViews } from "@/components/ComplaintViews";
 import { MapCanvas, type Viewport } from "@/components/MapCanvas";
 import { ErrorState } from "@/components/ErrorState";
 import { LoadingState } from "@/components/LoadingState";
-import { useBbox, useCategories, useWards } from "@/lib/queries";
-import { savedMapView, showIssues } from "@/lib/issueFilters";
+import { useBbox, useCategories, useWardBoundaries, useWards } from "@/lib/queries";
+import { savedMapView, showIssues, viewOf } from "@/lib/issueFilters";
 import { ISSUE_STATUSES, STATUS, isOverdue, statusWord } from "@/lib/status";
 import { IssueDetailPanel } from "@/components/IssueDetailPanel";
 import { useAuth } from "@/lib/auth";
@@ -98,6 +98,16 @@ function MapInner() {
   // Where the map starts. The address follows the map afterwards, never the
   // other way round: feeding it back in made a far-out map slide on its own.
   const [start, setStart] = useState(() => ({ ...savedMapView(params, HOME), key: 0 }));
+  // Choosing a ward moves the map there, or most of the ward could lie outside
+  // the view while the count looks complete. A shared address keeps its own view.
+  const boundaries = useWardBoundaries();
+  const [shownWard, setShownWard] = useState(() => (params.get("c") ? ward : ""));
+  if (ward !== shownWard && (!ward || boundaries.data)) {
+    setShownWard(ward);
+    const canvas = typeof document === "undefined" ? null : document.querySelector(".map-workspace [data-map-canvas]");
+    const view = viewOf(boundaries.data?.find((w) => w.id === ward)?.boundary, canvas?.clientWidth || 640, canvas?.clientHeight || 280);
+    if (view) setStart((now) => ({ ...view, key: now.key + 1 }));
+  }
   const goHome = () => setStart((now) => ({ ...HOME, key: now.key + 1 }));
 
   // The map service knows no wards, so the ward is picked out of its answer here.

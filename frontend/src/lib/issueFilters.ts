@@ -19,6 +19,25 @@ export function pageOffset(value: string | null): number {
 
 export interface MapView { lat: number; lng: number; zoom: number }
 
+/** The closest whole zoom that shows all of a GeoJSON boundary on a map of this many pixels, or null without one. */
+export function viewOf(boundary: unknown, width: number, height: number): MapView | null {
+  const lngs: number[] = [], lats: number[] = [];
+  const collect = (part: unknown) => {
+    if (!Array.isArray(part)) return;
+    if (typeof part[0] === "number" && typeof part[1] === "number") { lngs.push(part[0]); lats.push(part[1]); }
+    else part.forEach(collect);
+  };
+  collect((boundary as { coordinates?: unknown } | null | undefined)?.coordinates);
+  if (!lngs.length) return null;
+  const west = Math.min(...lngs), east = Math.max(...lngs), south = Math.min(...lats), north = Math.max(...lats);
+  const lat = (south + north) / 2;
+  // At zoom z the world is 256 * 2^z pixels round; a degree of latitude is taller than one of longitude away from the equator.
+  const across = (width * 360) / (256 * Math.max(east - west, 1e-6));
+  const down = (height * 360 * Math.cos((lat * Math.PI) / 180)) / (256 * Math.max(north - south, 1e-6));
+  const zoom = Math.floor(Math.log2(Math.min(across, down)));
+  return { lat, lng: (west + east) / 2, zoom: Math.min(18, Math.max(5, zoom)) };
+}
+
 /** The map position saved in the address (`c` is south,west,north,east), or the fallback. */
 export function savedMapView(params: { get(key: string): string | null }, fallback: MapView): MapView {
   const box = params.get("c")?.split(",").map(Number) ?? [];

@@ -9,6 +9,7 @@ import { ConfirmButton } from "@/components/ConfirmButton";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
 import { LoadingState } from "@/components/LoadingState";
+import { SectionTabs } from "@/components/SectionTabs";
 import { StatusRule } from "@/components/StatusRule";
 import { TicketRef } from "@/components/TicketRef";
 import { useAuth } from "@/lib/auth";
@@ -94,6 +95,7 @@ function Moderate({ i }: { i: PublicIssue }) {
   // The new category can belong to another department. This person may then no
   // longer open the complaint, so the tools leave the page before anything is
   // loaded again; otherwise the success is followed by permission errors.
+  const [tool, setTool] = useState("place");
   const [movedTo, setMovedTo] = useState<{ name: string; away: boolean } | null>(null);
   useEffect(() => { if (movedTo) invalidateAfterModeration(qc); }, [movedTo, qc]);
   if (movedTo?.away) return (
@@ -111,60 +113,75 @@ function Moderate({ i }: { i: PublicIssue }) {
   );
   return (
     <PageShell wide>
+      <header className="tool-head">
       <p className="text-meta">
         <Link href={`/work?view=assignments&issue=${i.id}`} className="underline text-ink">
           ← Back to complaints
         </Link>
       </p>
-      <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1">
+      <h1 className="text-display">Moderate this complaint</h1>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
         <TicketRef publicRef={i.publicRef} issueId={i.id} />
         <StatusRule status={i.status} audience="staff" />
       </div>
-      <h1 className="mt-2 text-display">Moderate this complaint</h1>
-      <p className="mt-1 text-body text-ink-muted">
+      <p className="text-dense text-ink-muted">
         {i.categoryName} · {i.wardName} · {reporters(i.distinctReporterCount)} across {i.reportCount} report
         {i.reportCount === 1 ? "" : "s"} · {ageLabel(i.firstReportedAt)}
       </p>
-      <p className="mt-1 text-meta text-ink-muted">
+      <p className="text-meta text-ink-muted">
         Nothing here deletes a report. Every change is recorded with who made it.
       </p>
+      </header>
 
-      <div className="workspace-scroll" tabIndex={0} role="region" aria-label="Issue moderation tools">
-      <div className="moderation-tools">
-        <div>
-          {movedTo && <Notice text={`Category changed to ${movedTo.name}.`} />}
-          <Recategorise key={i.categoryCode} i={i} allowed={RECATEGORISABLE.includes(i.status)}
-            onMoved={(name, sameDepartment) => setMovedTo({ name, away: session?.role !== "ADMIN" && !sameDepartment })} />
-          <ReassignWard i={i} allowed={movable} />
+      <SectionTabs label="Moderation tools" prefix="moderation" items={TOOLS} current={tool} onChange={setTool} />
+      {TOOLS.map(({ id }) => (
+        <div key={id} id={`moderation-panel-${id}`} role="tabpanel" aria-labelledby={`moderation-tab-${id}`}
+          hidden={tool !== id} tabIndex={0} className="workspace-scroll">
+          {id === "place" && (
+            <div className="moderation-tools">
+              <div>
+                {movedTo && <Notice text={`Category changed to ${movedTo.name}.`} />}
+                <Recategorise key={i.categoryCode} i={i} allowed={RECATEGORISABLE.includes(i.status)}
+                  onMoved={(name, sameDepartment) => setMovedTo({ name, away: session?.role !== "ADMIN" && !sameDepartment })} />
+              </div>
+              <ReassignWard i={i} allowed={movable} />
+            </div>
+          )}
+          {id === "reject" && <Reject i={i} allowed={!SETTLED.includes(i.status)} />}
+          {id === "group" && (
+            <section>
+              <h2 className="text-heading">Split or merge</h2>
+              <p className="mt-1 text-dense" style={{ maxWidth: "var(--measure-prose)" }}>
+                Move some reports to a new complaint, or join a duplicate to this one. You see a preview first.
+              </p>
+              <p className="mt-3">
+                {movable ? (
+                  <Link href={`/supervisor/issues/${i.id}/cluster`} className="ui-button" data-variant="secondary">
+                    Open split or merge
+                  </Link>
+                ) : (
+                  <span className="text-dense text-ink-muted">
+                    Possible only while the complaint is open and not waiting for reporters to check a repair.
+                  </span>
+                )}
+              </p>
+            </section>
+          )}
+          {id === "text" && <Redactions i={i} />}
+          {id === "log" && <ModerationLog issueId={i.id} />}
         </div>
-        <div>
-          <Reject i={i} allowed={!SETTLED.includes(i.status)} />
-          <section>
-            <h2 className="text-heading">Split or merge</h2>
-            <p className="mt-1 text-dense text-ink-muted" style={{ maxWidth: "var(--measure-prose)" }}>
-              Move some reports to a new complaint, or join a duplicate to this one. You see a preview first.
-            </p>
-            <p className="mt-3">
-              {movable ? (
-                <Link href={`/supervisor/issues/${i.id}/cluster`} className="ui-button" data-variant="secondary">
-                  Open split or merge
-                </Link>
-              ) : (
-                <span className="text-dense text-ink-muted">
-                  Possible only while the complaint is open and not waiting for reporters to check a repair.
-                </span>
-              )}
-            </p>
-          </section>
-        </div>
-      </div>
-
-      <Redactions i={i} />
-      <ModerationLog issueId={i.id} />
-      </div>
+      ))}
     </PageShell>
   );
 }
+
+const TOOLS = [
+  { id: "place", label: "Category and ward" },
+  { id: "reject", label: "Reject" },
+  { id: "group", label: "Split or merge" },
+  { id: "text", label: "Public descriptions" },
+  { id: "log", label: "Changes made" },
+];
 
 function Redactions({ i }: { i: PublicIssue }) {
   const reports = useQuery({
@@ -173,7 +190,7 @@ function Redactions({ i }: { i: PublicIssue }) {
     staleTime: 0,
   });
   return (
-    <section className="mt-10">
+    <section>
       <h2 className="text-heading">Public descriptions</h2>
       <p className="mt-1 text-dense text-ink-muted">
         Hide text that names or harms somebody. The original stays in the record, with your reason.
@@ -416,7 +433,7 @@ function ModerationLog({ issueId }: { issueId: string }) {
   });
 
   return (
-    <section className="mt-10">
+    <section>
       <h2 className="text-heading">Changes made here</h2>
       {log.isPending && <LoadingState label="Loading the log" />}
       {log.isError && <ErrorState action="Loading the log" problem={(log.error as ApiError)?.problem} />}

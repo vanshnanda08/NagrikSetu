@@ -18,7 +18,7 @@ import type { NotificationType, Profile } from "@/lib/types";
 const TYPE_COPY: Record<NotificationType, { title: string; detail: string }> = {
   VERIFY_REQUESTED: {
     title: "A fix needs your answer",
-    detail: "Always on. If nobody answers in time, the complaint can be marked resolved without your confirmation.",
+    detail: "Always on. If nobody answers in time, it can be marked resolved.",
   },
   RESOLVED: { title: "A report of yours was resolved", detail: "When reporters confirm the repair, or nobody answers in time." },
   CLOSED: { title: "An administrator closed a complaint", detail: "With the reason. It does not mean that the repair was confirmed." },
