@@ -8,7 +8,7 @@ import { ErrorState } from "@/components/ErrorState";
 import { LoadingState } from "@/components/LoadingState";
 import { MapCanvas } from "@/components/MapCanvas";
 import { SectionTabs } from "@/components/SectionTabs";
-import { TrendChart } from "@/components/charts/TrendChart";
+import { WeeklyTrend } from "@/components/charts/WeeklyTrend";
 import type { ApiError } from "@/lib/api";
 import { ageLabel, reporters } from "@/lib/format";
 import { useBreaching, useDashboardMetrics, useIssues, useWards } from "@/lib/queries";
@@ -16,7 +16,6 @@ import { SERVICE_AREA_CENTER, SERVICE_AREA_ZOOM } from "@/lib/serviceArea";
 import { STATUS, isOverdue } from "@/lib/status";
 import type { DashboardMetrics, PublicIssue } from "@/lib/types";
 import { useRoomForMap } from "@/lib/useMediaQuery";
-import { MIN_ACTIVE_WEEKS, activeWeeks, weekly } from "@/lib/weekly";
 import { ComplaintLine, ComplaintLines, SHOWN } from "./ComplaintLines";
 
 const VIEWS = [
@@ -159,22 +158,6 @@ function Wards() {
 function Trends() {
   return <MetricsView>{m => {
     if (!m.reportedVsResolved) return <p className="text-dense text-ink-muted">{FAILED}</p>;
-    const weeks = weekly(m.reportedVsResolved);
-    const active = activeWeeks(weeks);
-    const full = weeks.filter(w => !w.partial).length;
-    return (
-      <TrendChart
-        title="New and resolved complaints per week, last 90 days"
-        fill
-        unit="week"
-        tooLittle={active >= MIN_ACTIVE_WEEKS ? undefined
-          : `Not enough data to show a trend yet. Only ${active} of the last ${full} full weeks ${active === 1 ? "has" : "have"} any complaints, and a trend needs at least ${MIN_ACTIVE_WEEKS}.`}
-        series={[
-          { key: "reported", label: "New complaints", color: "var(--chart-context)", lineStyle: "dashed" },
-          { key: "resolved", label: "Resolved", color: "var(--st-resolved)", lineStyle: "solid" },
-        ]}
-        rows={weeks}
-      />
-    );
+    return <WeeklyTrend days={m.reportedVsResolved} fill />;
   }}</MetricsView>;
 }

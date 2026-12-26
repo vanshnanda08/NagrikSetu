@@ -14,7 +14,7 @@ const routes = [
   ['/issues', 'Explore issues'],
   ['/report', 'Report a problem'],
   ['/forgot-password', 'Reset your password'],
-  ['/report/outbox', 'Report outbox'],
+  ['/report/outbox', 'Saved reports'],
 ];
 
 for (const [name, engine] of Object.entries({ firefox, webkit })) {

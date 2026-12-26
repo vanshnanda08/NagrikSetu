@@ -147,6 +147,8 @@ There are no critical bugs. "Server" means the fix also needs a Java change.
 
 ### Medium
 
+**Status after Step C: all 24 are fixed** (M18 in Step B, the rest in Step C). The "Where" column names the place at the time of testing. Proof: M1, M5 and M6 have checks in `tools/report-draft.mjs`; M10, M12 and M14 have Java tests (`IssueReassignmentIT`, `ModerationIT`); M10, M17 and part of M19 to M23 have unit tests (`transitions.test.ts`, `audit.test.ts`, `issueFilters.test.ts`). The others were checked once in a real browser and have no lasting test.
+
 | # | Bug | Where | Checked |
 |---|---|---|---|
 | M1 | A draft's photo and text are shown to the next person who uses the device | `lib/composer.tsx` | R |
@@ -175,6 +177,8 @@ There are no critical bugs. "Server" means the fix also needs a Java change.
 | M24 | Accessibility: each status is read twice, focus is lost after a failed sign-in, Tab skips the open phone menu, and the backlog chart has buttons inside an image | `StatusRule.tsx`, `SignInDialog.tsx`, `SiteHeader.tsx`, `ColumnChart.tsx` | R |
 
 ### Low
+
+**Status after Step C.** Fixed: L1, L3, L7, L8, L11, L15, L17, L18, L19, L21, L24, L25, L26. Partly fixed: L2 (the wording on our pages; messages written by the server are unchanged). Not fixed: L4, L5, L6, L9, L10, L12, L13, L14, L16, L20, L22, L23, L27, L28.
 
 | # | Bug | Checked |
 |---|---|---|
@@ -209,7 +213,7 @@ There are no critical bugs. "Server" means the fix also needs a Java change.
 
 ## 5. Remove or simplify
 
-Nothing here has been removed. Each row needs approval.
+The approved rows are done, except that `viewport-layout.css` and `team-performance.css` stay separate, as decided. "Forgot password?" was removed from the sign-in window; its page still works for old links.
 
 ### On screen
 

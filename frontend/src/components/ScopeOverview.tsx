@@ -1,7 +1,7 @@
 "use client";
 
 import { MetricTile } from "./MetricTile";
-import { TrendChart } from "./charts/TrendChart";
+import { WeeklyTrend } from "./charts/WeeklyTrend";
 import { ColumnChart } from "./charts/ColumnChart";
 import { durationHours, percent } from "@/lib/format";
 import type { ScopeMetrics } from "@/lib/types";
@@ -58,7 +58,7 @@ export function ScopeOverview({ m, charts = true, compact = false }: { m: ScopeM
                 value: sla,
                 trend: compact ? `${m.slaOnTime.toLocaleString("en-IN")} of ${m.slaResolved.toLocaleString("en-IN")} claimed on time` : `${m.slaOnTime.toLocaleString("en-IN")} of ${m.slaResolved.toLocaleString("en-IN")} fixes claimed before the deadline`,
               }
-            : { pending: needs(m, m.slaResolved, "a compliance rate", compact) })}
+            : { pending: needs(m, m.slaResolved, "a share", compact) })}
         />
         <MetricTile
           label="Reopen rate"
@@ -77,7 +77,7 @@ export function ScopeOverview({ m, charts = true, compact = false }: { m: ScopeM
         />
       </div>
 
-      {!!m.closedWithoutResolution && <p className="text-meta text-ink-muted mt-2">{m.closedWithoutResolution.toLocaleString("en-IN")} closed before resolution by an administrator; excluded from resolution and SLA figures.</p>}
+      {!!m.closedWithoutResolution && <p className="text-meta text-ink-muted mt-2">{m.closedWithoutResolution.toLocaleString("en-IN")} closed before resolution by an administrator; not counted in the figures above.</p>}
       {charts && <ScopeCharts m={m} />}
     </>
   );
@@ -89,15 +89,7 @@ export function ScopeCharts({ m, view, height }: { m: ScopeMetrics; view?: "tren
     {view !== "backlog" && <section>
       <h2 className="text-heading">New vs resolved complaints, last 90 days</h2>
       <div className="mt-3">
-        <TrendChart
-          height={height}
-          title="New and resolved complaints per day, last 90 days"
-          series={[
-            { key: "reported", label: "New complaints", color: "var(--chart-context)", lineStyle: "dashed" },
-            { key: "resolved", label: "Resolved", color: "var(--st-resolved)", lineStyle: "solid" },
-          ]}
-          rows={m.reportedVsResolved}
-        />
+        <WeeklyTrend days={m.reportedVsResolved} height={height} />
       </div>
     </section>}
     {view !== "trends" && <section>

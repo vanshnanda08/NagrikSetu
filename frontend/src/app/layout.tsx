@@ -16,7 +16,7 @@ export const viewport: Viewport = { colorScheme: "light", themeColor: "#d3e8f6" 
 export const metadata: Metadata = {
   title: { default: "NagrikSetu", template: "%s · NagrikSetu" },
   description:
-    "Citizens report. The city answers. Report a civic problem and follow what your municipality does about it.",
+    "Citizens report. The city answers. Report a civic problem and follow what happens to it.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

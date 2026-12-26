@@ -16,8 +16,8 @@ normal page), `viewport-layout.css` and `team-performance.css`.
 | Screen | Route / views | Functionality |
 |---|---|---|
 | Dashboard | `/dashboard` | Four main figures (resolved, median resolution time, fixed on time, currently overdue); **More figures** and **About these figures** open in dialogs. One panel has Recent (the newest complaints with a ward filter, See all and Full map; from 1024 px wide a map of the 50 newest sits beside the list), Overdue, Most reported, Wards and Trends (weekly, with an unfinished week labelled, or a sentence when there is too little data). Supervisors and administrators start on Overdue. Signed-in citizens first see repairs waiting for them to confirm and their recent reports. One line says reports nearby are grouped, another that this is a student project with sample data. Anonymous complaint-number tracking appears only when signed out; signed-in citizens use My reports. |
-| Explore issues | `/issues`, `?view=map` | List and map views of civic issues; URL-backed status/category filters, list ward/sort/pagination, map position and marker details. Switching views retains the URL state. |
-| Report a problem | `/report` | Photo, category, description, location, draft restoration and anonymous/authenticated submission; offline outbox is linked from this flow. |
+| Explore issues | `/issues`, `?view=map` | List and map views of civic issues; URL-backed status/category/ward filters for both views, list sort/pagination, map position and marker details. Switching views retains the URL state. |
+| Report a problem | `/report` | Photo, category, description, location, draft restoration and anonymous/authenticated submission; reports saved without a connection are linked from this flow as **Saved reports**. Another person's unfinished draft is mentioned but never shown. |
 | My reports | `/me/reports` | Paginated signed-in submissions, grouping outcomes, current progress and links to eligible fix verification. |
 | Complaint details | `/issues/[id]` | Status, priority and deadline under the title, then a progress track (Reported, Seen, Assigned, Work under way, Citizens check, Resolved) built only from recorded steps (`lib/progress.ts`), Photos and repair with Before and After, History (newest first)/Updates, and Details (map, deadline, reporters). The centre point, spread, limit and GPS uncertainty are on **How these reports were grouped** (`/issues/[id]/cluster`). Report descriptions, landmarks and submission times accompany the photos. Photos open in full-size dialogs. Work rows have a Details link; Back to complaints restores the filter, page and selected ticket. Status, deadlines, proof, all timeline entries, following and eligible clarification remain accessible. |
 | Notifications | `/me/notifications` | Paginated in-app updates, unread state, mark-read actions/retry and links to the relevant complaint/verification. Available through the header bell. |
@@ -74,7 +74,8 @@ queue is used, with natural page scrolling and all fields still available.
 
 Moderation (`/supervisor/issues/[id]`) and split/merge
 (`/supervisor/issues/[id]/cluster`) remain contextual tools with a return link to
-Complaints. They share the same active primary navigation. Private engagement is
+Complaints. Rejecting and merging ask for a second press, and a merge wider than the
+category's limit also needs a tick that it is the same problem. They share the same active primary navigation. Private engagement is
 available directly in the work pane as well as through the public detail view.
 Server guards remain the authority for roles, department/ward scope, assignments
 and lifecycle rules. A staff member opening a supervisor view URL sees a guard
@@ -93,7 +94,7 @@ These remain reachable from a relevant parent rather than occupying the main men
 
 - Fix verification `/me/verify/[id]`: My reports and verification notifications.
   Before/after evidence opens in full-size photo dialogs.
-- Offline outbox `/report/outbox`: Report a problem and the existing offline feedback.
+- Saved reports `/report/outbox`: reports waiting for a connection or for their own account to sign in; linked from Report a problem.
 - Submission confirmation `/report/success/[ref]`: after successful submission or a sent outbox entry.
 - Ward details `/dashboard/wards/[id]`: Dashboard ward summaries.
 - Grouping explanation `/issues/[id]/cluster`: complaint details.

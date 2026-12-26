@@ -76,7 +76,7 @@ try {
   const editor=outbox.locator('main form');
   assert.equal(await editor.evaluate(form=>form.reportValidity()),true,'administrator editor is valid');
   const saving=outbox.waitForResponse(response=>response.url().includes('/admin/configuration/categories/POTHOLE') && response.request().method()==='PUT');
-  await outbox.getByRole('button',{name:'Save configuration'}).click();
+  await outbox.getByRole('button',{name:'Save changes'}).click();
   const saved=await saving;
   assert.equal(saved.status(),204,`administrator save returned ${saved.status()}`);
   await outbox.getByRole('status').filter({hasText:'Saved.'}).waitFor();

@@ -21,7 +21,7 @@ const pageErrors = [];
 p.on('pageerror', e => pageErrors.push(String(e)));
 try {
 await p.goto(APP+'/login',{waitUntil:'networkidle'});
-const dialog = p.locator('dialog');
+const dialog = p.locator('dialog[open]');
 await dialog.getByLabel('Email').fill('crew.roads@civictrack.example');
 await dialog.getByLabel('Password').fill('demo1234');
 await dialog.getByRole('button',{name:'Sign in', exact:true}).click();
