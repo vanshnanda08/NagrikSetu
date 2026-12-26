@@ -235,7 +235,7 @@ Start with this README; use the focused documents for detail:
 | [Verification record](docs/NON_PHONE_CLOSEOUT.md) | Dated release results, revisions, backup evidence and verification boundaries |
 | [What changed](docs/CHANGES.md) / [release steps](docs/RELEASE.md) | The latest release: every change with its proof, and how to go live or go back |
 | [Screen map](frontend/SCREENS.md) | Routes, role-specific navigation and supported interactions |
-| [Thapar dataset](docs/THAPAR_DATASET.md) | 50 synthetic issue records containing 90 reports; scoped refresh and preservation rules |
+| [Thapar dataset](docs/THAPAR_DATASET.md) | The labelled sample complaints: what they are, how to refresh them safely, and what is never touched |
 | [Evaluation](evaluation/README.md) / [manuscript](paper/README.md) | Reproduction, compact results, research source and attribution |
 
 The guide's [historical evidence index](PROJECT_DOCUMENTATION.md#historical-evidence-index)

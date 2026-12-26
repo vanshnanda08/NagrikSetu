@@ -28,6 +28,7 @@ One thing had been removed by mistake: the **department name in the dashboard's 
 | Moderation | One long page. Reject took one click, and errors appeared after a successful change. | One tab for each task. Final actions ask twice, and success is stated clearly. | Less to read, fewer accidents |
 | Split and merge | Far complaints could be merged without a warning | Split and merge have a tab each. A far merge shows the distance and asks for confirmation. | Prevents a wrong merge |
 | Administration | Codes in the audit log, and unsaved edits lost silently | The log uses words, and you are asked before losing edits, also when you follow a link | Easier to read, safer to edit |
+| Offline and "Starting the demo server" notices | See-through, and covering the page below | Solid, with room kept for them, so they cover nothing | You can read both |
 | Ward page | One long page of figures, charts, map and lists | Tabs: Figures, Map, Trends, and Open by category | No long scroll |
 | Team performance | Fitted a large window, with "SLA" as a label | Same content in smaller windows too, with "Fixed on time" | Easier to read |
 | Settings and security | Technical text about tokens | Plain wording. Changing your password keeps you signed in on this device. | Written for citizens |
@@ -81,6 +82,18 @@ Tests that stay in the project are named. "Browser check" means it was tried in 
 | M23 | Changing a filter offline opened the browser's error page | The app stays open and explains | Browser check | `ae52e26` |
 | M24 | Accessibility: status read twice, focus lost, menu skipped, buttons inside an image | All four corrected | Browser check | `bb542fb`, `648b307`, `b738b58` |
 
+### Found in the release check
+
+| What was wrong | How it was fixed | Proof | Commit |
+|---|---|---|---|
+| After an escalation, time spent waiting for citizens was counted twice, so a reopened complaint got too much time. This fault is older than this branch. | It is counted once | `EscalationLadderIT` | `624cee1` |
+| Closing a browser tab filled the server log with errors. Also older. | It is no longer logged as an error | `ClientDisconnectTest` | `491db33` |
+| The map on a complaint jumped out and covered the page when the window got smaller | It stays in its panel | Browser check | `098d24e` |
+| Facts and links overlapped on a complaint for administrators and supervisors in a short window | The panel makes room | Browser check | `098d24e` |
+| A long report text stretched the photo out of view | The photo stays whole and in view | Browser check | `098d24e` |
+| A resolved complaint without a repair photo said "has not sent a repair photo yet" | It says "did not send" | Browser check | `098d24e` |
+| Administration showed ids in the change history | It shows names | Browser check | `098d24e` |
+
 ### Low
 
 Fixed: L1, L3, L7, L8, L11, L15, L17, L18, L19, L21, L24, L25 and L26. L6 is gone because the wrong sentence was removed. L2 is partly fixed. All were browser checks.
@@ -97,6 +110,8 @@ Fixed: L1, L3, L7, L8, L11, L15, L17, L18, L19, L21, L24, L25 and L26. L6 is gon
 - **"Shown publicly"** beside staff note boxes that citizens can read. Commit `278ac5e`.
 - **Dropping a photo** onto the report form on a computer. Commit `96ee9de`.
 - **Two new checks** that run in CI: `tools/notices.mjs` and `tools/report-draft.mjs`.
+- **New sample data, prepared but not applied to the live site:** 60 labelled complaints over 12 weeks, and a tool that replaces only the old samples. See [THAPAR_DATASET.md](THAPAR_DATASET.md).
+- **Release steps** in [RELEASE.md](RELEASE.md). Commit `1284600`.
 - **README:** a short list of highlights, the team, and a note that the demo can take a minute or two to wake.
 
 ## Removed or hidden
@@ -233,6 +248,9 @@ The features are those in section 3 of FRONTEND-REVIEW.md.
 - Administration also asks when you have typed the old value back in.
 - On the maps, pins that overlap are hard to tap one by one. The map page has a list that does the same job.
 - In windows shorter than about 630 px, a few staff panels still scroll a little.
+- **An escalation does not send a notification.** The senior person finds the complaint in their work list. This was never built.
+- A supervisor of another department still sees the Reject, Split and Merge forms. The server refuses them.
+- After the next escalation, the previous senior person from another department can no longer open the complaint.
 
 **Faults that the last checks found, now fixed:** the list of reports could disappear on the grouping page, and the sign-in window sometimes stayed open after a correct sign-in. The second one came in with the M7 fix.
 

@@ -1,6 +1,174 @@
-# Thapar demonstration dataset — 11 November 2026
+# Sample data around Thapar Institute
 
-## Release follow-up — 12 November
+The demo shows invented complaints near Thapar Institute, Patiala. This page says
+what they are, how to refresh them safely, how to go back, and when the tool refuses.
+Current version: `thapar-demo-v3`, for database migration V13. **It has been tested
+on local databases only and has not been applied to the deployed one.** The deployed
+site still holds version 2, described under [History](#history-version-2-november-2026).
+
+## What is in it
+
+60 complaints from 75 reports, spread over the last 12 weeks.
+
+| Status | Complaints | | Category | Complaints | Reports |
+|---|---:|---|---|---:|---:|
+| Closed | 30 | | Pothole | 10 | 15 |
+| Resolved | 6 | | Blocked drain | 9 | 11 |
+| In progress | 5 | | Garbage | 9 | 9 |
+| Assigned | 4 | | Streetlight | 6 | 8 |
+| Waiting for citizens | 4 | | Water leak | 6 | 6 |
+| Seen | 3 | | Illegal dumping | 5 | 7 |
+| New | 3 | | Road damage | 5 | 7 |
+| Reopened | 2 | | Signage | 4 | 5 |
+| Rejected | 3 (one was merged) | | Stray animal | 3 | 4 |
+| | | | Open manhole | 3 | 3 |
+
+Four or five complaints (7 to 8%) are overdue on the day it is applied, 12 hold several reports, three were handed to another
+worker, and one streetlight group waits for a supervisor's check. More than half of the
+complaints began in the last three weeks, because open work that is older would be overdue.
+
+- Every report text starts with `[Sample data]`, and every staff note ends with it.
+  Ticket numbers look like `CT-2026-D300012`. Real tickets have digits only, so the two never clash.
+- The 12 existing sample citizens and the municipal demo accounts are used. No account is
+  added or changed, and no password is needed or stored.
+- It uses the photos already hosted, listed in `scripts/data/thapar-demo-v2-assets.json`. They are
+  labelled drawings, not photographs. Each report has its own. The 19 repair drawings serve
+  41 repairs, two or three times each. Only the first use stores the photo's fingerprint;
+  otherwise the check for reused proof would send the others to review.
+- Nothing is typed in as a result. `scripts/thapar_dataset_plan.py` lists only what people do.
+  The real application plays it on a clock that starts 12 weeks ago and works out grouping,
+  priority, deadlines, escalation, timeouts, closing and notifications. The dashboard then
+  counts these rows like any others.
+- One kind of row is added that the live service does not write: a first history entry, "Reported".
+
+**It stays current.** The prepared file describes one morning at 08:00 in India. Applying it
+moves every time by the same number of whole days, up to the latest 08:00 that has passed. So
+nothing is in the future, and the newest activity is at most about a day and a half old.
+Ticket numbers take the year of the complaint's first report.
+
+**It then ages like real data**, because the scheduler keeps running. Figures measured by
+running the application's own scheduler over a local copy, sample data plus three real complaints:
+
+| After applying | Overdue | Resolved or closed | Waiting for citizens |
+|---|---:|---:|---:|
+| Same day | 5 | 36 | 4 |
+| 1 day | 6 | 37 | 3 |
+| 3 days | 8 | 40 | 0 |
+| 1 week | 17 | 40 | 0 |
+| 2 weeks | 19 | 40 | 0 |
+
+Apply it again shortly before showing the project; a second run replaces the first.
+
+## Refresh the deployed data
+
+Needs Python 3.9 or later with `psycopg[binary]` 3 (tested with 3.2.13), and Docker for the backup.
+Credentials are read from `backend/.env.seed`; use `--env-file` for another file.
+
+1. Deploy the version with migrations V12 and V13 and check that the site works.
+2. Make a backup: `./scripts/backup.sh`. The tool refuses without one from the last 24 hours.
+3. Try it on a copy. Restore the backup into a local database (`scripts/restore.sh`), write a
+   small file with the three `DATABASE_…` values for it (add `?sslmode=disable` to the URL), then:
+   ```bash
+   python scripts/refresh_thapar_dataset.py rehearse --env-file copy.env
+   ```
+   This tries all refusals, a failure half way, two runs and a run ten days later, and undoes everything.
+4. Look, without changing anything. `wouldKeep` lists the real tickets that stay:
+   ```bash
+   python scripts/refresh_thapar_dataset.py check
+   ```
+5. Apply, giving the backup from step 2:
+   ```bash
+   python scripts/refresh_thapar_dataset.py apply --apply-deployed --backup backups/<file>.dump.gz
+   ```
+   One transaction: any error leaves the database as it was. The site can stay up; saving a
+   report waits for a moment. Before anything changes, the tool compares the wards of the
+   database with those of the public API, so that the wrong database is not used.
+6. `python scripts/refresh_thapar_dataset.py verify`, then open the dashboard and a few complaints.
+   Links to older sample tickets stop working; update them in `docs/DEMO-RUNBOOK.md`.
+
+## Go back
+
+`apply` saves the removed rows next to the backup as `removed-samples-<time>.json`. This puts them back exactly:
+
+```bash
+python scripts/refresh_thapar_dataset.py undo --apply-deployed \
+  --removed backups/removed-samples-<time>.json --backup backups/<file>.dump.gz
+```
+
+Keep that file private, like the backup. Do not restore a whole backup over the live database
+for this: it would delete everything reported since.
+
+## Real complaints, and when it refuses
+
+**Real complaints stay.** The two QA tickets, the "TEST" report and anything else reported on
+the site are kept, byte for byte. The tool compares every other row in the database before and
+after, inside the transaction. Real complaints also count in the dashboard, so its totals are
+a little higher than the table above. If a real complaint lies close to a new sample of the same
+category, the tool only says so.
+
+**The TEST report** is safe if it has a ticket of its own, such as `CT-2026-000920`. If it was
+sent close to a sample complaint of the same category, the site adds it to that sample ticket, as
+it would for any citizen. The tool then refuses and names the ticket. Sign in as the department's
+supervisor, open the ticket, split the TEST report into its own ticket, and run the tool again with
+`--discard-staff-actions`. Splitting is possible until a repair is waiting for citizens. It is
+easiest to send the TEST report from a place without sample complaints.
+
+It refuses, and changes nothing, if:
+
+| Found | What to do |
+|---|---|
+| A real report in a sample complaint | Split it off, as above |
+| A vote, message or follow by somebody who is not a sample citizen | A follower can unfollow; decide about the rest by hand |
+| A sample and a real complaint merged together | Decide by hand |
+| A handover, status change, grouping decision, message or hidden text by a staff account, made after the samples were loaded | If it was only a demonstration, add `--discard-staff-actions`; the tool lists what goes |
+| Something marked as sample data that is not, or a sample ticket number on something else | Check it by hand |
+| Another migration version, or a failed migration | Deploy the matching version |
+| Changed categories, wards, departments or municipal accounts; a sample citizen missing or switched off | Restore the setting, or build the data again |
+
+These traces of normal use are removed without asking, together with their sample complaint:
+votes, messages and follows by the 12 sample citizens, escalations and closings by the
+scheduler, and notifications about sample complaints.
+
+## Change the sample data
+
+Edit `scripts/thapar_dataset_plan.py`, then build in an empty local PostGIS database that has the
+extensions `postgis`, `pgcrypto` and `btree_gist`. This needs a JDK and the backend jar, downloads the
+listed photos to check them, and takes about a minute. The same plan always gives the same file.
+
+```bash
+python scripts/refresh_thapar_dataset.py build --env-file empty.env --jar backend/target/civictrack-backend-0.1.0-SNAPSHOT.jar
+```
+
+| File in `scripts/` | Purpose |
+|---|---|
+| `refresh_thapar_dataset.py` | All commands, refusal rules and 31 consistency checks |
+| `thapar_dataset_plan.py` | The scenario: who, what, where, when |
+| `ThaparSampleDriver.java` | Plays the plan through the application's own services, locally |
+| `data/thapar-demo-v3.json` | The prepared rows that `apply` uses |
+| `data/thapar-demo-v2-assets.json` | The hosted sample photos |
+
+## Tested on 26 December 2026
+
+On a local PostGIS 17 database with the old 50 samples (built by the version 2 generator and aged to
+the day), two QA complaints and one TEST report:
+
+- Full replacement, a second run with the same 60/75 and no duplicates, and `undo`, after which a full
+  data export was identical to the one before.
+- A failure in the middle of writing: the full data export was identical before and after.
+- 13 refusal cases in `rehearse`, and through the running site: a TEST report grouped into a sample was
+  refused, split off, and kept by the next run.
+- Applying ten days later, across the new year; leftover version 1 samples.
+- The real API on the result: all 60 complaints with their reports and histories, dashboard, work lists,
+  and a sample citizen's vote. Scheduled jobs ran without errors.
+
+Not tested: the deployed database, the comparison with the public API, and the pages in a browser.
+
+## History: version 2, November 2026
+
+The record below is kept for reference. The commands and scripts of that version were replaced by
+the ones above; the generator class `ThaparDatasetGenerator` is still in the backend but no longer used.
+
+### Release follow-up — 12 November
 
 The generator, lifecycle clock correction, tests, guarded refresh tooling and
 documentation are committed and pushed to `main` as
@@ -39,7 +207,7 @@ macOS capture failed, so the exact Render live revision was confirmed by the
 user, not automatically read by this run. Physical-phone and deferred-email
 boundaries remain unchanged.
 
-## Applied result
+### Applied result
 
 The deployed database was refreshed after an application-schema backup, isolated
 generation, two-build reproducibility comparison, replacement/rollback rehearsal,
@@ -83,7 +251,7 @@ are not repair/SLA successes. One resolved issue explicitly records timeout
 without citizen verification. A four-report pending issue has one legitimate
 FIXED vote, still short of quorum.
 
-## Geography, dates and evidence
+### Geography, dates and evidence
 
 Approved random seed: **731109**. Reference clock:
 **2026-11-10T20:36:11Z**. Report activity runs irregularly from
@@ -112,7 +280,7 @@ their perceptual hashes are distinct. The final database's exact referenced URL
 set equals the 109-entry catalogue: no missing, extra or unreferenced new asset.
 No genuine capture/EXIF date is fabricated; `photo_captured_at` remains unset.
 
-## Implemented scenarios and policies
+### Implemented scenarios and policies
 
 The schema separates `issues`, `reports`, history, escalation, verification,
 moderation, following, private messages, notifications and submission-idempotency
@@ -160,73 +328,7 @@ minimum-sample suppression remains: a small department cohort still displays
 insufficient data rather than an invented percentile. Email delivery and
 email-based password recovery remain deferred; no email service was enabled.
 
-## Replacement and repeatability
-
-Implementation entry points:
-
-- `scripts/thapar_dataset_plan.py`: seeded spatial/scenario plan using current
-  database polygons and category policy.
-- `scripts/prepare_thapar_assets.py` and
-  `scripts/data/thapar-demo-v2-assets.json`: explicitly synthetic evidence,
-  content-addressed upload identities and reusable public URL catalogue.
-- `ThaparDatasetGenerator` / `application-thapar-dataset.yml`: real-service
-  execution, evidence validation and controlled clock; profile/authorization,
-  loopback JDBC and owned database-name guards refuse production generation.
-- `scripts/refresh_thapar_dataset.py`: owned PostGIS clones, verification,
-  checksummed sample-only export and guarded atomic import.
-- `scripts/refresh-thapar-demo.sql`: guarded retirement phase only; refuses
-  standalone execution without the Python transaction's validated ID tables.
-
-Retirement requires exact legacy UUID/reference/device/description identities,
-or the validated v2 namespace. A real report attached to a demo cluster, a
-cross-scope merge link or moderation dependency causes refusal for review.
-Deterministic identities, existing-citizen reuse and collision checks prevent
-duplicates. New accounts use real BCrypt hashes of a securely generated password;
-existing account rows are never overwritten. Report/issue/dependent rows are
-staged, checked and installed in one repeatable-read transaction with bounded
-locks and unrelated-row fingerprints. The normal ticket sequence is not reset.
-The target's public API ward identities and preserved QA reference must match
-the private database connection before apply. A fresh backup precedes apply.
-
-Rehearsal restored the source into a separately owned database. It verified
-mixed-evidence refusal, forced-failure rollback with identical table fingerprints,
-successful first replacement, and a second replacement with 50/90 and zero new
-duplicate users. Two independent isolated builds produced equal business-row
-fingerprints across all eleven exported tables. BCrypt salts and auto-assigned
-audit IDs are intentionally excluded from that semantic comparison.
-
-To reproduce, use a **new** artifact state path and a private Python tool
-environment (tested psycopg 3.2.13), Java/Maven and Docker. No application package
-upgrade is required. Image regeneration additionally uses Pillow (tested 11.3.0).
-The approved catalogue is reused without reuploading on repeat runs. An arbitrary
-new seed/scenario set requires reviewing its matching catalogue; mismatches fail.
-Supply database credentials privately in `backend/.env.seed` and the actual cloud
-and upload preset via `frontend/.env.local`; never commit these files.
-
-```bash
-# Set dataset_python to the Python executable in your private tool environment.
-dataset_state=artifacts/thapar-refresh-review/state.json
-"$dataset_python" scripts/refresh_thapar_dataset.py --state "$dataset_state" prepare \
-  --seed 731109 --anchor 2026-11-10T20:36:11Z
-# For exact old-source reproduction, also supply --backup <the original dump.gz>.
-# On a future date, choose a reviewed current anchor for recent interactive work.
-"$dataset_python" scripts/refresh_thapar_dataset.py --state "$dataset_state" test
-"$dataset_python" scripts/refresh_thapar_dataset.py --state "$dataset_state" build
-"$dataset_python" scripts/refresh_thapar_dataset.py --state "$dataset_state" repeat
-"$dataset_python" scripts/refresh_thapar_dataset.py --state "$dataset_state" compare
-"$dataset_python" scripts/refresh_thapar_dataset.py --state "$dataset_state" export
-"$dataset_python" scripts/refresh_thapar_dataset.py --state "$dataset_state" rehearse
-# Only for an explicitly authorized deployed refresh after reviewing the evidence:
-"$dataset_python" scripts/refresh_thapar_dataset.py --state "$dataset_state" apply --apply-deployed
-"$dataset_python" scripts/refresh_thapar_dataset.py --state "$dataset_state" verify
-"$dataset_python" scripts/refresh_thapar_dataset.py --state "$dataset_state" cleanup
-```
-
-Cleanup validates its recorded Docker container ID and removes only that task's
-container. It retains backups and evidence; it does not stop the user's local
-frontend, backend, database or another agent's containers.
-
-## Backups and credentials
+### Backups and credentials
 
 Both gzip files are custom-format **application public-schema** PostgreSQL dumps,
 not exports of Supabase internal schemas. Other schemas were not modified.
@@ -244,7 +346,7 @@ Do not restore a whole snapshot over a live database to undo just these samples.
 Restore into an empty scratch database first, extract the identified sample
 subset and review a scoped replacement that preserves later real activity.
 
-## Checks actually completed
+### Checks actually completed
 
 - Isolated production JAR packaging passed. Final full backend `mvn clean test`:
   **389 total, 387 passed, 2 optional skips, zero failures/errors**. This includes
