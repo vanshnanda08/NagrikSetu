@@ -65,6 +65,7 @@ function IssueWork({ id }: { id: string }) {
   const qc = useQueryClient();
 
   const [closedNotice, setClosedNotice] = useState(false);
+  const [assignedTo, setAssignedTo] = useState<string | null>(null);
   const [proof, setProof] = useState<CompressedImage | null>(null);
   const [uploadFraction, setUploadFraction] = useState<number | null>(null);
   const [problem, setProblem] = useState<ApiError | null>(null);
@@ -200,6 +201,7 @@ function IssueWork({ id }: { id: string }) {
     <>
       {issue.isError && <ErrorState action="Refreshing this complaint" problem={(issue.error as ApiError)?.problem} onRetry={() => void issue.refetch()} />}
       {closedNotice && <p role="status" className="mt-3 text-dense">Complaint closed. The reason is recorded in its history and audit log.</p>}
+      {assignedTo && i.status === "ASSIGNED" && <p role="status" className="mt-3 text-dense font-semibold">Assigned to {assignedTo}.</p>}
       <TicketRef publicRef={i.publicRef} />
       <h2 className="text-heading">{categoryName}</h2>
       <p className="text-dense text-ink-muted">
@@ -316,7 +318,7 @@ function IssueWork({ id }: { id: string }) {
             {i.status === "ACKNOWLEDGED" && i.departmentId && supervises ? (
               <>
                 <h3 className="text-heading">Assign this complaint</h3>
-                <AssigneePicker issueId={i.id} departmentId={i.departmentId} />
+                <AssigneePicker issueId={i.id} departmentId={i.departmentId} onDone={setAssignedTo} />
               </>
             ) : (
               <>

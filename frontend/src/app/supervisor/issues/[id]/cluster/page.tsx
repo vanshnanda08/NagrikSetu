@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { use, useMemo, useState } from "react";
+import { use, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PageShell } from "@/components/PageShell";
 import { Button } from "@/components/Button";
+import { ConfirmButton } from "@/components/ConfirmButton";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
 import { LoadingState } from "@/components/LoadingState";
@@ -21,6 +22,7 @@ import { STATUS } from "@/lib/status";
 import { useSignIn } from "@/lib/signInDialog";
 import type {
   ClusterGeometry,
+  MergePreview,
   ModerationEntry,
   ModerationResult,
   PublicIssue,
@@ -62,7 +64,7 @@ export default function SplitMergePage({ params }: { params: Promise<{ id: strin
       <PageShell>
         <h1 className="text-display">Split or merge</h1>
         <EmptyState
-          message={session ? "Splitting and merging issues is for supervisors and administrators." : "Sign in with a supervisor account to split or merge issues."}
+          message={session ? "Splitting and merging complaints is for supervisors and administrators." : "Sign in with a supervisor account to split or merge complaints."}
           {...(session ? {} : { actionLabel: "Sign in", onAction: openSignIn })}
         />
       </PageShell>
@@ -71,7 +73,7 @@ export default function SplitMergePage({ params }: { params: Promise<{ id: strin
   if (issue.isPending || reports.isPending) {
     return (
       <PageShell wide>
-        <LoadingState label="Loading the cluster" />
+        <LoadingState label="Loading the reports" />
       </PageShell>
     );
   }
@@ -82,7 +84,7 @@ export default function SplitMergePage({ params }: { params: Promise<{ id: strin
         {isUnknownTicket(err) ? (
           <h1 className="text-display">No such ticket</h1>
         ) : (
-          <ErrorState action="Loading this cluster" problem={err?.problem} onRetry={() => void Promise.allSettled([issue.refetch(), reports.refetch()])} />
+          <ErrorState action="Loading this complaint" problem={err?.problem} onRetry={() => void Promise.allSettled([issue.refetch(), reports.refetch()])} />
         )}
       </PageShell>
     );
@@ -142,7 +144,7 @@ function Tool({ issue, reports }: { issue: PublicIssue; reports: PublicReport[] 
       <h1 className="mt-3 text-display">Split or merge</h1>
       <p className="mt-1 text-body text-ink-muted">
         {issue.categoryName} · {issue.wardName} · {reporters(issue.distinctReporterCount)} across {issue.reportCount} report
-        {issue.reportCount === 1 ? "" : "s"} · spans {metres(issue.clusterExtentM)} of a {metres(issue.clusterExtentCapM)} cap
+        {issue.reportCount === 1 ? "" : "s"} · {metres(issue.clusterExtentM)} across, limit {metres(issue.clusterExtentCapM)}
       </p>
       {cause && (
         <p className="mt-2 text-dense" style={{ maxWidth: "var(--measure-prose)" }}>
@@ -164,7 +166,7 @@ function Tool({ issue, reports }: { issue: PublicIssue; reports: PublicReport[] 
       <div className="workspace-scroll" tabIndex={0} role="region" aria-label="Split, merge and moderation history">
       {merged ? (
         <p className="mt-6 text-body">
-          This issue was merged into{" "}
+          This complaint was merged into{" "}
           <Link href={`/supervisor/issues/${issue.mergedIntoId}/cluster`} className="underline text-ink">
             {issue.mergedIntoRef}
           </Link>
@@ -172,7 +174,8 @@ function Tool({ issue, reports }: { issue: PublicIssue; reports: PublicReport[] 
         </p>
       ) : (
         <>
-          <section className="mt-6">
+          <div className="split-tool">
+          <section className="split-map">
             <MapCanvas
               center={{ lat: issue.lat, lng: issue.lng }}
               zoom={18}
@@ -191,12 +194,12 @@ function Tool({ issue, reports }: { issue: PublicIssue; reports: PublicReport[] 
               }
             />
             <p className="mt-2 text-meta text-ink-muted">
-              Click a pin to select it, or hold Shift and drag to select a box. The dotted ring is the
-              extent cap.
+              Choose a pin, or hold Shift and drag a box around several. The dotted ring is the widest group this
+              category normally allows.
             </p>
           </section>
 
-          <section className="mt-6">
+          <section className="split-reports">
             <div className="flex flex-wrap items-baseline gap-4">
               <h2 className="text-heading">Reports</h2>
               <span className="text-meta text-ink-muted">
@@ -208,7 +211,7 @@ function Tool({ issue, reports }: { issue: PublicIssue; reports: PublicReport[] 
                 </button>
               )}
             </div>
-            <ul className="mt-2 list-none p-0 border-t border-rule">
+            <ul className="split-report-list mt-2 list-none p-0 border-t border-rule">
               {reports.map((r) => (
                 <li key={r.id} className="border-b border-rule">
                   <label className="flex items-center gap-3 py-2 cursor-pointer" style={{ minHeight: "var(--hit-min)" }}>
@@ -225,7 +228,9 @@ function Tool({ issue, reports }: { issue: PublicIssue; reports: PublicReport[] 
               ))}
             </ul>
           </section>
+          </div>
 
+          <div className="split-actions">
           <SplitPanel
             issue={issue}
             selectedIds={selectedIds}
@@ -235,7 +240,7 @@ function Tool({ issue, reports }: { issue: PublicIssue; reports: PublicReport[] 
             onDone={(r) => {
               setSelected(new Set());
               setNotice({
-                text: `Split done. ${r.relatedPublicRef} was created from the selected reports.`,
+                text: `Done. ${r.relatedPublicRef} was created from the selected reports.`,
                 href: `/supervisor/issues/${r.relatedIssueId}/cluster`,
                 linkText: `Open ${r.relatedPublicRef}`,
               });
@@ -244,8 +249,9 @@ function Tool({ issue, reports }: { issue: PublicIssue; reports: PublicReport[] 
 
           <MergePanel
             issue={issue}
-            onDone={(sourceRef) => setNotice({ text: `Merged. ${sourceRef}'s reports are now on this issue.` })}
+            onDone={(sourceRef) => setNotice({ text: `Merged. ${sourceRef}'s reports are now on this complaint.` })}
           />
+          </div>
         </>
       )}
 
@@ -275,15 +281,15 @@ function useSplitPreview(issueId: string, reportIds: string[] | null) {
 
 function Geometry({ title, g }: { title: string; g: ClusterGeometry }) {
   return (
-    <div className="border border-rule p-3" style={{ borderRadius: "var(--radius)" }}>
+    <div className="geometry-card border border-rule p-3">
       <p className="text-dense font-semibold">{title}</p>
       <p className="mt-1 text-dense">
         {g.reportCount} report{g.reportCount === 1 ? "" : "s"} · {reporters(g.distinctReporters)}
       </p>
       <p className="text-meta text-ink-muted">
-        Spans {metres(g.extentM)} · centre uncertain to ±{metres(g.positionalUncertaintyM)}
+        {metres(g.extentM)} from the middle · place known to ±{metres(g.positionalUncertaintyM)}
       </p>
-      <p className="text-meta text-ink-muted">Clock from {absoluteDateTime(g.firstReportedAt)}</p>
+      <p className="text-meta text-ink-muted">Deadline counts from {absoluteDateTime(g.firstReportedAt)}</p>
     </div>
   );
 }
@@ -324,31 +330,29 @@ function SplitPanel({
   });
 
   return (
-    <section className="mt-8" style={{ maxWidth: 760 }}>
-      <h2 className="text-heading">Split the selected reports into a new issue</h2>
-      {selectedIds.length === 0 && <p className="mt-2 text-dense text-ink-muted">Select the reports that are a different problem.</p>}
+    <section>
+      <h2 className="text-heading">Move the selected reports to a new complaint</h2>
+      {selectedIds.length === 0 && <p className="mt-2 text-dense text-ink-muted">{total === 1 ? "This complaint has only one report, so there is nothing to split." : "Select the reports that are a different problem."}</p>}
       {selectedIds.length > 0 && selectedIds.length === total && (
-        <p className="mt-2 text-dense text-ink-muted">Leave at least one report on this issue.</p>
+        <p className="mt-2 text-dense text-ink-muted">Leave at least one report on this complaint.</p>
       )}
       {previewError && <ErrorState action="Previewing the split" problem={previewError.problem} />}
       {preview && (
         <>
           <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Geometry title={`Stays on ${issue.publicRef}`} g={preview.remaining} />
-            <Geometry title="Becomes a new issue" g={preview.created} />
+            <Geometry title="New complaint" g={preview.created} />
           </div>
           <p className="mt-3 text-dense" style={{ maxWidth: "var(--measure-prose)" }}>
-            No report is deleted. The selected reports move to a new issue with their photos and
-            reporters, both issues are recomputed from their reports, and the split is logged
-            permanently. The new issue&apos;s deadline runs from its own first report, so it may
-            start overdue.
+            The selected reports move to a new complaint with their photos. Its deadline counts from its
+            own first report, so it may start late. No report is deleted.
           </p>
           <div className="mt-3">
-            <TextField label="Note for the log (optional)" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
+            <TextField label="Note (optional)" hint="Kept in the staff log." value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
           </div>
           <div className="mt-3">
             <Button onClick={() => split.mutate()} disabled={split.isPending}>
-              {split.isPending ? "Splitting" : `Split ${selectedIds.length} report${selectedIds.length === 1 ? "" : "s"} into a new issue`}
+              {split.isPending ? "Splitting…" : `Move ${selectedIds.length} report${selectedIds.length === 1 ? "" : "s"} to a new complaint`}
             </Button>
           </div>
           {split.isError && <ErrorState action="Splitting" problem={(split.error as ApiError)?.problem} />}
@@ -364,6 +368,8 @@ function MergePanel({ issue, onDone }: { issue: PublicIssue; onDone: (sourceRef:
   const [ref, setRef] = useState("");
   const [source, setSource] = useState<PublicIssue | null>(null);
   const [note, setNote] = useState("");
+  const [sameProblem, setSameProblem] = useState(false);
+  const [itself, setItself] = useState(false);
 
   const find = useMutation({
     mutationFn: (r: string) => request<PublicIssue>(`/public/issues/by-ref/${encodeURIComponent(r)}`),
@@ -374,7 +380,7 @@ function MergePanel({ issue, onDone }: { issue: PublicIssue; onDone: (sourceRef:
     queryKey: ["supervisor", "merge-preview", issue.id, source?.id],
     queryFn: () =>
       authed((token) =>
-        request<ClusterGeometry>(`/supervisor/issues/${issue.id}/merge/preview`, {
+        request<MergePreview>(`/supervisor/issues/${issue.id}/merge/preview`, {
           method: "POST",
           token,
           body: { sourceIssueId: source!.id },
@@ -391,7 +397,7 @@ function MergePanel({ issue, onDone }: { issue: PublicIssue; onDone: (sourceRef:
         request<ModerationResult>(`/supervisor/issues/${issue.id}/merge`, {
           method: "POST",
           token,
-          body: { sourceIssueId: source!.id, note: note.trim() || undefined },
+          body: { sourceIssueId: source!.id, note: note.trim() || undefined, confirmFar: sameProblem },
         }),
       ),
     onSuccess: () => {
@@ -403,22 +409,30 @@ function MergePanel({ issue, onDone }: { issue: PublicIssue; onDone: (sourceRef:
     },
   });
 
+  // The answer opens below the button, which can be past the edge of the panel.
+  const answer = useRef<HTMLDivElement | null>(null);
+  const answered = Boolean(preview.data ?? preview.error);
+  useEffect(() => { if (answered) answer.current?.scrollIntoView({ block: "nearest" }); }, [answered]);
+
   const findError = find.error as ApiError | null;
 
   return (
-    <section className="mt-8" style={{ maxWidth: 760 }}>
-      <h2 className="text-heading">Merge another issue into this one</h2>
+    <section>
+      <h2 className="text-heading">Merge another complaint into this one</h2>
       <form
         className="mt-2 flex flex-wrap items-end gap-2"
         onSubmit={(e) => {
           e.preventDefault();
+          const wanted = ref.trim().toUpperCase();
           setSource(null);
-          if (ref.trim()) find.mutate(ref.trim().toUpperCase());
+          setSameProblem(false);
+          setItself(wanted === issue.publicRef);
+          if (wanted && wanted !== issue.publicRef) find.mutate(wanted);
         }}
       >
         <TextField
-          label="Ticket reference of the duplicate"
-          hint="For example CT-2026-000123. Its reports move here and it is closed, pointing to this issue."
+          label="Ticket number of the duplicate"
+          hint="For example CT-2026-000123. Its reports move here."
           value={ref}
           onChange={(e) => setRef(e.target.value)}
         />
@@ -426,17 +440,18 @@ function MergePanel({ issue, onDone }: { issue: PublicIssue; onDone: (sourceRef:
           Find
         </Button>
       </form>
-      {findError &&
+      {itself && <p role="alert" className="mt-2 text-dense" style={{ color: "var(--st-breached)" }}>That is this complaint. Enter the number of the other one.</p>}
+      {findError && !itself &&
         (isUnknownTicket(findError) ? (
           <p className="mt-2 text-dense" style={{ color: "var(--st-breached)" }}>
-            No issue has that reference.
+            No complaint has that number.
           </p>
         ) : (
           <ErrorState action="Finding that issue" problem={findError.problem} />
         ))}
 
       {source && (
-        <div className="mt-3">
+        <div ref={answer} className="mt-3">
           <p className="text-dense">
             <TicketRef publicRef={source.publicRef} issueId={source.id} /> {source.categoryName} · {source.wardName} ·{" "}
             {source.reportCount} report{source.reportCount === 1 ? "" : "s"}
@@ -447,19 +462,32 @@ function MergePanel({ issue, onDone }: { issue: PublicIssue; onDone: (sourceRef:
               <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Geometry title={`${issue.publicRef} after the merge`} g={preview.data} />
               </div>
+              {preview.data.tooFar && (
+                <div className="mt-3 border-l-4 pl-3" style={{ borderColor: "var(--st-breached)", maxWidth: "var(--measure-prose)" }} role="alert">
+                  <p className="text-dense"><strong>These reports are far apart.</strong> They would be up to {metres(preview.data.extentM)} from
+                    the middle of the group. This category normally allows {metres(preview.data.extentCapM)}. The pin moves to the
+                    middle, which may not be where either problem is.</p>
+                  <label className="mt-1 flex items-center gap-3 text-dense" style={{ minHeight: "var(--hit-min)" }}>
+                    <input type="checkbox" className="w-5 h-5" checked={sameProblem} onChange={(e) => setSameProblem(e.target.checked)} />
+                    I have checked: they are the same problem.
+                  </label>
+                </div>
+              )}
               <p className="mt-3 text-dense" style={{ maxWidth: "var(--measure-prose)" }}>
-                No report is deleted. {source.publicRef}&apos;s reports move to {issue.publicRef}; {source.publicRef} is
-                closed and its page points here, and the people who reported it are told where their
-                report went. This issue keeps the higher escalation level of the two. The merge is
-                logged permanently.
+                The reports of {source.publicRef} move to {issue.publicRef}. {source.publicRef} is closed and its page
+                points here, and the people who reported it are told. No report is deleted.
               </p>
               <div className="mt-3">
-                <TextField label="Note for the log (optional)" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
+                <TextField label="Note (optional)" hint="Sent to the people who reported it and shown publicly." value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
               </div>
               <div className="mt-3">
-                <Button onClick={() => merge.mutate()} disabled={merge.isPending}>
-                  {merge.isPending ? "Merging" : `Merge ${source.publicRef} into ${issue.publicRef}`}
-                </Button>
+                <ConfirmButton
+                  label={`Merge ${source.publicRef} into this one`}
+                  question={`Merge ${source.publicRef} into ${issue.publicRef}? This cannot be undone in one step.`}
+                  confirmLabel="Yes, merge them" busyLabel="Merging…"
+                  busy={merge.isPending} disabled={preview.data.tooFar && !sameProblem}
+                  onConfirm={() => merge.mutate()}
+                />
               </div>
               {merge.isError && <ErrorState action="Merging" problem={(merge.error as ApiError)?.problem} />}
             </>
@@ -474,9 +502,9 @@ const ACTION_WORD: Record<ModerationEntry["action"], string> = {
   CONFIRM: "Grouping confirmed",
   SPLIT: "Split",
   MERGE: "Merged",
-  RECATEGORISE: "Recategorised",
-  REASSIGN_WARD: "Ward reassigned",
-  REDACT: "Description redacted",
+  RECATEGORISE: "Category changed",
+  REASSIGN_WARD: "Ward changed",
+  REDACT: "Description hidden",
 };
 
 function History({ issueId }: { issueId: string }) {
@@ -490,7 +518,7 @@ function History({ issueId }: { issueId: string }) {
   if (!history.data || history.data.length === 0) return null;
   return (
     <section className="mt-10">
-      <h2 className="text-heading">Moderation log</h2>
+      <h2 className="text-heading">Changes made here</h2>
       <ol className="mt-2 list-none p-0 border-t border-rule">
         {history.data.map((e) => (
           <li key={e.id} className="border-b border-rule py-2 flex flex-wrap gap-x-4">

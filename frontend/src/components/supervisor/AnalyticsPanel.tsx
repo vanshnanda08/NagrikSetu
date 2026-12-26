@@ -152,7 +152,7 @@ export default function AnalyticsPage() {
               <details>
                 <summary className="text-meta">How to read these figures</summary>
                 <div className="performance-definitions" tabIndex={0} role="region" aria-label="Performance metric definitions">
-                <p className="text-meta text-ink-muted">Department totals use the public dashboard’s definitions. Resolution time runs from first report to resolution. SLA compliance counts fixes claimed before the deadline. Unverified resolutions count resolutions without a citizen confirming the fix. Open work includes fixes awaiting verification; their SLA clocks are paused.</p>
+                <p className="text-meta text-ink-muted">Department totals use the public dashboard’s definitions. Resolution time runs from first report to resolution. On-time compliance counts fixes claimed before the deadline. Unverified resolutions count resolutions without a citizen confirming the fix. Open work includes fixes awaiting verification; their deadlines are paused.</p>
                 <p className="text-meta text-ink-muted mt-2">A fix counts for whoever submitted it for verification, not whoever the issue was assigned to when it settled. A median needs {analytics.data.minimumSample} resolved fixes before it is shown.</p>
                 </div>
               </details>

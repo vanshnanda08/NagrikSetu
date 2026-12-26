@@ -16,7 +16,7 @@ export function ComplaintsShell({ view, children, className = "" }: { view: Work
     previous.current = selected;
   }, [selected]);
   return (
-    <WorkspaceShell title="Complaints" links={workViews(session?.role)} current={`/work?view=${view}`} className={`open-page complaints-workspace ${className}`} compactHeader>
+    <WorkspaceShell title="Complaints" links={workViews(session?.role)} current={`/work?view=${view}`} className={`open-page complaints-workspace ${className}`}>
       {children}
     </WorkspaceShell>
   );

@@ -21,7 +21,7 @@ interface AssigneePickerProps {
   departmentId: string;
   /** Set when the work is moving to somebody else: who has it now, or null for nobody. */
   handOverFrom?: string | null;
-  onDone?: () => void;
+  onDone?: (name: string) => void;
 }
 
 /** Chooses who does the work: the first time, or when it has to move to another person. */
@@ -50,7 +50,7 @@ export function AssigneePicker({ issueId, departmentId, handOverFrom, onDone }: 
       ),
     onSuccess: () => {
       invalidateAfterModeration(qc);
-      onDone?.();
+      onDone?.(choices?.find((member) => member.id === assignee)?.fullName ?? "them");
     },
   });
 

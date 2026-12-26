@@ -6,6 +6,7 @@ import { PageShell } from "@/components/PageShell";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { ADMIN_VIEWS } from "@/lib/navigation";
 import { Button } from "@/components/Button";
+import { SectionTabs } from "@/components/SectionTabs";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
 import { LoadingState } from "@/components/LoadingState";
@@ -24,9 +25,11 @@ const fields: Record<Group, string[]> = {
   departments: ["name", "parent_department_id", "head_user_id"],
   wards: ["name", "officer_user_id"],
 };
-const labels: Record<string, string> = { display_name: "Category name", department_id: "Department", default_sla_hours: "Response deadline (hours)", active: "Active", merge_radius_m: "Grouping radius (m)", severity_weight: "Priority weight", reopen_window_days: "Reopening window (days)", max_extent_multiplier: "Maximum extent multiplier", low_conf_action: "Uncertain grouping", full_name: "Full name", role: "Role", ward_id: "Ward", name: "Name", parent_department_id: "Parent department", head_user_id: "Department head", officer_user_id: "Ward officer" };
+const labels: Record<string, string> = { display_name: "Category name", department_id: "Department", default_sla_hours: "Response deadline (hours)", active: "Active", merge_radius_m: "Grouping radius (m)", severity_weight: "Priority weight", reopen_window_days: "Reopening window (days)", max_extent_multiplier: "Widest group (times the radius)", low_conf_action: "Uncertain grouping", full_name: "Full name", role: "Role", ward_id: "Ward", name: "Name", parent_department_id: "Parent department", head_user_id: "Department head", officer_user_id: "Ward officer" };
 const numeric: Record<string, [number, number, number]> = { merge_radius_m: [1, 1000, 1], default_sla_hours: [1, 8760, 1], severity_weight: [0, 100, 1], reopen_window_days: [1, 365, 1], max_extent_multiplier: [1, 10, 0.01] };
+const UNSAVED = "This record has changes that are not saved. Leave without saving them?";
 const camel = (key: string) => key.replace(/_([a-z])/g, (_, letter: string) => letter.toUpperCase());
+const ROLE_WORD: Record<string, string> = { CITIZEN: "Citizen", STAFF: "Crew", SUPERVISOR: "Supervisor", ADMIN: "Administrator" };
 const rowId = (row: Row) => String(row.id ?? row.code);
 const rowName = (row: Row) => String(row.display_name ?? row.full_name ?? row.name);
 
@@ -38,6 +41,7 @@ export default function ConfigurationPage() {
   const [selected, setSelected] = useState<Row | null>(null);
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
+  const [dirty, setDirty] = useState(false);
   const [auditOffset, setAuditOffset] = useState(0);
   useEffect(() => {
     if (selected && window.matchMedia("(max-width: 1279px)").matches) {
@@ -46,31 +50,43 @@ export default function ConfigurationPage() {
   }, [selected]);
   const config = useQuery({ queryKey: ["configuration", session?.userId], enabled: session?.role === "ADMIN", queryFn: () => authed(token => request<Config>("/admin/configuration", { token })) });
   const audit = useQuery({ queryKey: ["configuration-audit", session?.userId, auditOffset], enabled: session?.role === "ADMIN", queryFn: () => authed(token => request<Row[]>(`/admin/configuration/audit?offset=${auditOffset}`, { token })) });
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+  /** Every way out of the editor goes through here, so typed changes are never dropped without asking. */
+  const leave = (next: () => void) => {
+    if (dirty && !window.confirm(UNSAVED)) return;
+    setDirty(false);
+    next();
+  };
   if (initialising) return <PageShell><LoadingState label="Checking your session" /></PageShell>;
   if (session?.role !== "ADMIN") return <PageShell><h1 className="text-display">Administration</h1><EmptyState message={session ? "Administration requires an administrator account." : "Sign in with an administrator account to manage configuration."} {...(!session ? { actionLabel: "Sign in", onAction: openSignIn } : { actionLabel: session.role === "CITIZEN" ? "Back to dashboard" : "Open complaints", actionHref: session.role === "CITIZEN" ? "/dashboard" : "/work" })} /></PageShell>;
   const data = config.data;
   const matching = data?.[group].filter(row => [rowName(row), row.email, row.code, row.role].some(value => String(value ?? "").toLowerCase().includes(search.trim().toLowerCase()))) ?? [];
   const choices = (field: string): [string, string][] | null => {
-    if (field === "role") return ["CITIZEN", "STAFF", "SUPERVISOR", "ADMIN"].map(value => [value, value]);
+    if (field === "role") return Object.entries(ROLE_WORD);
     if (field === "low_conf_action") return [["MERGE_FLAG", "Merge and flag for review"], ["SPLIT_FLAG", "Keep separate and flag for review"]];
     if (!field.endsWith("_id") || !data) return null;
     const source = field.includes("department") ? data.departments.filter(row => field !== "parent_department_id" || rowId(row) !== (selected && rowId(selected))) : field === "ward_id" ? data.wards : data.users.filter(row => row.active && row.role !== "CITIZEN");
     return [["", "None"], ...source.map(row => [String(row.id), String(row.name ?? row.full_name)] as [string, string])];
   };
   return <WorkspaceShell title="Administration" links={ADMIN_VIEWS} current="/admin" className="admin-configuration">
-    <details className="configuration-guidance"><summary>How configuration changes apply</summary><p className="text-dense text-ink-muted">Edit existing records. Category settings apply to new work; existing deadlines and ward boundaries stay intact. Access tokens may remain valid for up to 15 minutes after an access change. Every save is audited.</p></details>
-    <div className="configuration-groups mt-3 flex flex-wrap gap-2" role="group" aria-label="Configuration sections">{groups.map(item => <Button key={item.id} disabled={busy} variant={group === item.id ? "primary" : "secondary"} aria-pressed={group === item.id} onClick={() => { setGroup(item.id); setSelected(null); setSearch(""); }}>{item.label}</Button>)}</div>
+    <details className="configuration-guidance"><summary>How changes apply</summary><p className="text-dense text-ink-muted">Changes to a category apply to new complaints. Existing deadlines and ward boundaries stay the same. A change to somebody’s access takes effect within 15 minutes. Every save is recorded.</p></details>
+    <div className="configuration-groups mt-3"><SectionTabs label="Configuration sections" prefix="configuration" items={groups} current={group} disabled={busy} onChange={id => { if (id !== group) leave(() => { setGroup(id as Group); setSelected(null); setSearch(""); }); }} /></div>
     {config.isPending && <LoadingState label="Loading configuration" />}
     {config.isError && <ErrorState action="Loading configuration" problem={(config.error as ApiError)?.problem} onRetry={() => void config.refetch()} />}
-    {data && <div className={`configuration-layout grid md:grid-cols-2 gap-4 mt-3${selected ? " has-selection" : ""}`}>
+    {data && <div id={`configuration-panel-${group}`} role="tabpanel" aria-labelledby={`configuration-tab-${group}`} className={`configuration-layout grid md:grid-cols-2 gap-4 mt-3${selected ? " has-selection" : ""}`}>
       <div className="configuration-sidebar">
-        <label className="flex flex-col gap-1 text-meta">Search {groups.find(item => item.id === group)?.label.toLowerCase()}<input id="configuration-search" type="search" value={search} onChange={event => setSearch(event.target.value)} className="border border-rule bg-surface-raised px-3" /></label>
+        <label className="flex flex-col gap-1 text-meta">Search<input id="configuration-search" type="search" value={search} onChange={event => setSearch(event.target.value)} className="border border-rule bg-surface-raised px-3" /></label>
         <p className="text-meta text-ink-muted mt-2">{matching.length} of {data[group].length} records</p>
         <div className="configuration-records" tabIndex={0} role="region" aria-label="Configuration records">
-          {matching.length ? <ul className="grid gap-2">{matching.map(row => <li key={rowId(row)}><button type="button" disabled={busy} aria-pressed={selected ? rowId(selected) === rowId(row) : false} className="configuration-record border border-rule w-full text-left p-3 bg-surface-raised" onClick={() => setSelected({ ...row })}>{rowName(row)}{row.active === false && <span className="text-ink-muted"> · Inactive</span>}{group === "users" && <span className="block text-meta text-ink-muted">{row.email ?? "No email"} · {row.role}</span>}</button></li>)}</ul> : <EmptyState message={search ? "No matching records." : "No records in this section."} {...(search ? { actionLabel: "Clear search", onAction: () => setSearch("") } : {})} />}
+          {matching.length ? <ul>{matching.map(row => <li key={rowId(row)}><button type="button" disabled={busy} aria-pressed={selected ? rowId(selected) === rowId(row) : false} className="configuration-record" onClick={() => { if (!selected || rowId(selected) !== rowId(row)) leave(() => setSelected({ ...row })); }}>{rowName(row)}{row.active === false && <span className="text-ink-muted"> · Inactive</span>}{group === "users" && <span className="block text-meta text-ink-muted">{row.email ?? "No email"} · {ROLE_WORD[String(row.role)] ?? row.role}</span>}</button></li>)}</ul> : <EmptyState message={search ? "No matching records." : "No records in this section."} {...(search ? { actionLabel: "Clear search", onAction: () => setSearch("") } : {})} />}
         </div>
       </div>
-      {selected ? <ConfigurationEditor key={`${group}:${rowId(selected)}`} group={group} initial={selected} choices={choices} onBack={() => { setSelected(null); requestAnimationFrame(() => document.getElementById("configuration-search")?.focus()); }} onBusy={setBusy} onSaved={() => { setAuditOffset(0); void cache.invalidateQueries({ queryKey: ["configuration"] }); void cache.invalidateQueries({ queryKey: ["configuration-audit"] }); for (const key of ["categories", "wards", "dashboard", "supervisor", "staff", "issues", "bbox"]) void cache.invalidateQueries({ queryKey: [key] }); }} /> : <EmptyState message="Select a record to edit its settings." />}
+      {selected ? <ConfigurationEditor key={`${group}:${rowId(selected)}`} group={group} initial={selected} choices={choices} onBack={() => leave(() => { setSelected(null); requestAnimationFrame(() => document.getElementById("configuration-search")?.focus()); })} onBusy={setBusy} onDirty={setDirty} onSaved={() => { setAuditOffset(0); void cache.invalidateQueries({ queryKey: ["configuration"] }); void cache.invalidateQueries({ queryKey: ["configuration-audit"] }); for (const key of ["categories", "wards", "dashboard", "supervisor", "staff", "issues", "bbox"]) void cache.invalidateQueries({ queryKey: [key] }); }} /> : <p className="configuration-empty text-dense text-ink-muted">Choose a record to see and change its settings.</p>}
     </div>}
     <details className="configuration-history mt-3"><summary>Configuration change history</summary>
       {audit.isPending && <LoadingState label="Loading configuration history" />}
@@ -84,9 +100,10 @@ export default function ConfigurationPage() {
   </WorkspaceShell>;
 }
 
-function ConfigurationEditor({ group, initial, choices, onBack, onBusy, onSaved }: { group: Group; initial: Row; choices: (field: string) => [string, string][] | null; onBack: () => void; onBusy: (busy: boolean) => void; onSaved: () => void }) {
+function ConfigurationEditor({ group, initial, choices, onBack, onBusy, onDirty, onSaved }: { group: Group; initial: Row; choices: (field: string) => [string, string][] | null; onBack: () => void; onBusy: (busy: boolean) => void; onDirty: (dirty: boolean) => void; onSaved: () => void }) {
   const { authed } = useAuth();
-  const [draft, setDraft] = useState<Row>({ ...initial });
+  const [draft, setValues] = useState<Row>({ ...initial });
+  const setDraft = (next: Row) => { setValues(next); setSaved(false); onDirty(true); };
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
@@ -94,7 +111,7 @@ function ConfigurationEditor({ group, initial, choices, onBack, onBusy, onSaved 
     event.preventDefault(); setBusy(true); onBusy(true); setError(null); setSaved(false);
     try {
       await authed(token => request(`/admin/configuration/${group}/${encodeURIComponent(rowId(initial))}`, { token, method: "PUT", body: Object.fromEntries(fields[group].map(field => [camel(field), draft[field]])) }));
-      setSaved(true); onSaved();
+      setSaved(true); onDirty(false); onSaved();
     } catch (failure) { setError(failure as ApiError); }
     finally { setBusy(false); onBusy(false); }
   }}>
@@ -108,7 +125,7 @@ function ConfigurationEditor({ group, initial, choices, onBack, onBusy, onSaved 
     <div className="configuration-save">
       {error && <ErrorState action="Saving configuration" problem={error.problem} />}
       {saved && <p role="status" className="text-dense mb-2">Saved. The change is recorded in configuration history.</p>}
-      <Button disabled={busy} type="submit">{busy ? "Saving…" : "Save configuration"}</Button>
+      <Button disabled={busy} type="submit">{busy ? "Saving…" : "Save changes"}</Button>
     </div>
   </form>;
 }
