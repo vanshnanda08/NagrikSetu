@@ -8,7 +8,7 @@ import { useOnline } from "@/lib/useOnline";
  * already loaded still works -- and what the app does about the one thing a
  * citizen cannot afford to lose: a report in progress is held and sent when the
  * connection returns. Fixed to the bottom of the window, with room
- * kept for it (civic-interface.css) so that it covers nothing.
+ * kept for it (civic-interface.css) so that everything can be scrolled clear of it.
  */
 export function OfflineNotice() {
   const online = useOnline();
