@@ -3,7 +3,7 @@
 import { AdministrativeClosureNotice } from "@/components/AdministrativeClosureNotice";
 
 import Link from "next/link";
-import { use, useState } from "react";
+import { use, useEffect, useState } from "react";
 import { Button } from "@/components/Button";
 import { PageShell } from "@/components/PageShell";
 import { StatusRule } from "@/components/StatusRule";
@@ -45,6 +45,18 @@ export default function IssueDetailPage({ params, searchParams }: { params: Prom
   const { session } = useAuth();
   const { openSignIn } = useSignIn();
   const [activity, setActivity] = useState("history");
+  const loaded = !issue.isPending;
+  // A notification about a question links to #updates, so the question is open on arrival.
+  useEffect(() => {
+    const follow = () => {
+      if (window.location.hash !== "#updates") return;
+      setActivity("updates");
+      requestAnimationFrame(() => document.getElementById("issue-activity-tab-updates")?.scrollIntoView({ block: "center" }));
+    };
+    const first = window.setTimeout(follow);
+    window.addEventListener("hashchange", follow);
+    return () => { window.clearTimeout(first); window.removeEventListener("hashchange", follow); };
+  }, [loaded]);
   const canModerate = session?.role === "SUPERVISOR" || session?.role === "ADMIN";
 
   if (issue.isPending) {
