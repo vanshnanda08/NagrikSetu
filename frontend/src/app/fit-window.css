@@ -1,5 +1,5 @@
-/* The dashboard, a complaint, the work page and the report form fit one laptop
-   window, from 1280 x 650 up.
+/* The dashboard, a complaint and the work page fit one laptop window, from
+   1152 x 608 up. The report form has its own, lower limits further down.
 
    The limits are in em, which follows the reader's own text size and browser
    zoom. With larger text, 200% zoom, a short window or a narrow one, none of
@@ -8,8 +8,8 @@
    Heights are minimums. If something is longer than expected the page grows
    and scrolls; nothing is cut off. Only the work page holds its height, with a
    minimum of its own, so that the list and the complaint scroll separately. */
-@media (min-width: 80em) and (min-height: 40em) {
-  .app-shell:is(.open-page, .report-page) { min-height: 100dvh; }
+@media (min-width: 72em) and (min-height: 38em) {
+  .app-shell.open-page { min-height: 100dvh; }
   .app-shell.open-page > .page-main { padding-top: 16px; padding-bottom: 12px; }
 
   /* ---------- Dashboard ---------- */
@@ -104,14 +104,21 @@
   .work-actions > section > h3 { margin-top: 12px; padding-top: 16px; border-top: 1px solid var(--rule); }
   .work-assign > * { max-width: 560px; }
   :is(.work-actions, .admin-close[data-main]) .work-main-action { position: sticky; z-index: 2; top: 0; bottom: 0; max-width: none; margin: 12px -24px 0; padding: 8px 24px; border-block: 1px solid var(--rule); background: var(--surface-raised); }
+}
 
-  /* ---------- Report form: three columns, the notice and Send always in view ---------- */
-  .report-page > .page-main { flex: 1 0 auto; display: flex; flex-direction: column; margin-block: 12px; padding: 12px 24px 0; }
-  .report-page .report-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 24px; margin-bottom: 8px; }
+/* ---------- Report form: the page stays still and Send is always in view ----------
+   It holds down to a small or zoomed laptop window (1024 x 544). The photo and
+   the map give up height first. Only when messages need more room than is left
+   do the fields scroll, above a Send button that never moves. */
+@media (min-width: 64em) and (min-height: 34em) {
+  .report-page:has(.report-form) { height: 100dvh; min-height: 0; }
+  .report-page:has(.report-form) > .page-main { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; margin-block: 12px; padding: 12px 24px 0; }
+  .report-page .report-heading { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 24px; margin-bottom: 8px; }
   .report-page .report-heading > p { grid-column: 1; margin: 0; font-size: var(--size-dense); line-height: var(--lh-dense); }
   .report-page .report-heading > button { grid-area: 1 / 2 / span 2; margin: 0; align-self: center; }
-  .report-page .report-form { flex: 1 0 auto; display: flex; flex-direction: column; }
-  .report-page .report-fields { flex: 1 0 auto; grid-template: "photo details location" auto "photo notes location" 1fr / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: 12px 24px; padding-block: 12px; border-top: 1px solid var(--rule); }
+  .report-page .report-form { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+  .report-page .report-fields { flex: 1 1 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; grid-template: "photo details location" auto "photo notes location" 1fr / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: 12px 24px; margin-inline: -8px; padding: 12px 8px; border-top: 1px solid var(--rule); }
+  .report-page .report-fields:focus-visible { outline-offset: -3px; }
   .report-page .report-fields h2 { margin-bottom: 8px; }
   .report-page .report-fields > .report-photo { grid-area: photo; }
   .report-page .report-fields > .report-details { grid-area: details; }
@@ -121,25 +128,36 @@
   .report-page .report-photo > div { flex: 1 0 auto; }
   .report-page .photo-target[data-empty] { flex: 1 0 auto; max-height: 320px; }
   .report-page .report-photo figure { position: relative; flex: 1 0 auto; display: flex; flex-direction: column; }
-  .report-page .report-photo figure > img { flex: 1 1 0; height: 0; min-height: 10rem; }
+  .report-page .report-photo figure > img { flex: 1 1 0; height: 0; min-height: 7rem; }
   .report-page .report-map-wrap { flex: 1 0 auto; display: flex; flex-direction: column; }
-  .report-page .report-map { position: relative; flex: 1 0 9.5rem; }
+  .report-page .report-map { position: relative; flex: 1 0 7.5rem; }
   .report-page .report-map [data-map-canvas] { position: absolute !important; inset: 0; height: auto !important; }
-  .report-page .report-form > .report-submit { position: sticky; z-index: 2; bottom: 0; flex: none; display: grid; grid-template-columns: minmax(220px, 1fr) 2fr; align-items: center; gap: 4px 24px; margin: 0 -24px; padding: 8px 24px 12px; border-width: 1px 0 0; border-radius: 0 0 var(--radius) var(--radius); background: var(--surface); }
+  .report-page .report-form > .report-submit { flex: none; display: grid; grid-auto-flow: dense; grid-template-columns: minmax(200px, 1fr) minmax(0, 2.2fr); align-items: center; gap: 2px 24px; margin: 0 -24px; padding: 10px 24px 12px; border-width: 1px 0 0; border-radius: 0 0 var(--radius) var(--radius); }
   .report-page .report-submit > * { grid-column: 1 / -1; }
-  .report-page .report-submit > .ui-button { grid-column: 1; }
-  .report-page .report-submit > .ui-button + p { grid-column: 2; }
+  .report-page .report-submit > .ui-button { grid-column: 1; grid-row: span 2; }
+  .report-page .report-submit > :is(.report-public-notice, .ui-button ~ p) { grid-column: 2; }
+}
+/* A short window: the same fields, closer together. */
+@media (min-width: 64em) and (min-height: 34em) and (max-height: 43.99em) {
+  .report-page:has(.report-form) > .page-main { margin-block: 0 8px; padding-top: 8px; }
+  .report-page .report-heading { display: flex; align-items: center; gap: 4px 20px; margin-bottom: 4px; }
+  .report-page .report-heading > button { margin-left: auto; }
+  .report-page .report-fields { row-gap: 8px; padding-block: 8px; }
+  .report-page .report-fields h2 { margin-bottom: 2px; }
+  .report-page .report-notes > div { gap: 8px; }
+  .report-page .report-map-wrap > p { margin-bottom: 4px; margin-top: 0; }
+  .report-page .report-form > .report-submit { padding-block: 8px; }
 }
 
 /* Overdue complaints carry one more line of detail each. */
-@media (min-width: 80em) and (min-height: 40em) and (max-height: 46.5em) {
+@media (min-width: 72em) and (min-height: 38em) and (max-height: 46.5em) {
   .dashboard-mine .dashboard-detail .complaint-lines:not([data-all]):has(.font-mono) > :nth-child(n + 5) { display: none; }
 }
 
 /* A citizen's own list takes room, so in a short window it is shorter: four
    city complaints instead of six, and two reports instead of three. "See all"
    or "Show all" leads to the rest. */
-@media (min-width: 80em) and (min-height: 40em) and (max-height: 43.99em) {
+@media (min-width: 72em) and (min-height: 38em) and (max-height: 43.99em) {
   .dashboard-mine .dashboard-detail .complaint-lines:not([data-all]) > :nth-child(n + 5) { display: none; }
   .dashboard-mine .ui-button.complaint-lines-more[data-only-short] { display: inline-flex; }
   .my-reports .complaint-lines > :nth-child(n + 3) { display: none; }
@@ -147,12 +165,23 @@
 
 /* The recent list sits beside the map in one column, so a shorter window shows
    fewer lines. "See all" leads to the rest, and the map still has them. */
-@media (min-width: 80em) and (min-height: 40em) and (max-height: 51em) {
+@media (min-width: 72em) and (min-height: 38em) and (max-height: 51em) {
   .recent-view .complaint-lines > :nth-child(n + 6) { display: none; }
 }
-@media (min-width: 80em) and (min-height: 40em) and (max-height: 47em) {
+@media (min-width: 72em) and (min-height: 38em) and (max-height: 47em) {
   .recent-view .complaint-lines > :nth-child(n + 5), .dashboard-mine .recent-view .complaint-lines > :nth-child(n + 4) { display: none; }
 }
-@media (min-width: 80em) and (min-height: 40em) and (max-height: 43.99em) {
+@media (min-width: 72em) and (min-height: 38em) and (max-height: 43.99em) {
   .recent-view .complaint-lines > :nth-child(n + 4) { display: none; }
+}
+
+/* A signed-in citizen has a third column of content, so a narrow laptop window
+   keeps the city list to its essentials. */
+@media (min-width: 72em) and (max-width: 79.99em) and (min-height: 38em) {
+  .dashboard-mine > .page-main { grid-template-columns: 352px minmax(0, 1fr); }
+  .dashboard-mine .recent-controls > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .dashboard-mine .recent-view { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+}
+@media (min-width: 72em) and (max-width: 79.99em) and (min-height: 38em) and (max-height: 43.99em) {
+  .dashboard-mine .recent-view .complaint-lines > :nth-child(n + 3) { display: none; }
 }

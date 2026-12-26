@@ -250,7 +250,7 @@
 }
 
 /* ---------- Desktop: headings stay put, long regions scroll ---------- */
-@media (min-width: 1280px) and (min-height: 600px) {
+@media (min-width: 1152px) and (min-height: 600px) {
   .app-shell:not(.open-page, .report-page) { height: 100dvh; min-height: 0; }
   .app-shell:not(.open-page, .report-page) > .page-main { flex: 0 1 auto; min-height: 0; margin: 16px auto; overflow-y: auto; scrollbar-width: thin; display: flex; flex-direction: column; }
   .app-shell .page-main > * { flex-shrink: 0; }

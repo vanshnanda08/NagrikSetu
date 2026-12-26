@@ -34,7 +34,7 @@
 .performance-definitions { padding: 10px 0 2px; }
 .performance-detail-body:focus-visible, .performance-metrics:focus-visible { outline-offset: -3px; }
 
-@media (min-width: 80em) and (min-height: 40em) {
+@media (min-width: 72em) and (min-height: 38em) {
   .performance-workspace > .page-main { flex: 1 1 0 !important; }
   .performance-heading { flex-shrink: 0; margin: 8px 0 12px; }
   .performance-heading > div:first-child { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
@@ -50,7 +50,7 @@
   .performance-context details { flex-shrink: 0; }
   .performance-definitions { position: absolute; bottom: calc(100% + 8px); left: auto; right: 0; z-index: 4; width: min(520px, 46vw); max-height: min(300px, 55dvh); overflow: auto; padding: 14px; border: 1px solid var(--rule); border-radius: var(--radius-sm); background: var(--surface-raised); box-shadow: var(--shadow-float); }
 }
-@media (min-width: 80em) and (min-height: 40em) and (max-height: 43.9em) {
+@media (min-width: 72em) and (min-height: 38em) and (max-height: 43.9em) {
   .performance-metrics .metric-tile { padding: 8px 12px; gap: 4px 8px; }
   .performance-metrics .metric-figure > span:first-child { font-size: 28px; }
   .performance-metrics .scope-metric-grid { gap: 8px; }

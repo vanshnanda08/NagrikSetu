@@ -110,7 +110,7 @@
   .verification-workspace > .verification-note { grid-area: 2 / 1; }
   .verification-workspace > .verification-answer { grid-area: 1 / 2 / span 2; margin: 0; padding: 0; border: 0; }
 }
-@media (min-width: 1280px) and (min-height: 600px) {
+@media (min-width: 1152px) and (min-height: 600px) {
   .page-main > .workspace-scroll, .page-main > .configuration-layout, .page-main > .audit-table, .page-main > .report-list { margin-top: 12px; }
   .configuration-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; align-content: start; }
   .configuration-layout > form { gap: 10px; }
@@ -125,14 +125,14 @@
 .security-options { border-top: 1px solid var(--rule); padding-top: 20px; }
 .security-options > .security-devices-panel { min-width: 0; }
 .security-install { margin-top: 12px; }
-@media (min-width: 1280px) and (min-height: 600px) {
+@media (min-width: 1152px) and (min-height: 600px) {
   .security-page .security-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 32px; overflow: visible; }
   .security-grid > .profile-grid { margin: 0; min-height: 0; overflow: auto; scrollbar-width: thin; }
   .security-options { min-height: 0; display: flex; flex-direction: column; border-top: 0; border-left: 1px solid var(--rule); padding: 0 0 0 32px; }
   .security-options > .security-devices-panel { flex: 0 1 auto; min-height: 0; overflow: auto; scrollbar-width: thin; }
   .security-options .security-device { gap: 8px; }
 }
-@media (min-width: 1280px) and (min-height: 600px) {
+@media (min-width: 1152px) and (min-height: 600px) {
   .password-save-actions { position: sticky; bottom: 0; padding-block: 8px; background: var(--surface-raised); border-top: 1px solid var(--rule); }
   .work-detail-scroll .work-actions figure > :is(img, [role="img"]) { height: clamp(100px, 20vh, 180px) !important; width: 100%; object-fit: contain; }
 }
@@ -190,7 +190,7 @@
 .closure-dialog .auth-panel > :not(.closure-dialog-reason) { flex-shrink: 0; }
 .closure-dialog-reason { min-height: 0; overflow: auto; scrollbar-width: thin; }
 
-@media (min-width: 1280px) and (min-height: 600px) {
+@media (min-width: 1152px) and (min-height: 600px) {
   .admin-configuration .configuration-layout { grid-template-rows: minmax(0, 1fr); }
   .admin-configuration .configuration-layout > :is(div, form) { overflow: visible; display: flex; flex-direction: column; }
   .configuration-layout > .configuration-editor { border-left: 1px solid var(--rule); padding-left: 24px; }

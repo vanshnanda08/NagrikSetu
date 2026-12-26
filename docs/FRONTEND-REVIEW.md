@@ -301,7 +301,7 @@ The look is a blue-to-orange morning sky, glass panels, round controls and navy 
 
 **Limits.** Every page uses these tokens. No new gradients, colours, fonts or shadows. Readers who ask their device for less transparency or more contrast get a plain page and solid panels.
 
-**Layout.** The main pages fit one laptop window from 1280 x 650. Phones, small windows and enlarged text scroll as a normal page.
+**Layout.** The main pages fit one laptop window from 1152 x 608, and the report form from 1024 x 544. Details on a complaint page scroll. Phones, small windows and enlarged text scroll as a normal page.
 
 **Wording.** Use the same status words everywhere, with no codes. Replace "your municipality" with neutral words, and keep one line saying this is a student project with sample data.
 
