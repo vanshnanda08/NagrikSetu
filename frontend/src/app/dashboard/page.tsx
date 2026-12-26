@@ -58,14 +58,18 @@ function CityDashboard() {
     <PageShell wide className={`open-page dashboard-page${citizen ? " dashboard-mine" : ""}`}>
       {session && (
         <div className="dashboard-greeting">
-          <h1 className="text-display">{supervises ? "City overview" : "What is happening with your reports"}</h1>
-          {supervises && <Link href="/work" className="ui-button" data-variant="primary">Open complaints</Link>}
+          <div>
+            <h1 className="text-display">{supervises ? "City overview" : "What is happening with your reports"}</h1>
+            <p>{PROJECT_NOTE}</p>
+          </div>
+          {supervises ? <Link href="/work" className="ui-button" data-variant="primary">Open complaints</Link> : <PhoneReportLink />}
         </div>
       )}
       {!session && <div className="dashboard-intro">
         <div className="dashboard-pitch">
           <h1 className="text-display">Report a street problem. Follow it until the people who reported it confirm the repair.</h1>
-          <p className="text-dense text-ink-muted">Reports of the same problem nearby are grouped into one complaint.</p>
+          <PhoneReportLink />
+          <p className="text-dense text-ink-muted">Reports of the same problem nearby are grouped into one complaint. {PROJECT_NOTE}</p>
         </div>
         <ComplaintTracker />
       </div>}
@@ -92,6 +96,13 @@ function CityDashboard() {
       <CityPanel key={session?.userId ?? "guest"} first={supervises ? "overdue" : "recent"} />
     </PageShell>
   );
+}
+
+const PROJECT_NOTE = "A student project with sample data, not a real city service.";
+
+/** On a phone the menu is closed, so the main action is on the page. Wider windows have it in the menu. */
+function PhoneReportLink() {
+  return <Link href="/report" className="ui-button phone-report" data-variant="primary">Report a problem</Link>;
 }
 
 const FAILED = "Not available right now. We will try again in a minute.";

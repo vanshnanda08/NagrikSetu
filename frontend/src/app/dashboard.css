@@ -84,6 +84,7 @@
   .dashboard-greeting:has(> .ui-button) { flex-direction: column; align-items: stretch; }
 }
 @media (min-width: 768px) {
+  .ui-button.phone-report { display: none; }
   .complaint-lines, .ward-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .my-reports .complaint-lines { grid-template-columns: minmax(0, 1fr); }
 }

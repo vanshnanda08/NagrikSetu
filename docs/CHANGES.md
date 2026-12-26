@@ -14,7 +14,7 @@ One thing had been removed by mistake: the **department name in the dashboard's 
 
 | Page | Before | Now | Why |
 |---|---|---|---|
-| Dashboard | Eight equal number boxes, a dropdown to reach the lists, and a graph first | Four main figures, tabs, and the newest complaints beside a map. "Report a problem" is in the menu. Citizens first see their own reports and any repair waiting for their answer. | The important things come first, and nothing hides in a dropdown |
+| Dashboard | Eight equal number boxes, a dropdown to reach the lists, and a graph first | Four main figures, tabs, and the newest complaints beside a map. "Report a problem" is in the menu on a laptop and also on the page on a phone. Citizens first see their own reports and any repair waiting for their answer. | The important things come first, and nothing hides in a dropdown |
 | Dashboard trend | 90 daily points | One bar per week, with unfinished weeks labelled | Easier to read |
 | Complaint page | Three equal boxes with small photos and grouping measurements | Large Before and After photos, a progress track made only from recorded steps, and tabs for all reports, history, details and questions. It fits one laptop window. | Shows what happened from report to repair, without scrolling |
 | How reports were grouped | Words such as "extent", "cap" and "merge radius in force" | Plain sentences with the same numbers. The technical terms open under "How this works". | A citizen can follow it, and the detail is still there for an interview |
@@ -106,8 +106,7 @@ Everything here was approved, apart from the small wording items marked with a s
 | What | Why | Can you still reach it? | Commit to revert |
 |---|---|---|---|
 | Daily points in the dashboard trend | Weekly bars are easier to read | Only as weekly totals | `1401a6e` |
-| "Report a problem" button on the dashboard, for visitors and citizens | It is already in the menu | Yes, in the menu. On phones, open the menu first. | `7afe8a8` |
-| "This is a student project with sample data" on the dashboard | You asked for it to go | No | `7afe8a8` |
+| "Report a problem" button on the dashboard, in windows 768 px wide or more | It is already in the menu | Yes, in the menu. Phones keep the button on the page. | `7afe8a8` |
 | "Forgot password?" on the sign-in window | It led to "not available" | Yes, `/forgot-password` still opens | `b738b58` |
 | "Sign in to be asked whether this gets fixed" after an anonymous report | The promise could not be kept | No. The page now suggests keeping the ticket number. | `9b59603` |
 | "Clock paused" and how long it was paused | Confusing | No. It says "Waiting for reporters". | `bb542fb` |
