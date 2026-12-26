@@ -7,6 +7,14 @@ import { readRefresh } from "./sessionRefresh";
 import { isUnreachable, markAwake, markWaking, WAKE_DELAYS_MS } from "./serverWake";
 import { useQueryClient } from "@tanstack/react-query";
 
+/** Tells the other tabs of this browser who is signed in now. The cookie is shared; the token in memory is not. */
+const announce = (userId: string | null) => {
+  if (typeof BroadcastChannel === "undefined") return;
+  const channel = new BroadcastChannel("ct-auth");
+  channel.postMessage({ userId });
+  channel.close();
+};
+
 /**
  * Authentication.
  *
@@ -112,6 +120,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [refresh]);
 
+  const userId = session?.userId ?? null;
+  useEffect(() => {
+    if (typeof BroadcastChannel === "undefined") return;
+    const channel = new BroadcastChannel("ct-auth");
+    channel.onmessage = (event: MessageEvent<{ userId: string | null }>) => {
+      if (event.data.userId === userId) return;
+      queryClient.clear();
+      setSession(null);
+      if (event.data.userId) void refresh().catch(() => {});
+    };
+    return () => channel.close();
+  }, [userId, queryClient, refresh]);
+
   const signIn = useCallback(async (email: string, password: string) => {
     const res = await fetch("/api/auth/login", {
       method: "POST",
@@ -122,8 +143,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const problem = await res.json().catch(() => null);
       throw new ApiError(res.status, problem);
     }
+    const next = (await res.json()) as Session;
     queryClient.clear();
-    setSession((await res.json()) as Session);
+    setSession(next);
+    announce(next.userId);
   }, [queryClient]);
 
   const register = useCallback(async (input: RegisterInput) => {
@@ -136,8 +159,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const problem = await res.json().catch(() => null);
       throw new ApiError(res.status, problem);
     }
+    const next = (await res.json()) as Session;
     queryClient.clear();
-    setSession((await res.json()) as Session);
+    setSession(next);
+    announce(next.userId);
   }, [queryClient]);
 
   const signOut = useCallback(async () => {
@@ -146,6 +171,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!res.ok) throw new ApiError(res.status, await res.json().catch(() => null));
     queryClient.clear();
     setSession(null);
+    announce(null);
     // Every role leaves its current workspace on logout. A fresh document also
     // drops the previous page's in-memory authenticated state and cached UI.
     window.location.replace("/dashboard");

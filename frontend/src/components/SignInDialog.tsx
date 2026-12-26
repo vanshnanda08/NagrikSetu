@@ -1,7 +1,5 @@
 "use client";
 
-import Link from "next/link";
-
 import { useEffect, useId, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/Button";
@@ -104,6 +102,8 @@ export function SignInDialog({
             ? "That email and password did not match. Check them and try again."
             : "That account could not be created. The email may already be registered.",
       );
+      // The pressed button was disabled while sending, which drops the focus.
+      requestAnimationFrame(() => dialogRef.current?.querySelector<HTMLInputElement>("input[type=password]")?.focus());
     } finally {
       setBusy(false);
     }
@@ -143,8 +143,8 @@ export function SignInDialog({
         </div>
 
         <p className="text-dense text-ink-muted">
-          You never need an account to report a problem. Signing in lets you follow what
-          you reported — and, if you work for the corporation, do something about it.
+          You can report a problem without an account. Sign in to follow your reports, to
+          confirm repairs, or to work on complaints as municipal staff.
         </p>
 
         {mode === "up" && (
@@ -175,8 +175,6 @@ export function SignInDialog({
           onChange={(e) => setPassword(e.target.value)}
         />
 
-        {mode === "in" && <Link href="/forgot-password" onClick={onClose} className="underline text-body">Forgot password?</Link>}
-
         {error && (
           <p className="text-dense" style={{ color: "var(--st-breached)" }} role="alert">
             {error}
@@ -205,7 +203,7 @@ export function SignInDialog({
           >
             {mode === "in" ? "Create one" : "Sign in instead"}
           </button>
-          . Or report a problem without either.
+          .
         </p>
       </form>
     </dialog>

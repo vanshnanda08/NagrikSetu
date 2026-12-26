@@ -172,19 +172,19 @@ export default function VerifyPage({ params }: { params: Promise<{ id: string }>
 
       <div className="workspace-scroll verification-workspace" tabIndex={0} role="region" aria-label="Photos and citizen verification">
       {/* Before and after: side by side from md, stacked below, both full width. */}
-      <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
-        <EvidencePhoto src={v.beforePhotoUrl} label="Before — as it was reported" />
-        <EvidencePhoto src={i.resolutionPhotoUrl} label={`After — the department's photo${v.submittedAt ? `, submitted ${absoluteDateTime(v.submittedAt)}` : ""}`} />
+      <div className="verification-photos">
+        <EvidencePhoto src={v.beforePhotoUrl} title="Before" label="As it was reported" />
+        <EvidencePhoto src={i.resolutionPhotoUrl} title="After" label={`The department’s photo${v.submittedAt ? `, sent ${absoluteDateTime(v.submittedAt)}` : ""}`} />
       </div>
 
       {i.resolutionNote && (
-        <section className="mt-6" style={{ maxWidth: "var(--measure-prose)" }}>
+        <section className="verification-note" style={{ maxWidth: "var(--measure-prose)" }}>
           <h2 className="text-heading">What the department says it did</h2>
           <p className="mt-2 text-body">{i.resolutionNote}</p>
         </section>
       )}
 
-      <section className="mt-8 border-t border-rule pt-6" style={{ maxWidth: "var(--measure-prose)" }}>
+      <section className="verification-answer" style={{ maxWidth: "var(--measure-prose)" }}>
         {!v.eligible && <p className="text-body">{v.ineligibleReason}</p>}
 
         {v.eligible && recorded && (
@@ -224,7 +224,7 @@ export default function VerifyPage({ params }: { params: Promise<{ id: string }>
               <div className="mt-4">
                 <TextField
                   label="What is still wrong? (optional)"
-                  hint="One line. The department sees this."
+                  hint="One line. The department sees it."
                   value={reason}
                   maxLength={280}
                   onChange={(e) => setDraft({ key: roundKey, choice: "NOT_FIXED", reason: e.target.value })}
@@ -311,18 +311,19 @@ function Tally({ view, result }: { view: VerificationView; result: VoteResult | 
   return (
     <div className="mt-6 text-dense text-ink-muted">
       <p>
-        So far {people(confirmations)} {confirmations === 1 ? "has" : "have"} said fixed and{" "}
-        {people(rejections)} not fixed. {required} confirmation{required === 1 ? "" : "s"}{" "}
-        {required === 1 ? "is" : "are"} needed to mark it resolved. A tie with at least one
-        not-fixed vote, or a not-fixed majority, reopens it.
+        So far {people(confirmations)} said fixed and {people(rejections)} said not fixed.
+        {view.silenceDeadline && <> Answers count until {absoluteDateTime(view.silenceDeadline)}.</>}
       </p>
-      {view.silenceDeadline && (
-        <p className="mt-2">
-          If nobody answers by {absoluteDateTime(view.silenceDeadline)}, it is marked resolved
-          without citizen verification. A fixed majority can also resolve it at that deadline
-          below the required count. This does not close the issue; closure follows a separate quiet period.
-        </p>
-      )}
+      <details className="mt-2">
+        <summary className="underline cursor-pointer">How this is decided</summary>
+        <ul className="mt-2 pl-5 flex flex-col gap-2 list-disc" style={{ maxWidth: "var(--measure-prose)" }}>
+          <li>{required} “fixed” answer{required === 1 ? "" : "s"} {required === 1 ? "marks" : "mark"} it resolved.</li>
+          <li>If as many people or more say “not fixed”, it is opened again and the department has to go back.</li>
+          <li>If nobody answers in time, it is marked resolved, and the record says that no citizen confirmed it.</li>
+          <li>With fewer answers than needed, most answers decide at the deadline.</li>
+          <li>A resolved complaint stays open to new reports for a while before it is closed.</li>
+        </ul>
+      </details>
     </div>
   );
 }

@@ -5,22 +5,36 @@ import { Button } from "@/components/Button";
 import { ErrorState } from "@/components/ErrorState";
 import { useAuth } from "@/lib/auth";
 import { request, type ApiError } from "@/lib/api";
+import { useSignIn } from "@/lib/signInDialog";
+import type { Profile } from "@/lib/types";
 const FIELD = "bg-surface-raised text-body text-ink border border-rule px-3 w-full";
 
 export function PasswordForm() {
-  const { authed } = useAuth();
+  const { authed, signIn } = useAuth();
+  const { openSignIn } = useSignIn();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [again, setAgain] = useState("");
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState<"signed-in" | "signed-out" | null>(null);
 
   const change = useMutation({
-    mutationFn: () =>
-      authed((token) =>
+    mutationFn: async () => {
+      const { email } = await authed((token) => request<Profile>("/me/profile", { token }));
+      await authed((token) =>
         request<void>("/me/password", { method: "POST", token, body: { currentPassword: current, newPassword: next } }),
-      ),
-    onSuccess: () => {
-      setDone(true);
+      );
+      // The server signs every device out, this one too. Whoever just typed the
+      // new password is signed straight back in here.
+      try {
+        if (!email) throw new Error("No email to sign in with");
+        await signIn(email, next);
+        return "signed-in" as const;
+      } catch {
+        return "signed-out" as const;
+      }
+    },
+    onSuccess: (outcome) => {
+      setDone(outcome);
       setCurrent("");
       setNext("");
       setAgain("");
@@ -36,7 +50,7 @@ export function PasswordForm() {
       aria-label="Change password"
       onSubmit={(e) => {
         e.preventDefault();
-        setDone(false);
+        setDone(null);
         change.mutate();
       }}
       className="flex flex-col gap-4"
@@ -61,8 +75,7 @@ export function PasswordForm() {
       {mismatch && <p className="m-0 text-meta" style={{ color: "var(--st-breached)" }}>The two passwords do not match.</p>}
 
       <p className="m-0 text-meta text-ink-muted">
-        Changing your password revokes refresh sessions on every device. An already-issued access token can remain
-        active for at most fifteen minutes.
+        You stay signed in here. Your other devices are signed out within 15 minutes.
       </p>
 
       <div className="password-save-actions flex flex-wrap items-center gap-3">
@@ -71,7 +84,10 @@ export function PasswordForm() {
         </Button>
         {done && (
           <span role="status" className="text-dense">
-            Password changed.
+            Password changed.{" "}
+            {done === "signed-in" ? "You are still signed in on this device." : <>
+              Please <button type="button" className="underline" onClick={() => openSignIn()}>sign in again</button> with the new password.
+            </>}
           </span>
         )}
       </div>

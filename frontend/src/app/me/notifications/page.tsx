@@ -136,7 +136,11 @@ export default function NotificationsPage() {
 
 function hrefFor(n: AppNotification): string | null {
   if (!n.issueId) return null;
-  return n.type === "VERIFY_REQUESTED" ? `/me/verify/${n.issueId}` : `/issues/${n.issueId}`;
+  if (n.type === "VERIFY_REQUESTED") return `/me/verify/${n.issueId}`;
+  if (n.type === "WORK_ASSIGNED") return `/work?view=mine&issue=${n.issueId}`;
+  // The question or the answer itself, which is behind the second tab.
+  if (n.type === "INFO_REQUESTED" || n.type === "CITIZEN_REPLIED") return `/issues/${n.issueId}#updates`;
+  return `/issues/${n.issueId}`;
 }
 
 function Row({ n, onOpen }: { n: AppNotification; onOpen: () => void }) {

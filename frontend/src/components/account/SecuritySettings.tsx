@@ -43,12 +43,12 @@ export default function SecurityPage() {
         <div className="security-devices-panel" role="region" aria-labelledby="security-devices-heading" tabIndex={0}>
         <section className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-3"><h2 id="security-devices-heading" className="text-heading">Signed-in devices</h2><span className="ml-auto"><Button type="button" variant="secondary" onClick={() => revokeOthers.mutate()} disabled={revokeOthers.isPending}>Sign out other devices</Button></span></div>
-          {sessions.isPending && <LoadingState label="Loading sessions" />}
-          <p className="text-meta text-ink-muted">Signing out a device prevents session renewal. An existing access token may remain valid for up to 15 minutes.</p>
-          {sessions.isError && <ErrorState action="Loading sessions" problem={(sessions.error as ApiError).problem} onRetry={() => void sessions.refetch()} />}
+          {sessions.isPending && <LoadingState label="Loading your devices" />}
+          <p className="text-meta text-ink-muted">A device you sign out here stops working within 15 minutes.</p>
+          {sessions.isError && <ErrorState action="Loading your devices" problem={(sessions.error as ApiError).problem} onRetry={() => void sessions.refetch()} />}
           {revoke.isError && <ErrorState action="Signing out the device" problem={(revoke.error as ApiError).problem} />}
           {revokeOthers.isError && <ErrorState action="Signing out other devices" problem={(revokeOthers.error as ApiError).problem} />}
-          {(revoke.isSuccess || revokeOthers.isSuccess) && <p role="status" className="text-meta">Session access updated.</p>}
+          {(revoke.isSuccess || revokeOthers.isSuccess) && <p role="status" className="text-meta">Signed out.</p>}
           {sessions.data && <ul className="list-none p-0 border-t border-rule">{sessions.data.filter((item) => !item.revoked).map((item) => <li key={item.familyId} className="security-device py-3 border-b border-rule flex gap-3 items-center">
             <span><span className="text-body">{item.current ? "This device" : "Another signed-in device"}</span><span className="block text-meta text-ink-muted">Last used {timeAgo(item.lastUsedAt)} · expires {absoluteDateTime(item.expiresAt)}</span></span>
             {!item.current && <span className="ml-auto"><Button type="button" variant="secondary" disabled={revoke.isPending} onClick={() => revoke.mutate(item.familyId)}>Sign out</Button></span>}
