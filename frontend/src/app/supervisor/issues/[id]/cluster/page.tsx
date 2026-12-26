@@ -217,7 +217,7 @@ function Tool({ issue, reports }: { issue: PublicIssue; reports: PublicReport[] 
                 {selectedIds.length} of {reports.length} selected
               </span>
               {selectedIds.length > 0 && (
-                <button type="button" className="text-meta underline bg-transparent border-0 p-0 cursor-pointer text-ink" onClick={() => setSelected(new Set())}>
+                <button type="button" className="ui-button -my-2" data-variant="link" onClick={() => setSelected(new Set())}>
                   Clear selection
                 </button>
               )}

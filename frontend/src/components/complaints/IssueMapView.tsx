@@ -28,6 +28,8 @@ import type { PublicIssue } from "@/lib/types";
  * ward 12" is a link somebody sends (blueprint §3.4, §6).
  */
 
+/** Room for half a marker on each side, so none is cut at the edge. */
+const MARKER = 48;
 const HOME = { ...SERVICE_AREA_CENTER, zoom: SERVICE_AREA_ZOOM };
 
 function MapInner() {
@@ -105,7 +107,7 @@ function MapInner() {
   if (ward !== shownWard && (!ward || boundaries.data)) {
     setShownWard(ward);
     const canvas = typeof document === "undefined" ? null : document.querySelector(".map-workspace [data-map-canvas]");
-    const view = viewOf(boundaries.data?.find((w) => w.id === ward)?.boundary, canvas?.clientWidth || 640, canvas?.clientHeight || 280);
+    const view = viewOf(boundaries.data?.find((w) => w.id === ward)?.boundary, (canvas?.clientWidth || 640) - MARKER, (canvas?.clientHeight || 280) - MARKER);
     if (view) setStart((now) => ({ ...view, key: now.key + 1 }));
   }
   const goHome = () => setStart((now) => ({ ...HOME, key: now.key + 1 }));
