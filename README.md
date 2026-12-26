@@ -65,7 +65,7 @@ Public tracking, maps, dashboards and histories show the recorded outcome.
   team performance, existing-record configuration and audit CSV export.
 - **Account continuity:** password sign-in, rotating refresh sessions, profile
   settings, following and private clarification with authorized participants.
-- **Offline reporting:** persistent drafts and an account-bound outbox use
+- **Offline reporting:** persistent drafts and account-bound saved reports use
   idempotency keys during retries. Delivery requires supported browser behavior;
   cold offline opening and closed-browser delivery are not guaranteed.
 - **Public accountability:** issue list/map, reference-number tracking,
@@ -233,6 +233,7 @@ Start with this README; use the focused documents for detail:
 | [Project guide](PROJECT_DOCUMENTATION.md) | Architecture, schema/migrations, environment reference and detailed setup |
 | [Demo and handover runbook](docs/DEMO-RUNBOOK.md) | Existing synthetic tickets, read-only demonstration, isolated writable rehearsal and maintenance |
 | [Verification record](docs/NON_PHONE_CLOSEOUT.md) | Dated release results, revisions, backup evidence and verification boundaries |
+| [What changed](docs/CHANGES.md) / [release steps](docs/RELEASE.md) | The latest release: every change with its proof, and how to go live or go back |
 | [Screen map](frontend/SCREENS.md) | Routes, role-specific navigation and supported interactions |
 | [Thapar dataset](docs/THAPAR_DATASET.md) | 50 synthetic issue records containing 90 reports; scoped refresh and preservation rules |
 | [Evaluation](evaluation/README.md) / [manuscript](paper/README.md) | Reproduction, compact results, research source and attribution |

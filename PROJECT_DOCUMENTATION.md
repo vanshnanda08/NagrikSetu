@@ -198,12 +198,12 @@ Versions below are repository declarations, not statements about the latest avai
 | BCrypt / JWT | Protect passwords and issue signed access credentials | `user/auth/`; BCrypt cost 12, 15-minute access and 30-day refresh defaults |
 | Spring Data JPA, Hibernate Spatial, JDBC | Read/write ordinary entities and execute spatial/aggregate SQL | Repositories, entities, dashboard queries and JDBC-backed security/configuration tables |
 | PostgreSQL and PostGIS | Durable records plus ward containment, distances, map queries and spatial indexes | Local/test image `postgis/postgis:17-3.4`; hosted database described as Supabase |
-| Flyway | Applies ordered database changes | SQL files in `backend/src/main/resources/db/migration/`, versions V1 through V10; Hibernate validates rather than creates the schema |
+| Flyway | Applies ordered database changes | SQL files in `backend/src/main/resources/db/migration/`, versions V1 through V13; Hibernate validates rather than creates the schema |
 | ShedLock | Coordinates scheduled civic jobs through database locks | `config/SchedulingConfig.java`, `shedlock` table and job classes |
 | Bucket4j | In-memory token buckets for login, registration and security attempts | `abuse/RateLimitService.java`; report-history checks provide separate durable report quotas |
 | Actuator, Micrometer and Prometheus | Health probes, runtime metrics and ingest timing | `ObservabilityConfig.java`, `application.yml`; metrics require administrator access |
 | springdoc-openapi | Generates API descriptions and Swagger UI from backend routes | `backend/pom.xml`; `/v3/api-docs`, `/swagger-ui/index.html` |
-| Next.js 16.4.3 | Frontend routing, server rendering, build and small proxy handlers | `frontend/src/app/`, `next.config.ts` |
+| Next.js 16.5.3 | Frontend routing, server rendering, build and small proxy handlers | `frontend/src/app/`, `next.config.ts` |
 | React 19.2.8 and TypeScript | Interactive components and compile-time shape checks | `frontend/src/components/`, `src/lib/types.ts` |
 | Tailwind CSS v4 and custom CSS | Utilities, colours, responsive layouts and scrolling panels | `postcss.config.mjs`, `src/app/*.css`; current interface is fixed light |
 | TanStack Query | Caches server data, handles loading/errors and refreshes affected views | `providers.tsx`, `lib/queries.ts` and component queries |
@@ -239,7 +239,7 @@ complaint-system/
 │       ├── main/java/com/civictrack/  Feature packages described below
 │       ├── main/resources/
 │       │   ├── application*.yml       Base, demo, deploy, seed and CDS profiles
-│       │   └── db/migration/          V1–V11 SQL migrations and reference data
+│       │   └── db/migration/          V1–V13 SQL migrations and reference data
 │       └── test/                     Unit/integration tests and test configuration
 ├── frontend/
 │   ├── package.json, package-lock.json  Dependencies, scripts and locked versions
@@ -345,7 +345,7 @@ Legacy routes redirect in `frontend/next.config.ts`: `/map` becomes the map view
 
 `lib/status.ts` supplies the status words, glyphs and colours. Status is shown with shape and text as well as colour. Charts in `components/charts/` include table alternatives. `EvidencePhoto`, `Photo` and related components supply evidence display and failed-photo handling; full-size evidence dialogs preserve access to the underlying images.
 
-The current layout uses one light appearance. `globals.css` and the additional `committed-light.css`, `civic-interface.css`, `viewport-layout.css`, `dashboard.css`, `team-performance.css` and report CSS control the current layout. Old dark/glass-theme claims in historical notes are not descriptions of the current providers/layout. At desktop sizes described in the screen notes, long panels scroll internally; phones and short windows use normal page flow. Physical-device behavior is not newly verified by this guide.
+The current layout uses one light appearance. `globals.css` holds the tokens; `sky-theme.css` and `civic-interface.css` hold the shared look; `fit-window.css`, `viewport-layout.css`, `dashboard.css` and `team-performance.css` control the layout. Old dark/glass-theme claims in historical notes are not descriptions of the current providers/layout. At desktop sizes described in the screen notes, long panels scroll internally; phones and short windows use normal page flow. Physical-device behavior is not newly verified by this guide.
 
 ### State and data flow
 
@@ -420,6 +420,8 @@ All paths in the table have prefix `/api/v1`. An `{id}` is normally a UUID, whil
 | GET `/staff/overview` | Staff-only department and personal work totals/previews | `issue/api/StaffOverviewController.java` |
 | GET `/issues/{id}` | Protected municipal detail | `issue/api/IssueController.java` |
 | POST `/issues/{id}/acknowledge`, `/assign`, `/start`, `/submit-for-verification`, `/reject` | Guarded work verbs; assignment/rejection require supervisor/admin | Same controller |
+| POST `/issues/{id}/reassign`; GET `/issues/{id}/assignment` | Hand started work to another crew member with a reason (supervisor/admin); who has the job, for authorized staff | Same controller |
+| GET `/issues/{id}/verification-notes` | What citizens said is still wrong, without their names, for authorized staff | Same controller |
 | GET `/supervisor/queue`, `/departments/{departmentId}/members` | Assignment board and crew picker | `issue/board/AssignmentBoardController.java` |
 | GET `/supervisor/review` | Paged grouping review | `moderation/api/SupervisorController.java` |
 | POST `/supervisor/issues/{id}/confirm`, `/split/preview`, `/split`, `/merge/preview`, `/merge` | Confirm or preview/commit membership correction | Same controller |
@@ -439,13 +441,13 @@ Public and staff queues clamp page sizes to at most 200. Public map queries retu
 
 ### Authentication and authorization
 
-Self-registration creates `CITIZEN` only. Password policy and BCrypt hashing live on the server. Access and refresh JWTs have different type claims; the resource server accepts only access tokens. Refresh token hashes and family state live in `refresh_sessions`. Refresh consumes a token, rotates it and rereads the current user. Reusing a consumed/revoked credential revokes its family.
+Self-registration creates `CITIZEN` only. Password policy and BCrypt hashing live on the server. Access and refresh JWTs have different type claims; the resource server accepts only access tokens. Refresh token hashes and family state live in `refresh_sessions`. Refresh consumes a token, rotates it and rereads the current user. A token that was used less than 10 seconds ago is still accepted, so a quick double reload does not sign anyone out; sign-out and password changes block it at once. Any later reuse of a consumed/revoked credential revokes its family.
 
 The browser receives refresh credentials only as an HttpOnly, SameSite=Lax cookie; it is Secure in production. Next handlers check origins around cookie operations. `auth.tsx` shares an in-flight refresh and uses Web Locks where available to coordinate tabs.
 
 All roles use password authentication. Authenticator enrollment, one-time-code login checks and municipal MFA requirements were removed on 10 November at the user's request. Password hashing, role/department/ward guards, access-token validation, refresh rotation and session revocation remain. Existing enrollment columns and migration V10 are retained as inert historical schema; compatibility status fields report false/zero and retired enrollment routes return 410.
 
-Role checks alone are insufficient. `IssueAccessGuard` allows administrators city scope, supervisors matching department **or** ward scope, and staff matching department plus an optional ward restriction. `Guards.IS_ASSIGNEE` supplies per-transition ownership checks. `REOPENED → IN_PROGRESS` deliberately has no assignee guard in the current transition table. Shared scope rules also cover queue/escalation/assignment paths; the dated fixes and limitations are recorded in section 15.
+Role checks alone are insufficient. `IssueAccessGuard` allows administrators city scope, supervisors matching department **or** ward scope, and staff matching department plus an optional ward restriction. `Guards.IS_ASSIGNEE` supplies per-transition ownership checks. `REOPENED → IN_PROGRESS` has the same guard: the assignee, or the person the complaint was escalated to. Shared scope rules also cover queue/escalation/assignment paths; the dated fixes and limitations are recorded in section 15.
 
 ### Business rules: urgency, deadlines and verification
 
@@ -468,7 +470,7 @@ Account IDs or anonymous device identities contribute to distinct-reporter count
 
 `SlaService` scales category hours by priority: critical 0.25, high 0.5, medium 1.0 and low 1.5. Initial allowance is measured from the first report. Effective deadline is stored `due_at + paused_seconds`; breach also requires a clock-running status. Time waiting for verification is paused. Priority updates can tighten deadlines, with a known interaction with escalation rearming noted in section 15.
 
-Escalation walks department head → parent department head → ward officer → administrator, capped at level four. Each level receives a rearmed allowance based on the full priority-scaled allowance divided by `2^level`, with a two-hour production floor. The database prevents duplicate `(issue_id, level)` records. `EscalationService`, `LadderResolvers`, `SlaSweepService` and `PriorityRecomputer` implement this behavior.
+Escalation walks department head → parent department head → ward officer → administrator, capped at level four. The senior person is stored in `issues.escalated_to`, so the crew member keeps the job. Each level receives a rearmed allowance based on the full priority-scaled allowance divided by `2^level`, with a two-hour production floor. The database prevents duplicate `(issue_id, level)` records. `EscalationService`, `LadderResolvers`, `SlaSweepService` and `PriorityRecomputer` implement this behavior.
 
 For verification, submitting a new repair increments the issue's round. Required confirmations are `min(3, max(1, ceil(distinct reporters / 2)))`. Each `CITIZEN` who originally reported the issue can vote once per round. A comment is optional, limited to 280 characters by `VerifyRequest`, and retained only for a negative verdict. This differs from a municipal rejection or repair submission, where a minimum-length explanation is required.
 
@@ -519,6 +521,7 @@ Spatial points use SRID 4326, the usual latitude/longitude coordinate system. `G
 | `reports` | Parent issue, optional reporter and device identity, point/accuracy, photo URL/hash, text, capture time, grouping decision/measurements, screening and redaction metadata |
 | `issue_status_history` | From/to state, actor role/ID, note and time |
 | `escalation_events` | Issue, level, old/new owner, reason and timing; unique issue/level |
+| `issue_reassignments` | Issue, old and new crew member, who decided, reason and time |
 | `verifications` | Issue, citizen, round, verdict, comment and time; unique issue/round/citizen |
 | `notifications` | User-specific issue updates, text and read time |
 | `moderation_actions` | Actor/action/issue, related issue and JSON details of corrections |
@@ -572,6 +575,8 @@ This diagram shows the main relationships, not every foreign key. For example, i
 | V9 | Refresh sessions, resets, email preference/outbox, configuration audit and report idempotency |
 | V10 | MFA/session metadata, recovery codes, followers and private messages |
 | V11 | Moves the four illustrative ward sectors to Patiala near Thapar; preserves ward IDs, officer assignments and historical issue/report coordinates |
+| V12 | `issues.escalated_to`; returns already escalated complaints to the crew member who had them |
+| V13 | `issue_reassignments`: who handed work to whom, when and why |
 
 V2 originally defined a demonstration grid around Ludhiana. V11 relocates those
 four illustrative sectors to longitude 76.286–76.446 and latitude 30.296–30.416

@@ -30,6 +30,11 @@ backend/.env.seed
 *.env.seed
 !*.env.seed.example
 
+# Private keys
+*.pem
+*.key
+*.p12
+
 # Database dumps written by scripts/backup.sh. They contain the full corpus and
 # have no business in version control.
 backups/
