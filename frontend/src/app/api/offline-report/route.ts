@@ -19,11 +19,12 @@ export async function POST(request: Request) {
   try {
     if (input.userId) {
       const refreshToken = (await cookies()).get(REFRESH_COOKIE)?.value;
-      if (!refreshToken) return reply({ detail: "Sign in to the account that queued this report, then retry." }, 401);
+      if (!refreshToken) return reply({ detail: "Sign in to the account that saved this report.", signIn: true }, 401);
       const auth = await fetch(`${base}/auth/refresh`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ refreshToken }), signal: AbortSignal.timeout(15000) });
-      if (!auth.ok) return reply({ detail: "Could not renew the original account session. Sign in and retry." }, auth.status >= 500 ? 503 : 401);
+      if (!auth.ok) return auth.status >= 500 ? reply({ detail: "The report service is not answering. Your report is still saved." }, 503)
+        : reply({ detail: "Sign in to the account that saved this report.", signIn: true }, 401);
       const session = await auth.json(); rotated = session.refreshToken;
-      if (session.userId !== input.userId) return reply({ detail: "This report belongs to a different account. Sign in to its original account, then retry." }, 409);
+      if (session.userId !== input.userId) return reply({ detail: "This report belongs to a different account. Sign in to that account.", signIn: true }, 409);
       accessToken = session.accessToken;
     }
     const upstream = await fetch(`${base}/reports`, {
@@ -31,5 +32,5 @@ export async function POST(request: Request) {
       body: JSON.stringify(input.body), signal: AbortSignal.timeout(45000),
     });
     return reply(await upstream.json().catch(() => ({ detail: "Report service returned an invalid response." })), upstream.status, upstream.headers.get("Retry-After"));
-  } catch { return reply({ detail: "Report service is unavailable. Your report is still queued." }, 503); }
+  } catch { return reply({ detail: "The report service is not answering. Your report is still saved." }, 503); }
 }

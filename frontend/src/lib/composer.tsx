@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useAuth } from "./auth";
 import { offlineStore } from "./offlineStore";
 import { EMPTY_REPORT, isDraft, withoutBlankDraft, type ComposedReport } from "./reportDraft";
 
@@ -22,6 +23,8 @@ interface ComposerValue {
   hydrated: boolean;
   storageError: boolean;
   report: ComposedReport;
+  /** The draft belongs to an account that is not signed in here, so its photo and text stay hidden. */
+  locked: boolean;
   patch: (changes: Partial<ComposedReport>) => void;
   reset: () => void;
 }
@@ -29,6 +32,7 @@ interface ComposerValue {
 const ComposerContext = createContext<ComposerValue | null>(null);
 
 export function ComposerProvider({ children }: { children: React.ReactNode }) {
+  const { session } = useAuth();
   const [report, setReport] = useState<ComposedReport>(EMPTY_REPORT);
   const [hydrated, setHydrated] = useState(false);
   const [storageError, setStorageError] = useState(false);
@@ -73,9 +77,10 @@ export function ComposerProvider({ children }: { children: React.ReactNode }) {
   );
   const reset = useCallback(() => setReport(EMPTY_REPORT), []);
 
+  const locked = Boolean(report.ownerId && report.ownerId !== session?.userId);
   const value = useMemo<ComposerValue>(
-    () => ({ report, patch, reset, hydrated, storageError }),
-    [report, patch, reset, hydrated, storageError],
+    () => ({ report, locked, patch, reset, hydrated, storageError }),
+    [report, locked, patch, reset, hydrated, storageError],
   );
 
   return <ComposerContext.Provider value={value}>{children}</ComposerContext.Provider>;

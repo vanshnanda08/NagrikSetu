@@ -27,17 +27,22 @@ export interface OfflineJob {
   nextAttempt: number;
   attempts: number;
   state: "pending" | "failed" | "sent";
+  /** The last try found no connection. */
+  offline?: boolean;
+  /** Waiting for its own account to sign in on this device. */
+  needsSignIn?: boolean;
   message?: string;
   publicRef?: string;
 }
 
-export async function wakeOutbox() {
+/** `now` skips the wait after a lost connection; `userId` is who is signed in. */
+export async function wakeOutbox({ now = false, userId = null }: { now?: boolean; userId?: string | null } = {}) {
   if (!("serviceWorker" in navigator)) throw new Error("Background submission is not supported by this browser. Keep the draft and submit when online.");
   const registration = await navigator.serviceWorker.register("/report-worker.js");
   await navigator.serviceWorker.ready;
   const sync = (registration as ServiceWorkerRegistration & { sync?: { register: (tag: string) => Promise<void> } }).sync;
   if (sync) await sync.register("ct-report-outbox").catch(() => {});
-  registration.active?.postMessage("send-reports");
+  registration.active?.postMessage({ type: "send-reports", now, userId });
 }
 
 export async function queueReport(job: OfflineJob) {

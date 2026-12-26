@@ -13,10 +13,10 @@ const browser = await chromium.launch({ channel: 'chrome' });
 const WAIT = 15_000;
 
 /** A fresh device. `answers` are given to report submissions in order; the last one repeats.
- * Status 0 drops the connection. The background sender is off, so nothing leaves the browser. */
-async function device(at, answers = [{ status: 201 }]) {
+ * Status 0 drops the connection. The background sender is off unless asked for, so nothing leaves the browser. */
+async function device(at, answers = [{ status: 201 }], { sender = false } = {}) {
   const context = await browser.newContext({ geolocation: at, permissions: ['geolocation'] });
-  await context.addInitScript(() => {
+  if (!sender) await context.addInitScript(() => {
     ServiceWorkerContainer.prototype.register = () => Promise.reject(new Error('Background sender is off in this check'));
   });
   const page = await context.newPage();
@@ -103,6 +103,27 @@ async function signIn(context) {
   const response = await context.request.post(`${APP}/api/auth/login`, { data: person });
   assert.equal(response.status(), 200);
   return { ...person, userId: (await response.json()).userId };
+}
+/** Saves a report in the outbox, the way the form does when there is no connection. */
+const saveJob = (page, job) => page.evaluate((value) => new Promise((resolve, reject) => {
+  const open = indexedDB.open('civictrack-offline', 1);
+  open.onerror = () => reject(open.error);
+  open.onsuccess = () => {
+    const tx = open.result.transaction('outbox', 'readwrite');
+    tx.objectStore('outbox').put(value);
+    tx.oncomplete = () => { open.result.close(); resolve(); };
+  };
+}), { id: crypto.randomUUID(), userId: null, body: { photoUrl: 'https://res.cloudinary.com/local/image/upload/v1/test.jpg' },
+  blob: null, cloud: '', preset: '', createdAt: Date.now(), nextAttempt: 0, attempts: 0, state: 'pending', ...job });
+/** Answers the background sender instead of the server, so no report is created. */
+async function answerSender(context, answer) {
+  const asked = [];
+  await context.route('**/api/offline-report', (route) => {
+    asked.push(route.request().postDataJSON());
+    const { status, ...json } = answer();
+    return route.fulfill({ status, json });
+  });
+  return asked;
 }
 const settle = (page) => page.waitForTimeout(600);
 const near = (body, place) => Math.abs(body.lat - place.latitude) < 1e-6 && Math.abs(body.lng - place.longitude) < 1e-6;
@@ -216,6 +237,64 @@ const checks = {
       };
     }));
     assert.deepEqual(jobs, [{ id: sent[0].key, userId: null }]);
+    await context.close();
+  },
+  'M1 another person\'s draft is not shown, and can be deleted to start again': async () => {
+    const { context, page, sent } = await device(HOME);
+    await signIn(context);
+    await openReport(page); await located(page); await addPhoto(page); await chooseCategory(page);
+    await page.getByLabel('Description (optional)').fill('Only for the first person'); await settle(page);
+    await context.clearCookies();
+    await page.goto(`${APP}/report`);
+    await page.getByText(/unfinished report from another account/).waitFor();
+    assert.ok(!(await page.locator('main').innerHTML()).includes('Only for the first person'));
+    assert.equal(await page.locator('main img, main form').count(), 0);
+    await page.getByRole('button', { name: 'Start a new report' }).click();
+    assert.ok(await savedDraft(page), 'one press must not delete it');
+    await page.getByRole('button', { name: 'Delete it and start new' }).click();
+    await located(page);
+    assert.equal(await page.getByLabel('Description (optional)').inputValue(), '');
+    assert.equal(await page.locator('figure img').count(), 0);
+    await addPhoto(page); await chooseCategory(page); await send(page); await success(page);
+    assert.equal(sent[0].signedIn, false);
+    await context.close();
+  },
+  'M5 a report saved offline is sent soon after the connection returns': async () => {
+    const { context, page } = await device(HOME, undefined, { sender: true });
+    const asked = await answerSender(context, () => ({ status: 201, publicRef: 'CT-2099-000001' }));
+    await page.goto(`${APP}/report/outbox`);
+    await page.getByText('No reports are waiting on this device.').waitFor();
+    await context.setOffline(true);
+    // What the sender leaves behind after finding no connection for a while.
+    await saveJob(page, { offline: true, attempts: 3, nextAttempt: Date.now() + 240_000 });
+    assert.equal(asked.length, 0);
+    const back = Date.now();
+    await context.setOffline(false);
+    await page.getByRole('heading', { name: 'Sent', exact: true }).waitFor({ timeout: 10_000 });
+    assert.ok(Date.now() - back < 10_000);
+    assert.equal(asked.length, 1);
+    await context.close();
+  },
+  'M6 a report that needs its account waits, then is sent after signing in': async () => {
+    const { context, page } = await device(HOME, undefined, { sender: true });
+    const person = await signIn(context);
+    let back = false;
+    const asked = await answerSender(context, () => back
+      ? { status: 201, publicRef: 'CT-2099-000001' }
+      : { status: 401, detail: 'Sign in to the account that saved this report.', signIn: true });
+    await context.clearCookies();
+    await page.goto(`${APP}/report/outbox`);
+    await page.getByText('No reports are waiting on this device.').waitFor();
+    await saveJob(page, { userId: person.userId });
+    await page.reload();
+    await page.getByRole('heading', { name: 'Waiting for you to sign in' }).waitFor();
+    await settle(page);
+    assert.equal(asked.length, 1, 'it does not keep asking');
+    back = true;
+    await page.locator('main').getByRole('button', { name: 'Sign in' }).click();
+    await submitSignIn(page, person);
+    await page.getByRole('heading', { name: 'Sent', exact: true }).waitFor();
+    assert.equal(asked.length, 2);
     await context.close();
   },
 };

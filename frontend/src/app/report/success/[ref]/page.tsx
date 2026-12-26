@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { use, useEffect, useRef, useState } from "react";
+import { use, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { workflowRefresh } from "@/lib/workflowRefresh";
 import { PageShell } from "@/components/PageShell";
@@ -31,6 +31,15 @@ import type { ClusterResult, PublicIssue } from "@/lib/types";
  * does not appear on this screen, and neither does "cluster". They see "you are
  * the 4th person to report this".
  */
+const noChanges = () => () => {};
+function readHanded(ref: string): string | null {
+  try {
+    return window.sessionStorage.getItem(`ct:${ref}`);
+  } catch {
+    return null;
+  }
+}
+
 export default function ReportSuccessPage({ params }: { params: Promise<{ ref: string }> }) {
   const { ref } = use(params);
   const { session } = useAuth();
@@ -41,15 +50,9 @@ export default function ReportSuccessPage({ params }: { params: Promise<{ ref: s
   // screen legitimately knows nothing -- rendering a loading state first and
   // correcting it would be a cascading render and a visible flicker on the one
   // screen the citizen is most likely to be staring at.
-  const [result] = useState<ClusterResult | null>(() => {
-    if (typeof window === "undefined") return null;
-    try {
-      const raw = window.sessionStorage.getItem(`ct:${ref}`);
-      return raw ? (JSON.parse(raw) as ClusterResult) : null;
-    } catch {
-      return null;
-    }
-  });
+  // The server has no such storage, so it renders without it and the browser adds it.
+  const handed = useSyncExternalStore(noChanges, () => readHanded(ref), () => null);
+  const result = useMemo(() => (handed ? (JSON.parse(handed) as ClusterResult) : null), [handed]);
   const lookup = useQuery({
     ...workflowRefresh,
     queryKey: ["public-complaint-tracking", ref],
@@ -59,6 +62,7 @@ export default function ReportSuccessPage({ params }: { params: Promise<{ ref: s
   const issue = lookup.data;
   const notFound = lookup.error instanceof ApiError && lookup.error.status === 404 && !result && !issue;
   const lookupError = lookup.isError && !notFound ? lookup.error : null;
+  const [openedAt] = useState(() => Date.now());
   const cleared = useRef<string | null>(null);
 
   useEffect(() => {
@@ -88,7 +92,7 @@ export default function ReportSuccessPage({ params }: { params: Promise<{ ref: s
         </p>
         <p className="mt-4">
           <Link href="/issues" className="text-body underline text-ink">
-            Search the issue index
+            Look through all complaints
           </Link>
         </p>
       </PageShell>
@@ -103,40 +107,52 @@ export default function ReportSuccessPage({ params }: { params: Promise<{ ref: s
     );
   }
 
-  const count = result?.reportCount ?? issue?.reportCount ?? 1;
+  // People, not reports: one person may have sent several.
+  const count = result?.distinctReporterCount ?? issue?.distinctReporterCount ?? 1;
+  // The report landed on work that was already marked fixed (or was, and came back).
+  const reopened = result ? result.status === "REOPENED" : issue?.status === "REOPENED";
   const first = count <= 1;
   const deadline = result?.dueAt ?? issue?.effectiveDeadline;
+  const late = deadline ? Date.parse(deadline) < openedAt : false;
+  const finished = !result && ["RESOLVED", "CLOSED", "REJECTED"].includes(issue?.status ?? "");
+  const due = !deadline || finished ? "" : late
+    ? `The deadline was ${absoluteDateTime(deadline)}, so it is already late.`
+    : `Due by ${absoluteDateTime(deadline)}.`;
   const distance = result?.distanceToClusterM ?? null;
 
   return (
     <PageShell>
-      <h1 className="text-display">Report received</h1>
+      <h1 className="text-display">{result ? "Report received" : "Report status"}</h1>
       {lookupError && <ErrorState action="Refreshing the report status" problem={lookupError instanceof ApiError ? lookupError.problem : undefined} onRetry={retryStatus} />}
-      <p className="mt-4 text-meta text-ink-muted">Your ticket number</p>
+      <p className="mt-4 text-meta text-ink-muted">Ticket number</p>
       <div className="mt-1">
         <TicketRef publicRef={ref} issueId={issue?.id} size="large" copyable />
       </div>
 
       <section className="mt-8">
-        {first ? (
+        {reopened ? (
+          <>
+            <p className="text-heading">This problem was reported and fixed before.</p>
+            <p className="mt-2 text-body">
+              Your report opened it again, so the department has to go back. {due}
+            </p>
+          </>
+        ) : first ? (
           <>
             <p className="text-heading">First report of this problem.</p>
-            {deadline && (
-              <p className="mt-2 text-body">Due by {absoluteDateTime(deadline)}.</p>
-            )}
+            {due && <p className="mt-2 text-body">{due}</p>}
           </>
         ) : (
           <>
             <p className="flex items-baseline gap-3">
-              <span className="text-body">You are the</span>
               <CountUp to={count} />
-              <span className="text-body">person to report this.</span>
+              <span className="text-body">people have reported this problem{result ? ", including you" : ""}.</span>
             </p>
             <p className="mt-2 text-body">
               {distance != null
-                ? `Your report was ${metres(distance)} from the others already on this ticket. `
+                ? `Your report was ${metres(distance)} from the others. `
                 : ""}
-              {deadline ? `It is due by ${absoluteDateTime(deadline)}.` : ""}
+              {due}
             </p>
             <p className="mt-2 text-dense text-ink-muted" style={{ maxWidth: "var(--measure-prose)" }}>
               More people reporting the same problem raises its priority, which
@@ -158,21 +174,21 @@ export default function ReportSuccessPage({ params }: { params: Promise<{ ref: s
           </p>
           <p className="mt-4">
             <Link href={`/issues/${issue.id}`} className="text-body underline text-ink">
-              Follow what happens to this issue
+              See this complaint
             </Link>
           </p>
         </section>
       )}
 
-      {!session && (
+      {!session && result && (
         <section className="mt-8 border-t border-rule pt-4" style={{ maxWidth: "var(--measure-prose)" }}>
           <p className="text-body">
-            You reported this anonymously, so nobody can ask you whether it gets
-            fixed.
+            You reported this without an account, so nobody can ask you whether it was fixed. Keep the ticket
+            number to follow it.
           </p>
           <p className="mt-2">
             <Link href="/register" className="text-body underline text-ink">
-              Sign in to be asked whether this gets fixed
+              Create an account for your next report
             </Link>
           </p>
         </section>

@@ -3,14 +3,20 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { PageShell } from "@/components/PageShell";
 import { Button } from "@/components/Button";
+import { EmptyState } from "@/components/EmptyState";
+import { useAuth } from "@/lib/auth";
+import { useSignIn } from "@/lib/signInDialog";
 import { offlineStore, wakeOutbox, type OfflineJob } from "@/lib/offlineStore";
+import { absoluteDateTime } from "@/lib/format";
 
 export default function OutboxPage() {
+  const { session } = useAuth();
+  const { openSignIn } = useSignIn();
   const [jobs, setJobs] = useState<OfflineJob[] | null>(null);
   const [error, setError] = useState("");
   async function reload() {
     try { setJobs(await offlineStore<OfflineJob[]>("outbox", "all")); setError(""); }
-    catch { setError("Browser storage is unavailable."); }
+    catch { setError("This browser does not allow saving on the device."); }
   }
   useEffect(() => {
     void Promise.resolve().then(reload);
@@ -19,23 +25,24 @@ export default function OutboxPage() {
     return () => navigator.serviceWorker?.removeEventListener("message", update);
   }, []);
   return <PageShell>
-    <h1 className="text-display">Report outbox</h1>
-    <p className="mt-3 text-body">Queued reports and photos stay on this device until sent or removed. Background delivery depends on browser support; otherwise reopen this app when online. Signed-in reports require their original account.</p>
-    <Link href="/report" className="underline block mt-4">Back to reporting</Link>
+    <h1 className="text-display">Saved reports</h1>
+    <p className="mt-3 text-body">Reports made without a connection wait here, on this device. They are sent when you are back online and NagrikSetu is open.</p>
     {error && <p role="alert">{error}</p>}
-    {jobs === null && !error && <p role="status" className="mt-4">Loading queued reports…</p>}
-    {jobs?.length === 0 && <p className="mt-4">No queued reports on this device.</p>}
-    <ul className="mt-4 grid gap-4" aria-live="polite">{jobs?.map(job => <li key={job.id} className="surface-card p-5">
-      <h2 className="text-heading">{job.state === "sent" ? "Sent" : job.state === "failed" ? "Needs attention" : "Waiting to send"}</h2>
-      <p>{new Date(job.createdAt).toLocaleString()} — {job.message ?? "Saved safely on this device."}</p>
+    {jobs === null && !error && <p role="status" className="mt-4">Loading your saved reports…</p>}
+    {jobs?.length === 0 && <EmptyState message="No reports are waiting on this device." actionLabel="Report a problem" actionHref="/report" />}
+    <ul className="outbox-list mt-4 grid gap-4 list-none p-0" aria-live="polite">{jobs?.map(job => <li key={job.id} className="border-t border-rule pt-4">
+      <h2 className="text-heading">{job.state === "sent" ? "Sent" : job.state === "failed" ? "Not sent" : job.needsSignIn ? "Waiting for you to sign in" : "Waiting to send"}</h2>
+      <p className="mt-1 text-dense">{job.message ?? "Saved on this device."}</p>
+      <p className="mt-1 text-meta text-ink-muted">Saved {absoluteDateTime(new Date(job.createdAt).toISOString())}</p>
       {job.publicRef && <Link className="underline" href={`/report/success/${job.publicRef}`}>{job.publicRef}</Link>}
       <div className="flex flex-wrap gap-3 mt-3">
-        {job.state !== "sent" && <Button onClick={async () => {
-          try { await offlineStore("outbox", "put",job.id,{ ...job,state:"pending",nextAttempt:0 }); await wakeOutbox(); await reload(); }
+        {job.needsSignIn && job.userId !== session?.userId && <Button onClick={() => openSignIn()}>Sign in</Button>}
+        {job.state !== "sent" && !(job.needsSignIn && job.userId !== session?.userId) && <Button onClick={async () => {
+          try { await offlineStore("outbox", "put",job.id,{ ...job,state:"pending",nextAttempt:0,needsSignIn:false }); await wakeOutbox({ now: true, userId: session?.userId ?? null }); await reload(); }
           catch(e) { setError(e instanceof Error ? e.message : "Could not retry."); }
         }}>Retry now</Button>}
         <Button variant="secondary" onClick={async () => {
-          if (!confirm("Remove this local outbox entry? A report already being sent may still arrive.")) return;
+          if (!confirm("Remove this report and its photo from this device? If it is being sent right now, it may still arrive.")) return;
           // Coordinate with the worker so an in-flight write cannot resurrect a deleted job.
           const remove = async () => { await offlineStore("outbox","delete",job.id); await reload(); };
           try { if (navigator.locks) await navigator.locks.request("ct-report-outbox",remove); else await remove(); }

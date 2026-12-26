@@ -66,9 +66,39 @@ const LOCATED_ZOOM = 17;
  * and the button relabels to "Retry submission".
  */
 export default function ReportComposerPage() {
-  const { hydrated } = useComposer();
+  const { hydrated, locked } = useComposer();
   const { initialising } = useAuth();
+  if (hydrated && !initialising && locked) return <LockedDraft />;
   return hydrated && !initialising ? <ReportComposerForm /> : <PageShell className="report-page"><LoadingState label="Restoring your draft" /></PageShell>;
+}
+
+/** Somebody else's draft: say that it exists, and show none of it. */
+function LockedDraft() {
+  const { reset } = useComposer();
+  const { openSignIn } = useSignIn();
+  const [asked, setAsked] = useState(false);
+  return (
+    <PageShell className="report-page">
+      <h1 className="text-display">Report a problem</h1>
+      <p className="mt-3 text-body">
+        An unfinished report from another account is saved on this device. Sign in to that account to open it, or
+        start a new report.
+      </p>
+      <div className="mt-4 flex flex-wrap gap-3">
+        <Button onClick={() => openSignIn()}>Sign in</Button>
+        {!asked && <Button variant="secondary" onClick={() => setAsked(true)}>Start a new report</Button>}
+      </div>
+      {asked && (
+        <div className="mt-4" role="group" aria-label="Confirm starting a new report">
+          <p className="text-body">This deletes the saved report and its photo from this device.</p>
+          <div className="mt-3 flex flex-wrap gap-3">
+            <Button variant="danger" onClick={reset}>Delete it and start new</Button>
+            <Button variant="secondary" onClick={() => setAsked(false)}>Keep it</Button>
+          </div>
+        </div>
+      )}
+    </PageShell>
+  );
 }
 
 function ReportComposerForm() {
@@ -290,8 +320,8 @@ function ReportComposerForm() {
   if (held) return (
     <PageShell className="report-page">
       <h1 className="text-display">Report saved on this device</h1>
-      <p className="mt-4 text-body" role="status">Your report is saved in the outbox and will be retried when a connection is available.</p>
-      <p className="mt-3 text-dense text-ink-muted">Your photo, location and details are stored safely. You can review delivery in the outbox when you are back online.</p>
+      <p className="mt-4 text-body" role="status">It will be sent when you are back online.</p>
+      <p className="mt-3 text-dense text-ink-muted">Your photo, location and details stay on this device until then.</p>
       <Button disabled className="mt-4">Saved for delivery</Button>
     </PageShell>
   );
@@ -300,7 +330,7 @@ function ReportComposerForm() {
     <PageShell wide className="report-page">
       <div className="report-heading mb-6">
         <h1 className="text-display">Report a problem</h1>
-        <p className="mt-3 text-body">Your draft stays on this device until you submit. <Link href="/report/outbox" className="underline">View outbox</Link></p>
+        <p className="mt-3 text-body">Your draft stays on this device until you submit. <Link href="/report/outbox" className="underline">Saved reports</Link></p>
         {storageError && <p role="alert">Browser storage is unavailable. Keep this tab open to preserve your draft.</p>}
         {started && <Button type="button" variant="secondary" className="mt-3" onClick={async () => {
           if (!confirm("Discard this draft and its saved photo from this device?")) return;
@@ -442,6 +472,11 @@ function ReportComposerForm() {
                       : "Is the pin on the problem? If not, tap the right place on the map."}
                     {needsManualPin && ` Accuracy worse than ${MAX_ACCURACY_M} m is not precise enough for a crew to find it.`}
                   </p>
+                  {manualPin && !needsManualPin && (
+                    <button type="button" className="ui-button self-start" data-variant="link" onClick={useCurrentPlace}>
+                      Use where I am now instead
+                    </button>
+                  )}
                   {/* Leaflet is downloaded only when this renders. */}
                   <div className="report-map rounded-2xl overflow-hidden border border-rule">
                     <MapCanvas
@@ -545,7 +580,6 @@ function ReportComposerForm() {
               </Button>
 
               {/* The one place report §12.6's limitation is surfaced to a citizen. */}
-              {report.ownerId && report.ownerId !== session?.userId && <p className="text-meta text-ink-muted">This draft belongs to its original account. <button type="button" className="-my-3 py-3 underline text-ink" onClick={() => openSignIn()}>Sign in to that account</button> before retrying. Your photo and details stay here.</p>}
               {staysAnonymous && (
                 <p className="text-meta text-ink-muted">
                   This report may already have been sent without an account. It stays anonymous, so that it is not counted twice.
