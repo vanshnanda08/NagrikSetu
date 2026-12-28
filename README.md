@@ -7,71 +7,52 @@ A civic issue reporting platform that groups nearby reports into accountable wor
 [Application CI](https://github.com/vanshnanda08/NagrikSetu/actions/workflows/ci.yml) ·
 [Project guide](PROJECT_DOCUMENTATION.md)
 
-Residents often report the same street problem separately, while repair progress
-is difficult to follow. NagrikSetu preserves each report but groups related
-observations into one issue, routes work to the relevant department, and exposes
-its progress publicly. Citizens, staff, supervisors and administrators have
-separate permissions and workspaces.
+## What it does
+
+Residents often report the same street problem separately, and repair progress is
+hard to follow. NagrikSetu keeps every report, groups the ones about the same
+problem into one ticket, sends it to the responsible department and shows its
+progress publicly.
+
+**Photo and location → grouping → assignment → repair proof → citizen verification → closure**
+
+Citizens, staff, supervisors and administrators each have their own permissions
+and workspace.
 
 **Sample data only.** The hosted examples are labelled synthetic data around
 Thapar Institute and nearby Patiala neighbourhoods. They do not represent
 municipal adoption or real street conditions. The demo API runs on a free tier
 that sleeps when idle, so the first visit can take a minute or two to load.
 
-## Highlights
+## Main features
 
 - **Duplicate reports become one ticket.** Grouping uses PostGIS distance, GPS
   accuracy and a size cap. On 250 synthetic labelled reports it reached pairwise
-  precision 1.00, recall 0.79 and F1 0.88: it never joined unrelated reports, and
-  it missed some that belonged together.
-- **Safe under simultaneous reports.** Database locks kept up to 50 reports sent
-  at the same moment in a single ticket.
+  precision 1.00, recall 0.79 and F1 0.88: it joined no unrelated reports in that
+  set, and missed some that belonged together.
+- **Safe under simultaneous reports.** Database locks kept up to 50 identical
+  reports, sent at the same moment, in a single ticket.
 - **Steady response time.** Median report intake stayed between 53 and 58 ms with
   1,000 to 50,000 existing issues, measured locally.
-- **Staff cannot certify their own repairs.** They submit photo proof, and the
-  citizens who reported the problem confirm it or reopen it.
+- **Citizens check the repair.** Staff submit photo proof, and signed-in reporters
+  confirm it or reopen it. If nobody answers within 72 hours, the ticket is marked
+  resolved without verification, and says so.
+- **Work has an owner and a deadline.** Supervisors assign work and can hand it
+  over with a written reason. Late tickets are escalated while the assigned crew
+  member keeps the job.
+- **Staff tools.** Work queues, grouping review with split and merge, team
+  performance, configuration, an audit log and CSV export.
+- **Reporting with a poor connection.** Drafts stay on the device, and saved
+  reports are sent when the connection returns.
+- **Public view.** Issue list and map, tracking by ticket number, ward pages and
+  charts, with no account needed. Accounts add report history, following and
+  private messages.
 
-The measurements and how to repeat them are in [evaluation/](evaluation/README.md).
+The measurements come from retained local runs; see how to repeat them in
+[evaluation/](evaluation/README.md). They do not show accuracy on municipal field
+data or production capacity.
 
-## Team
-
-Built by three students at Thapar Institute of Engineering and Technology.
-
-| Member | Main area |
-|---|---|
-| Vansh Nanda | Architecture, report intake, geospatial clustering, concurrency, database, deployment and evaluation |
-| Udhey Goyal | Ticket lifecycle, citizen verification, SLA and escalation, moderation, accounts and security |
-| Maurya Raheja | Reporting flow, maps and tracking, public dashboard, notifications, sample data and quality |
-
-## Main workflow
-
-**Photo and location → geographic grouping → supervisor assignment → staff repair proof → citizen verification → recorded closure.**
-
-A citizen may report anonymously or sign in to retain ownership and verify a
-repair. Eligible rejection reopens work. Timeout resolution is disclosed;
-reasoned administrative early closure is distinguished from a successful repair.
-Public tracking, maps, dashboards and histories show the recorded outcome.
-
-## Implemented capabilities
-
-- **Bounded geographic clustering:** category-specific radii, GPS accuracy,
-  confidence review and extent caps group related observations; database locks
-  protect concurrent submissions.
-- **Scoped complaint workflows:** department/ward permissions, assignments,
-  priority, SLA escalation, paused verification clocks and status histories.
-- **Evidence and verification:** hosted photo validation and perceptual hashes,
-  repair proof, eligible citizen votes, reopening and audited closure reasons.
-- **Supervisor and administrator tools:** grouping review, split/merge previews,
-  team performance, existing-record configuration and audit CSV export.
-- **Account continuity:** password sign-in, rotating refresh sessions, profile
-  settings, following and private clarification with authorized participants.
-- **Offline reporting:** persistent drafts and account-bound saved reports use
-  idempotency keys during retries. Delivery requires supported browser behavior;
-  cold offline opening and closed-browser delivery are not guaranteed.
-- **Public accountability:** issue list/map, reference-number tracking,
-  department/ward summaries and charts with keyboard readouts and data tables.
-
-## Architecture and technologies
+## Architecture
 
 ```mermaid
 flowchart LR
@@ -85,7 +66,7 @@ flowchart LR
 
 | Layer | Technologies and role |
 |---|---|
-| Frontend | Next.js 16 App Router, React 19, TypeScript, Tailwind CSS; TanStack Query for server state; React Hook Form/Zod for forms |
+| Frontend | Next.js 16 App Router, React 19, TypeScript, Tailwind CSS 4; TanStack Query for server state; React Hook Form/Zod for forms |
 | Maps | Leaflet with configured service-area polygons and complaint locations |
 | Backend | Java 21, Spring Boot 3.5, Spring Security/JWT, JPA/Hibernate Spatial |
 | Data and jobs | PostgreSQL/PostGIS, Flyway migrations, scheduled SLA/verification processing and ShedLock |
@@ -95,9 +76,12 @@ flowchart LR
 The product name is NagrikSetu. Existing `civictrack` package, configuration,
 storage and deployment identifiers are intentionally retained for compatibility.
 
+Vercel and Render each deploy from `main` on their own, without waiting for CI.
+The [release steps](docs/RELEASE.md) cover going live and going back.
+
 ## Run locally
 
-Prerequisites: **JDK 21, Maven 3.9+, Node.js 22, npm, and Docker with Compose**
+Prerequisites: **JDK 21, Maven 3.9+, Node.js 22 (22.12 or newer), npm, and Docker with Compose**
 (or a compatible runtime such as Colima). Use separate terminals from the
 repository root.
 
@@ -172,15 +156,15 @@ Spring does not automatically load frontend environment files or
 `backend/.env.seed`. The [full setup/environment reference](PROJECT_DOCUMENTATION.md#13-setup-and-installation)
 explains profiles, private configuration and fixture-only overrides.
 
-## Tests and verification
+## Tests
 
-Run commands from the indicated directory with the container runtime available:
+With the container runtime running:
 
 ```bash
-# backend/
+# from backend/
 mvn clean test
 
-# frontend/
+# from frontend/
 npm ci
 npm run lint
 npx tsc --noEmit
@@ -188,68 +172,36 @@ npm run test
 npm run build -- --webpack
 ```
 
-Backend tests include `*Test` and `*IT` against real PostGIS. Browser/API
-harnesses are documented in [tools/README.md](tools/README.md); write scenarios
-must use a disposable database. Restart a production Next server after rebuilding.
+On 28 December 2026, at commit `f2225e6`, 444 backend tests ran with no failures
+(2 optional ones were skipped). All 192 frontend tests, lint, the type check and
+the build passed. Backend tests use a real PostGIS database. Browser and API
+checks are described in [tools/README.md](tools/README.md); run the ones that
+write data only against a disposable database.
 
-The retained **12 November 2026 acceptance run** recorded 401 backend passes,
-two optional skips, 115 frontend passes, lint/types/build, Firefox/WebKit checks
-and 19 axe scans. The **13 November deployed closeout** passed 18 municipal
-checks and six desktop/mobile layouts without changing production complaints.
-Real Cloudinary uploads and the complete repair/verification/closure workflow
-also passed in a disposable local database with strict evidence validation.
-These are dated results, not a claim that this README update reran those suites.
+## Limitations
 
-The [verification record](docs/NON_PHONE_CLOSEOUT.md) distinguishes real
-integrations, mocked browser fixtures and deployed checks. Compact synthetic
-clustering/concurrency/latency evidence and reproduction commands remain in
-[evaluation/](evaluation/README.md); it does not establish production capacity
-or accuracy on municipal field data.
+This is an academic demo. It has not been adopted by a municipality. Physical
+phones and spoken screen-reader output are untested. Email delivery and password
+recovery are not enabled, and there is no native app. Offline, the site is not
+guaranteed to open from scratch or to send reports after the browser is closed.
 
-## Deployment and operation
+## Project and credits
 
-Both hosts track `main`. Render builds root `backend` using its Dockerfile and
-`deploy` profile; Vercel independently builds root `frontend`. CI validates the
-application, while `RENDER_DEPLOY_MODE=external` reports that deployment is
-host-managed. A green CI policy job is not rollout proof, and host deployments
-are not synchronized with CI completion.
+**Vansh Nanda: design and development.** I wrote the backend, frontend, database, tests and deployment, using Claude Code as an AI coding assistant.
 
-The [verified revisions and dated deployment evidence](docs/NON_PHONE_CLOSEOUT.md#final-handover-status--13-november-2026)
-are preserved as a snapshot. Documentation-only commits follow the existing
-`[skip ci] [skip render]` convention; Vercel can still publish a docs-only SHA.
-No hosting settings are changed for repository presentation.
+This began as a student team project at Thapar Institute of Engineering and Technology with **Udhey Goyal** and **Maurya Raheja**, who are also co-authors of the project paper.
 
-Backup/recovery, migration discipline, private configuration and scoped media
-maintenance are covered in the [handover runbook](docs/DEMO-RUNBOOK.md#maintenance-responsibilities).
-Database backups do not include browser drafts or the entire Cloudinary library.
-Keep media cleanup dry-run until its scope and retention decision are reviewed.
-
-## Documentation
-
-Start with this README; use the focused documents for detail:
+## More documentation
 
 | Document | Contents |
 |---|---|
-| [Project guide](PROJECT_DOCUMENTATION.md) | Architecture, schema/migrations, environment reference and detailed setup |
-| [Demo and handover runbook](docs/DEMO-RUNBOOK.md) | Existing synthetic tickets, read-only demonstration, isolated writable rehearsal and maintenance |
-| [Verification record](docs/NON_PHONE_CLOSEOUT.md) | Dated release results, revisions, backup evidence and verification boundaries |
-| [What changed](docs/CHANGES.md) / [release steps](docs/RELEASE.md) | The latest release: every change with its proof, and how to go live or go back |
-| [Screen map](frontend/SCREENS.md) | Routes, role-specific navigation and supported interactions |
-| [Thapar dataset](docs/THAPAR_DATASET.md) | The labelled sample complaints: what they are, how to refresh them safely, and what is never touched |
-| [Evaluation](evaluation/README.md) / [manuscript](paper/README.md) | Reproduction, compact results, research source and attribution |
-
-The guide's [historical evidence index](PROJECT_DOCUMENTATION.md#historical-evidence-index)
-preserves superseded reports through immutable Git links. Local private artifacts
-and backups are intentionally not distributed with a fresh clone.
-
-## Supported scope and limitations
-
-Verified for academic/demo browser use. Physical-phone and full spoken
-screen-reader testing remain **unverified**. Email delivery/password recovery
-is **deferred**; native installation is **excluded**. Loaded-tab offline reporting
-is supported, with the delivery limits stated above. Synthetic data, automated
-checks and browser reviews do not establish municipal adoption, production
-capacity, universal accessibility compliance or the absence of all defects.
+| [Project guide](PROJECT_DOCUMENTATION.md) | Architecture, database, environment settings and detailed setup |
+| [What changed](docs/CHANGES.md) | The latest release, with proof for each change |
+| [Demo runbook](docs/DEMO-RUNBOOK.md) | Demonstration and [maintenance](docs/DEMO-RUNBOOK.md#maintenance-responsibilities) |
+| [Verification record](docs/NON_PHONE_CLOSEOUT.md) | Dated results from the November 2026 release |
+| [Screen map](frontend/SCREENS.md) | Pages and what each role can do |
+| [Sample dataset](docs/THAPAR_DATASET.md) | The labelled sample complaints |
+| [Paper](paper/README.md) | Research source and attribution |
 
 ## License
 
