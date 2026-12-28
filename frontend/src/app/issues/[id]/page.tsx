@@ -27,6 +27,8 @@ import { repairWasReopened } from "@/lib/progress";
 import { SectionTabs } from "@/components/SectionTabs";
 import { useSignIn } from "@/lib/signInDialog";
 import { ticketWorkReturn } from "@/lib/navigation";
+import { useCanAct } from "@/lib/canAct";
+import { nearPlace } from "@/lib/publicText";
 
 /**
  * Issue detail (blueprint §3.6): everything publicly known about one work item.
@@ -58,7 +60,8 @@ export default function IssueDetailPage({ params, searchParams }: { params: Prom
     window.addEventListener("hashchange", follow);
     return () => { window.clearTimeout(first); window.removeEventListener("hashchange", follow); };
   }, [loaded]);
-  const canModerate = session?.role === "SUPERVISOR" || session?.role === "ADMIN";
+  const moderator = session?.role === "SUPERVISOR" || session?.role === "ADMIN";
+  const canModerate = useCanAct(id, moderator) === true;
 
   if (issue.isPending) {
     return (
@@ -201,7 +204,7 @@ export default function IssueDetailPage({ params, searchParams }: { params: Prom
 const RECENT_STEPS = 3;
 
 function reportLabel(r: { sequence: number; landmark: string | null }) {
-  return `Report ${r.sequence}${r.landmark ? `, near ${r.landmark}` : ""}`;
+  return `Report ${r.sequence}${r.landmark ? `, ${nearPlace(r.landmark)}` : ""}`;
 }
 
 function ReportNote({ report }: { report: PublicReport }) {
@@ -209,7 +212,7 @@ function ReportNote({ report }: { report: PublicReport }) {
     <div className="issue-report-note">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3"><h3 className="text-meta font-semibold">Report {report.sequence}</h3><time className="text-meta text-ink-muted" dateTime={report.createdAt}>{absoluteDateTime(report.createdAt)}</time></div>
       <p className="text-dense whitespace-pre-wrap">{report.description?.trim() || "No description was given."}</p>
-      {report.landmark && <p className="text-meta text-ink-muted">Near {report.landmark}</p>}
+      {report.landmark && <p className="text-meta text-ink-muted">{nearPlace(report.landmark).replace(/^near/, "Near")}</p>}
     </div>
   );
 }

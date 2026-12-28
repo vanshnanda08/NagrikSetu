@@ -277,3 +277,30 @@ The features are those in section 3 of FRONTEND-REVIEW.md.
 - A last recheck of the fixes, with one full journey on the new sample data and 84 page and size combinations. It found the demo mode fault, now fixed, and the offline notice limit above.
 - V12 and V13 on 19 kinds of old complaint, on local copies only.
 - V12, V13 and the new sample data on a local copy of the deployed database, restored from a backup of 27 December 2026. The migrations took under a second and changed nothing else.
+
+## After the release (branch `fix/post-release`, 28 December 2026)
+
+Four testers went through the released version (`419c6b0`). These faults were reproduced and fixed.
+
+| Where | Was | Now |
+|---|---|---|
+| Report form | A refused photo upload was saved as if the phone were offline, and the form was emptied | The form stays, says the photo could not be uploaded and can be sent again |
+| Saved reports | A photo the service refused was retried forever | It stops and says so |
+| Report form | Offline, "Loading categories…" never ended. In a short window an error could be out of sight. | Both are shown |
+| Moderation, split and merge | Offered to supervisors of other departments, and on finished complaints, where the server refuses | Not offered |
+| Dashboard | No "Report a problem" button on a tablet | Shown below 1024 px |
+| Map panel | Staff words in public history, a merged complaint read "0 people", a missing photo pushed the panel sideways | Public words, a link to the joined complaint, the box fits |
+| Grouping page | The first report showed a distance from its own group | "First report" |
+| Long text | An unbroken landmark widened the whole page on a phone | It wraps |
+| Audit log | No whole entry visible in a 1152 x 608 window; notes read "SLA_BREACH · 0 h overdue" | Entries are visible; "Deadline passed · 2 min overdue" |
+| Addresses and tracking | "No issues yet" past the last page, "'ward' is not a UUID", "/" reported as a broken service | Each says what is wrong, or ignores the value |
+| Messages | Internal status codes, raw coordinates, "a image/jpeg", "within 1 hours", "near near" | Plain wording |
+| Profile | A phone number with spaces was refused | Accepted |
+
+**Server:** one new read-only address, `GET /api/v1/issues/{id}/access`, answers whether the caller may work on a complaint.
+It uses the same rule as every action. No database change.
+
+**Checks:** `npm run post-release` in `tools/` (also in CI), and unit and integration tests for the rules.
+
+**Not changed:** after tracking a complaint the dashboard grows past one laptop window; offline, opening a page for the
+first time from the menu can show the browser's error page; the previous holder of a job is not told about a handover.

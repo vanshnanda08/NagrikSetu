@@ -11,7 +11,8 @@
     "audit": "node audit.mjs",
     "browsers": "node browsers.mjs",
     "notices": "node notices.mjs",
-    "drafts": "node report-draft.mjs"
+    "drafts": "node report-draft.mjs",
+    "post-release": "node post-release.mjs"
   },
   "devDependencies": {
     "playwright": "1.63.0"

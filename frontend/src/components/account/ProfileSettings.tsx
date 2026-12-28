@@ -1,5 +1,6 @@
 "use client";
 
+import { cleanPhone } from "@/lib/publicText";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PageShell } from "@/components/PageShell";
@@ -114,7 +115,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
         request<Profile>("/me/profile", {
           method: "PUT",
           token,
-          body: { fullName: fullName.trim(), phone: phone.trim() || null, mutedNotificationTypes: muted },
+          body: { fullName: fullName.trim(), phone: cleanPhone(phone) || null, mutedNotificationTypes: muted },
         }),
       ),
     onSuccess: (p) => {

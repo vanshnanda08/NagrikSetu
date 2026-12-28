@@ -97,6 +97,18 @@ class AuditLogIT extends IntegrationTestBase {
     }
 
     @Test
+    @DisplayName("an escalation note says what happened in words, with minutes under an hour")
+    void escalationNoteIsReadable() throws Exception {
+        jdbc.update("INSERT INTO escalation_events (issue_id, level, reason, breached_by_seconds)"
+                + " VALUES (?, 3, 'SLA_BREACH', 120)", issue.getId());
+        mvc.perform(get("/api/v1/admin/audit").header(HttpHeaders.AUTHORIZATION, fixtures.bearer(admin)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[?(@.level == 3)].note").value("Deadline passed · 2 min overdue"))
+                .andExpect(jsonPath("$.items[?(@.level == 2)].note")
+                        .value("Deadline passed · raised to " + roadsHead.getFullName() + " · 2 h overdue"));
+    }
+
+    @Test
     @DisplayName("a handover is in the log with both people and the reason, and has its own filter")
     void handoversAreLogged() throws Exception {
         AppUser from = fixtures.user(Role.STAFF, fixtures.departmentId("ROADS"), null);

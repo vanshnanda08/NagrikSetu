@@ -95,14 +95,18 @@ export function IssueDetailPanel({
             }
           />
         )}
-        <Row
-          k="Reported by"
-          v={
-            issue.distinctReporterCount === 1
-              ? "1 person"
-              : `${issue.distinctReporterCount} people, tracked as one problem`
-          }
-        />
+        {issue.mergedIntoId ? (
+          <Row k="Joined with" v={<Link href={`/issues/${issue.mergedIntoId}`} className="underline">{issue.mergedIntoRef}</Link>} />
+        ) : (
+          <Row
+            k="Reported by"
+            v={
+              issue.distinctReporterCount === 1
+                ? "1 person"
+                : `${issue.distinctReporterCount} people, tracked as one problem`
+            }
+          />
+        )}
         {technical && (
           <>
             <Row
@@ -136,7 +140,7 @@ export function IssueDetailPanel({
                   }}
                 />
                 <div className="min-w-0">
-                  <p className="text-dense">{statusWord(e.toStatus, "staff")}</p>
+                  <p className="text-dense">{statusWord(e.toStatus)}</p>
                   {/* Role, never name (blueprint §9) -- the actor's identity is
                       a staff member's, and the public record shows what they
                       are rather than who. */}

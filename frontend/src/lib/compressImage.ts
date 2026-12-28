@@ -44,7 +44,9 @@ const ACCEPTED = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/
 export class UnsupportedImageError extends Error {
   constructor(type: string) {
     super(
-      `That file is a ${type || "unknown type"}. Choose a photo — JPEG, PNG or WebP.`,
+      /^image\/(jpe?g|png|webp|heic|heif)$/.test(type)
+        ? "That file could not be read as a photo. Choose another one — JPEG, PNG or WebP."
+        : "That file is not a photo we can use. Choose a JPEG, PNG or WebP photo.",
     );
   }
 }

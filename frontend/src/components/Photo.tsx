@@ -35,7 +35,8 @@ export function Photo({ src, alt, width, height, className = "", style }: PhotoP
     return (
       <div
         className={`flex items-center justify-center bg-surface border border-rule ${className}`}
-        style={{ width, height, borderRadius: "var(--radius)", ...style }}
+        // `h-auto` means "as wide as its box": fixed pixels would push out of a narrow panel.
+        style={{ ...(/\bh-auto\b/.test(className) ? { maxWidth: "100%", aspectRatio: `${width} / ${height}` } : { width, height }), borderRadius: "var(--radius)", ...style }}
         role="img"
         aria-label={`${alt} — photo unavailable`}
       >

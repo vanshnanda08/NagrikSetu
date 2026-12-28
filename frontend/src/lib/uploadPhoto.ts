@@ -29,6 +29,9 @@ export const CLOUDINARY_CONFIGURED = Boolean(CLOUD && PRESET);
  */
 export const PLACEHOLDER_PHOTO_URL = "https://res.cloudinary.com/demo/image/upload/sample.jpg";
 
+/** The photo service answered and did not take the photo: say so, instead of treating it as being offline. */
+export class PhotoRefusedError extends Error {}
+
 export interface UploadResult {
   url: string;
   placeholder: boolean;
@@ -118,10 +121,10 @@ export function uploadPhoto(
           const url = withDelivery(JSON.parse(xhr.responseText).secure_url as string);
           resolve({ url, placeholder: false });
         } catch {
-          reject(new Error("The photo service returned something unexpected."));
+          reject(new PhotoRefusedError("The photo service returned something unexpected. Your report was not sent."));
         }
       } else {
-        reject(new Error("The photo could not be uploaded. Your report was not sent."));
+        reject(new PhotoRefusedError("The photo could not be uploaded. Your report was not sent."));
       }
     });
 

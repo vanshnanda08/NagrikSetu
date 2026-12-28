@@ -1,5 +1,6 @@
 "use client";
 
+import { looksLikeTicketNumber } from "@/lib/publicText";
 import { workflowRefresh } from "@/lib/workflowRefresh";
 
 import Link from "next/link";
@@ -41,6 +42,10 @@ export function ComplaintTracker() {
     const wanted = reference.trim().toUpperCase();
     if (!wanted) {
       setValidation("Enter the complaint number you received when you submitted your report.");
+      return;
+    }
+    if (!looksLikeTicketNumber(wanted)) {
+      setValidation("Complaint numbers look like CT-2026-000123. Check the number and try again.");
       return;
     }
     setValidation(null);

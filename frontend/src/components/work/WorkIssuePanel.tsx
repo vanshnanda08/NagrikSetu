@@ -30,6 +30,7 @@ import { useAuth } from "@/lib/auth";
 import { useCategories, useWards } from "@/lib/queries";
 import { ApiError, request } from "@/lib/api";
 import { statusWord } from "@/lib/status";
+import { isMovable } from "@/lib/moderation";
 import { nextAction, waitingOn, type ActorContext } from "@/lib/transitions";
 import { proofSchema, MIN_PROOF_NOTE, type ProofValues } from "@/lib/schemas";
 import { ageLabel, reporters } from "@/lib/format";
@@ -221,7 +222,7 @@ function IssueWork({ id }: { id: string }) {
         <Link href={`/issues/${i.id}/cluster`} className="inline-flex items-center min-h-11 underline">How these reports were grouped</Link>
         {supervises && <>
           <Link href={`/supervisor/issues/${i.id}`} className="inline-flex items-center min-h-11 underline">Moderate complaint</Link>
-          <Link href={`/supervisor/issues/${i.id}/cluster`} className="inline-flex items-center min-h-11 underline">Split or merge</Link>
+          {isMovable(i.status) && <Link href={`/supervisor/issues/${i.id}/cluster`} className="inline-flex items-center min-h-11 underline">Split or merge</Link>}
         </>}
       </p>
       <VerificationNotes issueId={i.id} />

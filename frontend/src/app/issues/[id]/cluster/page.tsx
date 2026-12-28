@@ -1,5 +1,6 @@
 "use client";
 
+import { groupingDistance } from "@/lib/publicText";
 import Link from "next/link";
 import { use, useState } from "react";
 import { PageShell } from "@/components/PageShell";
@@ -131,7 +132,8 @@ export default function ClusterInspectorPage({ params }: { params: Promise<{ id:
 
       {/* The numbers blueprint §3.7 asks for, in everyday words. */}
       <p className="mt-2 text-body" style={{ maxWidth: "var(--measure-prose)" }}>
-        {singleReport ? "One report so far. " : <>The reports are up to <strong>{metres(i.clusterExtentM)}</strong> from the middle of the group. </>}
+        {i.mergedIntoId ? <>This complaint was joined with <Link href={`/issues/${i.mergedIntoId}/cluster`} className="underline">{i.mergedIntoRef}</Link>, and its reports are there now. </>
+          : singleReport ? "One report so far. " : <>The reports are up to <strong>{metres(i.clusterExtentM)}</strong> from the middle of the group. </>}
         A new report of the same problem joins if it is within about <strong>{metres(effectiveRadius)}</strong>, as long
         as no report ends up more than <strong>{metres(i.clusterExtentCapM)}</strong> from the middle. The middle is known
         to within about <strong>{metres(i.positionalUncertaintyM)}</strong>.
@@ -235,6 +237,7 @@ function ReportRow({
   onSelect: () => void;
 }) {
   const flagged = FLAGGED.has(r.clusterDecision);
+  const distance = groupingDistance(r.clusterDecision, r.clusterDistanceM == null ? null : metres(r.clusterDistanceM));
 
   return (
     <button
@@ -271,12 +274,8 @@ function ReportRow({
 
       <div className="mt-1 flex flex-wrap gap-x-5 text-meta text-ink-muted">
         <span>Location exact to {metres(r.gpsAccuracyM)}</span>
-        <span>
-          {r.clusterDistanceM == null
-            ? "First report"
-            : `${metres(r.clusterDistanceM)} from the middle at the time`}
-        </span>
-        {r.effectiveRadiusM != null && <span>Allowed distance {metres(r.effectiveRadiusM)}</span>}
+        <span>{distance.text}</span>
+        {distance.showAllowed && r.effectiveRadiusM != null && <span>Allowed distance {metres(r.effectiveRadiusM)}</span>}
         {r.manualPin && <span>Pin placed by hand</span>}
       </div>
 

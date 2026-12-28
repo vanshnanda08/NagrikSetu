@@ -159,7 +159,8 @@
 .configuration-empty { align-self: center; justify-self: center; text-align: center; padding: 32px; }
 
 /* ---------- Audit log ---------- */
-.audit-heading { margin-top: 8px; }
+.audit-heading { margin-top: 8px; row-gap: 4px; }
+.audit-heading > .audit-note { order: 1; flex-basis: 100%; }
 /* A table needs the width. Below it, each entry is a short card and the page scrolls. */
 @media (max-width: 1023px) {
   .audit-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -243,4 +244,17 @@
   .admin-configuration .configuration-layout:not(.has-selection) > .configuration-empty { display: none; }
   .configuration-layout.has-selection > .configuration-sidebar { display: none; }
   .configuration-back { display: inline-flex; }
+}
+
+/* A short laptop window: tighter rows above the table, so that entries stay readable. */
+@media (min-width: 1024px) and (max-height: 44em) {
+  .audit-heading { margin-top: 0; }
+  .audit-heading > .audit-note { order: 0; flex: 1 1 0; margin: 0; font-size: var(--size-meta); }
+  .audit-filters { margin-top: 8px; gap: 8px; }
+  .audit-filters select { width: 120px !important; }
+  .audit-filters input { width: 148px !important; }
+  .audit-filters input.font-mono { width: 162px !important; }
+  .audit-filters .ui-button { padding-inline: 14px; }
+  .page-main .audit-count { margin-top: 4px; }
+  .page-main > .audit-table { margin-top: 4px; }
 }

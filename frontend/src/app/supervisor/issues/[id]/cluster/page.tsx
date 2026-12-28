@@ -21,6 +21,8 @@ import { absoluteDateTime, metres, reporters } from "@/lib/format";
 import { invalidateAfterModeration, reviewCause } from "@/lib/moderation";
 import { STATUS } from "@/lib/status";
 import { useSignIn } from "@/lib/signInDialog";
+import { useCanAct } from "@/lib/canAct";
+import { isMovable } from "@/lib/moderation";
 import type {
   ClusterGeometry,
   MergePreview,
@@ -52,6 +54,7 @@ export default function SplitMergePage({ params }: { params: Promise<{ id: strin
   const issue = useIssue(id);
   const reports = useIssueReports(id);
   const isSupervisor = session?.role === "SUPERVISOR" || session?.role === "ADMIN";
+  const canAct = useCanAct(id, isSupervisor);
 
   if (initialising) {
     return (
@@ -91,6 +94,21 @@ export default function SplitMergePage({ params }: { params: Promise<{ id: strin
     );
   }
 
+  if (canAct === undefined) {
+    return (
+      <PageShell>
+        <LoadingState label="Checking your access" />
+      </PageShell>
+    );
+  }
+  if (canAct === false) {
+    return (
+      <PageShell>
+        <h1 className="text-display">Split or merge</h1>
+        <EmptyState message="This complaint belongs to another department or ward, so you cannot change it." actionLabel="Read the public record" actionHref={`/issues/${id}`} />
+      </PageShell>
+    );
+  }
   return <Tool issue={issue.data} reports={reports.data} />;
 }
 
@@ -181,6 +199,8 @@ function Tool({ issue, reports }: { issue: PublicIssue; reports: PublicReport[] 
           </Link>
           . Its reports are there now.
         </p>
+      ) : !isMovable(issue.status) ? (
+        <p className="mt-6 text-body">Reports can only be split or merged while a complaint is open. This one is not, so nothing here can be changed.</p>
       ) : (
         <>
           <SectionTabs label="Split or merge" prefix="grouping" items={TASKS} current={task} onChange={setTask} />

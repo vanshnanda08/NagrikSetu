@@ -1,5 +1,9 @@
 import type { QueryClient } from "@tanstack/react-query";
 
+/** Statuses in which a complaint's grouping, ward or category may still be changed (mirrors ModerationService). */
+const MOVABLE = ["NEW", "ACKNOWLEDGED", "ASSIGNED", "IN_PROGRESS", "REOPENED"];
+export const isMovable = (status: string) => MOVABLE.includes(status);
+
 /**
  * Why the clustering engine asked a person to look, in words a supervisor can
  * act on (blueprint 3.17: "each labelled with its cause"). The keys are the

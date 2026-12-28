@@ -80,15 +80,15 @@
 .page-main .staff-workload-table th:first-child { text-align: left; }
 .staff-workload-table tfoot { font-weight: 600; }
 
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .dashboard-greeting:has(> .ui-button) { flex-direction: column; align-items: stretch; }
 }
 @media (min-width: 768px) {
-  .ui-button.phone-report { display: none; }
   .complaint-lines, .ward-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .my-reports .complaint-lines { grid-template-columns: minmax(0, 1fr); }
 }
 @media (min-width: 1024px) {
+  .ui-button.phone-report { display: none; }
   .recent-view { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px; }
   .recent-view .recent-controls { flex-wrap: nowrap; }
   .recent-view .recent-controls > :not(select) { flex: none; }

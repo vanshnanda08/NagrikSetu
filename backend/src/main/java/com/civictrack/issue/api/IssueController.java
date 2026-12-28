@@ -1,5 +1,6 @@
 package com.civictrack.issue.api;
 
+import com.civictrack.issue.IssueAccessGuard;
 import com.civictrack.issue.IssueLifecycleService;
 import com.civictrack.issue.IssueReassignmentService;
 import com.civictrack.issue.dto.AssignRequest;
@@ -47,6 +48,7 @@ public class IssueController {
 
     private final IssueLifecycleService lifecycle;
     private final IssueReassignmentService reassignments;
+    private final IssueAccessGuard access;
     private final com.civictrack.media.PhotoEvidenceService photos;
 
     @GetMapping("/{id}")
@@ -78,6 +80,17 @@ public class IssueController {
                              @Valid @RequestBody ReassignRequest body,
                              @AuthenticationPrincipal Jwt jwt) {
         return IssueDto.from(reassignments.reassign(id, actor(jwt), body.assigneeId(), body.reason()));
+    }
+
+    /**
+     * Whether the caller's department and ward let them work on this complaint. A plain yes or no, so that a screen can
+     * leave out tools the server would refuse without sending a request that fails. Every action is still checked.
+     */
+    @GetMapping("/{id}/access")
+    @PreAuthorize("hasAnyRole('STAFF','SUPERVISOR','ADMIN')")
+    public java.util.Map<String, Boolean> access(@PathVariable UUID id,
+                                                 org.springframework.security.core.Authentication authentication) {
+        return java.util.Map.of("canAct", access.canAct(id, authentication));
     }
 
     /** Who does the work, who it was escalated to and every handover, by name. Staff only. */

@@ -42,6 +42,10 @@ public class NotificationService {
     private final org.springframework.jdbc.core.JdbcTemplate jdbc;
     private final java.time.Clock clock;
 
+    static String hours(long count) {
+        return count == 1 ? "1 hour" : count + " hours";
+    }
+
     @EventListener
     public void onTransition(IssueTransitioned event) {
         Issue issue = event.issue();
@@ -55,8 +59,8 @@ public class NotificationService {
                     NotificationType.VERIFY_REQUESTED,
                     "Is it fixed? " + what + " " + ref,
                     "The department says this is fixed and has posted a photo. You reported it, "
-                    + "so you decide. If nobody objects within " + verificationProps.timeoutHours()
-                    + " hours, it can be marked resolved under the timeout rule. A timeout is not citizen confirmation.");
+                    + "so you decide. If nobody objects within " + hours(verificationProps.timeoutHours())
+                    + ", it can be marked resolved under the timeout rule. A timeout is not citizen confirmation.");
 
             case RESOLVED -> send(
                     transitionAudience(issue.getId()), issue,
@@ -66,8 +70,8 @@ public class NotificationService {
                     // outcome in history. Reuse it rather than inventing a second rule.
                     event.note() != null && !event.note().isBlank() ? event.note()
                             : issue.isResolvedWithoutVerification()
-                                ? "Resolved after " + verificationProps.timeoutHours()
-                                  + " hours without a citizen response. This was a timeout settlement without citizen confirmation."
+                                ? "Resolved after " + hours(verificationProps.timeoutHours())
+                                  + " without a citizen response. This was a timeout settlement without citizen confirmation."
                                 : "Marked resolved. See the complaint history for the recorded verification outcome.");
 
             case REOPENED -> {

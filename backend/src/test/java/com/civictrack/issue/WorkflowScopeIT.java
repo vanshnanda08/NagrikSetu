@@ -71,6 +71,18 @@ class WorkflowScopeIT extends IntegrationTestBase {
         act(b,boss,"acknowledge",Map.of()).andExpect(status().isOk());
         act(denied,boss,"acknowledge",Map.of()).andExpect(status().isForbidden());
     }
+    @Test void theAccessAnswerFollowsDepartmentAndWardWithoutAFailedRequest() throws Exception {
+        var own=fixtures.user(Role.SUPERVISOR,roads,null);var other=fixtures.user(Role.SUPERVISOR,water,null);
+        var citizen=fixtures.user(Role.CITIZEN,null,null);var i=issue("POTHOLE",ward1);
+        for (var expected : java.util.List.of(java.util.Map.entry(own,true),java.util.Map.entry(other,false),java.util.Map.entry(admin,true)))
+            mvc.perform(get("/api/v1/issues/{id}/access",i.getId()).header(org.springframework.http.HttpHeaders.AUTHORIZATION,fixtures.bearer(expected.getKey())))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.canAct").value(expected.getValue()));
+        mvc.perform(get("/api/v1/issues/{id}/access",java.util.UUID.randomUUID()).header(org.springframework.http.HttpHeaders.AUTHORIZATION,fixtures.bearer(other)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.canAct").value(false));
+        mvc.perform(get("/api/v1/issues/{id}/access",i.getId()).header(org.springframework.http.HttpHeaders.AUTHORIZATION,fixtures.bearer(citizen)))
+                .andExpect(status().isForbidden());
+    }
+
     @Test void staffKeepDepartmentAndWardIntersection() throws Exception {
         var worker=fixtures.user(Role.STAFF,roads,ward1);
         var allowed=issue("POTHOLE",ward1);var otherWard=issue("POTHOLE",ward2);var otherDept=issue("WATER_LEAK",ward1);

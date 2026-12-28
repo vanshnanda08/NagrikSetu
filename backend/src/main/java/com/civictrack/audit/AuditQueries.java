@@ -38,9 +38,11 @@ public class AuditQueries {
                 SELECT 'ESCALATION', e.created_at, e.issue_id,
                        'Level ' || e.level || ' escalation',
                        NULL, NULL, e.level, 'SYSTEM', NULL,
-                       e.reason
+                       CASE e.reason WHEN 'SLA_BREACH' THEN 'Deadline passed' ELSE e.reason END
                          || COALESCE(' · raised to ' || tu.full_name, '')
-                         || COALESCE(' · ' || (e.breached_by_seconds / 3600) || ' h overdue', ''), e.id
+                         || COALESCE(' · ' || CASE WHEN e.breached_by_seconds < 3600
+                                THEN GREATEST(e.breached_by_seconds / 60, 1) || ' min overdue'
+                                ELSE (e.breached_by_seconds / 3600) || ' h overdue' END, ''), e.id
                 FROM escalation_events e
                 LEFT JOIN users tu ON tu.id = e.to_user_id
               UNION ALL

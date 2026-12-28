@@ -31,7 +31,11 @@ async function send({ now = false, userId = null } = {}) {
         if (!job.cloud || !job.preset || !job.blob) throw Object.assign(new Error("Photo upload is not configured. Your photo is still saved."), { permanent: true });
         const form = new FormData(); form.append("file", job.blob); form.append("upload_preset", job.preset);
         const upload = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(job.cloud)}/image/upload`, { method: "POST", body: form });
-        if (!upload.ok) throw new Error("Photo upload failed; waiting to retry.");
+        if (!upload.ok) {
+          // A refusal will be refused again; a busy or broken service may recover.
+          const refused = upload.status >= 400 && upload.status < 500 && upload.status !== 408 && upload.status !== 429;
+          throw Object.assign(new Error(refused ? "The photo service refused this photo." : "Photo upload failed; waiting to retry."), { permanent: refused });
+        }
         const result = await upload.json();
         if (typeof result.secure_url !== "string") throw new Error("Photo service returned no URL.");
         job.body.photoUrl = result.secure_url;

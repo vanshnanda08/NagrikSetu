@@ -1,5 +1,6 @@
 "use client";
 
+import { isMovable } from "@/lib/moderation";
 import { workflowRefresh } from "@/lib/workflowRefresh";
 
 import Link from "next/link";
@@ -153,7 +154,7 @@ function Row({ item }: { item: ReviewItem }) {
           >
             Confirm grouping
           </Button>
-          <Link href={`/supervisor/issues/${item.id}/cluster`} className="ui-button" data-variant="secondary">Split or merge</Link>
+          {isMovable(item.status) && <Link href={`/supervisor/issues/${item.id}/cluster`} className="ui-button" data-variant="secondary">Split or merge</Link>}
         </div>
         {act.isError && <ErrorState action="That action" problem={(act.error as ApiError)?.problem} />}
       </div>

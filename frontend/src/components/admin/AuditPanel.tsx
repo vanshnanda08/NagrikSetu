@@ -123,15 +123,15 @@ export default function AuditLogPage() {
     <WorkspaceShell title="Administration" links={ADMIN_VIEWS} current="/admin?view=audit">
       <div className="audit-heading flex flex-wrap items-center gap-4">
         <h2 className="text-heading">Audit log</h2>
+        <p className="audit-note text-dense text-ink-muted" style={{ maxWidth: "var(--measure-prose)" }}>
+        Every status change, escalation, moderation action and handover, newest first. Nothing here can be edited.
+      </p>
         <span className="ml-auto">
           <Button type="button" variant="secondary" onClick={() => void exportCsv()} disabled={exporting}>
             {exporting ? "Preparing…" : "Export CSV"}
           </Button>
         </span>
       </div>
-      <p className="mt-1 text-dense text-ink-muted" style={{ maxWidth: "var(--measure-prose)" }}>
-        Every status change, escalation, moderation action and handover, newest first. Nothing here can be edited.
-      </p>
 
       <form
         className="audit-filters mt-4 flex flex-wrap items-end gap-3"
@@ -181,7 +181,7 @@ export default function AuditLogPage() {
 
       {data && (
         <>
-          <p className="mt-4 text-meta text-ink-muted">
+          <p className="audit-count mt-4 text-meta text-ink-muted">
             {data.total === 0 ? "No entries match." : `${from.toLocaleString("en-IN")}–${to.toLocaleString("en-IN")} of ${data.total.toLocaleString("en-IN")} entries`}
           </p>
           {data.items.length > 0 && (
