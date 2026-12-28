@@ -1,9 +1,12 @@
 "use client";
 
+import { preloadMap } from "@/components/MapCanvas";
+import { useQueryClient } from "@tanstack/react-query";
+import { categoriesQuery } from "@/lib/queries";
 import { workflowRefresh } from "@/lib/workflowRefresh";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Bell, ClipboardList, LayoutDashboard, Flag, Inbox, Settings, UserRound, LogOut, LogIn, Menu, X, type LucideIcon } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -61,6 +64,30 @@ export function SiteHeader() {
     enabled: Boolean(session), staleTime: 30_000,
   });
   const unreadCount = unread.data?.unread ?? 0;
+
+  // The menu's pages are fetched ahead while there is a connection. On a phone the links are hidden until the menu is
+  // opened, which is too late to fetch a page once the connection has gone.
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const menuPages = [...new Set([...primaryLinks, ...accountLinks, { href: "/report" }].map(link => link.href))].join(" ");
+  useEffect(() => {
+    const fetchAhead = () => {
+      if (!navigator.onLine) return;
+      // "full" fetches the page and not only its outer frame, which some pages need in order to open offline.
+      for (const href of menuPages.split(" ")) router.prefetch(href, { kind: "full" } as Parameters<typeof router.prefetch>[1]);
+      // A report cannot be written without the list of problem types.
+      void queryClient.prefetchQuery(categoriesQuery);
+      // Nor can its location be chosen without the map's code, which otherwise loads when a map is first shown.
+      void preloadMap().catch(() => {});
+    };
+    // Not at once: what is on screen comes first.
+    const later = window.setTimeout(fetchAhead, 1_000);
+    window.addEventListener("online", fetchAhead);
+    return () => {
+      window.clearTimeout(later);
+      window.removeEventListener("online", fetchAhead);
+    };
+  }, [menuPages, router, queryClient]);
 
   useEffect(() => {
     if (!menu && !mobileOpen) return;

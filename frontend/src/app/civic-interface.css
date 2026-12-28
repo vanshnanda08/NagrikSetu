@@ -8,7 +8,8 @@
 /* Pages made of several cards sit straight on the page background. */
 .app-shell.open-page > .page-main { width: 100%; max-width: none !important; margin: 0; padding: 24px max(24px, calc((100% - 1360px) / 2)) 32px; background: none; border: 0; border-radius: 0; }
 .page-main h1 { font-size: var(--size-title); line-height: 1.25; font-weight: 600; letter-spacing: -.02em; text-wrap: balance; }
-.page-main :is(h1, h2, h3, p, dd, li) { overflow-wrap: anywhere; }
+.page-main :is(h1, h2, h3, p, dd, li, figcaption, .issue-row span) { overflow-wrap: anywhere; }
+.page-main :is(figure, .issue-row, .issue-row *) { min-width: 0; }
 .page-main :is(section, form, fieldset, .grid > *, .flex > *) { min-width: 0; }
 .page-main > h1 + p, .page-description { max-width: var(--measure-prose); color: var(--ink-muted); }
 .page-main a:where(:not(.issue-row, .ui-button, [aria-current], [class*="bg-"])) { color: var(--brand-primary); text-underline-offset: 3px; }

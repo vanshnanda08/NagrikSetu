@@ -11,7 +11,10 @@ public class IllegalTransitionException extends RuntimeException {
     private final IssueStatus to;
 
     public IllegalTransitionException(IssueStatus from, IssueStatus to) {
-        super("An issue cannot move from " + from + " to " + to);
+        super(from == to
+                ? "This complaint is already marked \"" + TransitionWords.of(from) + "\"."
+                : "A complaint marked \"" + TransitionWords.of(from) + "\" cannot be changed to \""
+                        + TransitionWords.of(to) + "\".");
         this.from = from;
         this.to = to;
     }

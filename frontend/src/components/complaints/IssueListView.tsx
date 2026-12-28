@@ -15,6 +15,7 @@ import { useCategories, useIssues, useWards } from "@/lib/queries";
 import { ISSUE_STATUSES, statusWord } from "@/lib/status";
 import { ageLabel } from "@/lib/format";
 import { pageOffset, showIssues } from "@/lib/issueFilters";
+import { uuidOrEmpty } from "@/lib/publicText";
 import type { ApiError } from "@/lib/api";
 
 /**
@@ -41,7 +42,7 @@ function IssueIndexInner() {
 
   const status = params.get("status") ?? "";
   const category = params.get("category") ?? "";
-  const ward = params.get("ward") ?? "";
+  const ward = uuidOrEmpty(params.get("ward"));
   const sort = params.get("sort") ?? "";
   const offset = pageOffset(params.get("offset"));
 
@@ -99,7 +100,9 @@ function IssueIndexInner() {
       {issues.isPending && !issues.data && <SkeletonIssueList rows={8} label="Loading issues" />}
 
       {issues.data && issues.data.items.length === 0 && (
-        filtersActive ? (
+        issues.data.total > 0 ? (
+          <EmptyState message="There is nothing on this page." actionLabel="Go to the first page" onAction={() => setOffset(0)} />
+        ) : filtersActive ? (
           <EmptyState message="No issues match these filters." actionLabel="Clear the filters" onAction={() => showIssues(new URLSearchParams())} />
         ) : (
           <EmptyState message="No issues yet." actionLabel="Report one" actionHref="/report" />

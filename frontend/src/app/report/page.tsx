@@ -24,7 +24,7 @@ import { useGeolocation } from "@/lib/useGeolocation";
 import { deviceId } from "@/lib/deviceId";
 import { useOnline } from "@/lib/useOnline";
 import { useRoomForMap } from "@/lib/useMediaQuery";
-import { uploadPhoto, CLOUDINARY_CONFIGURED } from "@/lib/uploadPhoto";
+import { uploadPhoto, CLOUDINARY_CONFIGURED, PhotoRefusedError } from "@/lib/uploadPhoto";
 import { ApiError } from "@/lib/api";
 import { submitReport } from "@/lib/submitReport";
 import { useSignIn } from "@/lib/signInDialog";
@@ -297,7 +297,7 @@ function ReportComposerForm() {
       setSubmittedRef(result.publicRef);
     } catch (e) {
       setUploadFraction(null);
-      if (!(e instanceof ApiError)) {
+      if (!(e instanceof ApiError) && !(e instanceof PhotoRefusedError)) {
         try {
           await saveForBackgroundDelivery();
           setHeld(true);
@@ -312,9 +312,23 @@ function ReportComposerForm() {
       setFailed(
         e instanceof ApiError
           ? (e.problem?.detail ?? "The report could not be sent.")
-          : "The report could not be sent. Your connection may have dropped.",
+          : e instanceof PhotoRefusedError ? e.message : "The report could not be sent. Your connection may have dropped.",
       );
     }
+  }
+
+  /** In a small laptop window the fields scroll inside the page, so a message can be below what is shown. */
+  function showHiddenProblem() {
+    requestAnimationFrame(() => {
+      const fields = formRef.current?.querySelector(".report-fields");
+      if (!fields) return;
+      const { top, bottom } = fields.getBoundingClientRect();
+      const hidden = [...fields.querySelectorAll('[role="alert"]')].find((message) => {
+        const box = message.getBoundingClientRect();
+        return box.top < top || box.bottom > bottom;
+      });
+      hidden?.scrollIntoView({ block: "nearest" });
+    });
   }
 
   if (held) return (
@@ -340,7 +354,7 @@ function ReportComposerForm() {
       </div>
 
       {/* No action attribute and no server post: an event handler, per §6. */}
-      <form ref={formRef} onSubmit={(event) => void handleSubmit(submitValues)(event)} noValidate className="report-form">
+      <form ref={formRef} onSubmit={(event) => void handleSubmit(submitValues, showHiddenProblem)(event)} noValidate className="report-form">
         {/*
           `lat`, `lng`, `accuracyM`, `manualPin`, `hasPhoto` and `categoryCode`
           are form values with no visible control, so they are held in form
@@ -368,7 +382,9 @@ function ReportComposerForm() {
             <section className="report-details">
               <h2 className="text-heading mb-3">Details</h2>
               
-              {categories.isPending && <LoadingState label="Loading categories" />}
+              {categories.isPending && (categories.fetchStatus === "paused"
+                ? <p role="status" className="text-dense">The list of problem types cannot load without a connection. Reconnect to choose one.</p>
+                : <LoadingState label="Loading categories" />)}
               {categories.isError && <ErrorState action="Loading categories" problem={(categories.error as ApiError)?.problem} onRetry={() => void categories.refetch()} />}
               {categories.data && (
                 <label className="flex flex-col gap-1">

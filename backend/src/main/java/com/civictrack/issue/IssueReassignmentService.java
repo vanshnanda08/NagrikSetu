@@ -74,6 +74,7 @@ public class IssueReassignmentService {
                 VALUES (?, ?, ?, ?, ?, ?, ?)
                 """, issueId, from, assigneeId, actor.id(), actor.role().name(), reason.strip(), Timestamp.from(now));
         notifications.workAssigned(issue, actor.id());
+        notifications.workTakenAway(issue, from, actor.id());
         return issue;
     }
 

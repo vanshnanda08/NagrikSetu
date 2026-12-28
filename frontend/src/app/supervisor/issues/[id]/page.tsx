@@ -18,10 +18,10 @@ import { absoluteDateTime, ageLabel, metres, reporters } from "@/lib/format";
 import { invalidateAfterModeration } from "@/lib/moderation";
 import { useCategories, useIssue } from "@/lib/queries";
 import { useSignIn } from "@/lib/signInDialog";
+import { useCanAct } from "@/lib/canAct";
+import { isMovable } from "@/lib/moderation";
 import type { ModerationEntry, ModerationResult, PublicIssue, PublicReport, WardOption } from "@/lib/types";
 
-/** Statuses in which an issue's grouping, ward or category may still be changed (mirrors ModerationService). */
-const MOVABLE = ["NEW", "ACKNOWLEDGED", "ASSIGNED", "IN_PROGRESS", "REOPENED"];
 const RECATEGORISABLE = ["NEW", "ACKNOWLEDGED"];
 const SETTLED = ["RESOLVED", "CLOSED", "REJECTED"];
 
@@ -40,6 +40,7 @@ export default function ModerateIssuePage({ params }: { params: Promise<{ id: st
   const { openSignIn } = useSignIn();
   const issue = useIssue(id);
   const isSupervisor = session?.role === "SUPERVISOR" || session?.role === "ADMIN";
+  const canAct = useCanAct(id, isSupervisor);
 
   if (initialising) {
     return (
@@ -85,13 +86,29 @@ export default function ModerateIssuePage({ params }: { params: Promise<{ id: st
     );
   }
 
+  if (canAct === undefined) {
+    return (
+      <PageShell>
+        <LoadingState label="Checking your access" />
+      </PageShell>
+    );
+  }
+  if (canAct === false) {
+    return (
+      <PageShell>
+        <h1 className="text-display">Moderate a complaint</h1>
+        <EmptyState message="This complaint belongs to another department or ward, so you cannot change it." actionLabel="Read the public record" actionHref={`/issues/${id}`} />
+      </PageShell>
+    );
+  }
+
   return <Moderate i={issue.data} />;
 }
 
 function Moderate({ i }: { i: PublicIssue }) {
   const { session } = useAuth();
   const qc = useQueryClient();
-  const movable = MOVABLE.includes(i.status);
+  const movable = isMovable(i.status);
   // The new category can belong to another department. This person may then no
   // longer open the complaint, so the tools leave the page before anything is
   // loaded again; otherwise the success is followed by permission errors.

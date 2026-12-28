@@ -6,6 +6,9 @@ const nextConfig: NextConfig = {
   // and infers a root from a stray package-lock.json in the home directory,
   // which changes how modules resolve depending on whose machine it is.
   turbopack: { root: path.join(__dirname) },
+  // How long the browser keeps a page it fetched ahead. The default is five minutes, after which a page opened without
+  // a connection shows the browser's own error. The pages hold no data: that is asked for separately.
+  experimental: { staleTimes: { static: 86_400 } },
   async redirects() {
     // Saved links reach the same functionality inside the consolidated screens.
     // Next.js carries the original query parameters into the destination.

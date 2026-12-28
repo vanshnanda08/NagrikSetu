@@ -16,7 +16,9 @@ import type { MapCanvasProps } from "./map/types";
  * composer renders a map only when GPS accuracy is too poor to trust, so on
  * the happy path Leaflet is never downloaded at all.
  */
-const MapCanvasInner = dynamic(() => import("./map/MapCanvasInner"), {
+export const preloadMap = () => import("./map/MapCanvasInner");
+
+const MapCanvasInner = dynamic(preloadMap, {
   ssr: false,
   loading: () => (
     <div

@@ -66,20 +66,20 @@ public class RateLimitService {
         // Peer first: once one address is refused it must not be able to fill
         // the bounded cache by cycling through arbitrary email strings.
         consume("login-peer:" + remoteAddress, 100, properties.loginWindow(),
-                "Too many sign-in attempts. Wait before trying again.");
+                "Too many sign-in attempts.");
         consume("login-account:" + identity,
                 properties.loginAttempts(), properties.loginWindow(),
-                "Too many sign-in attempts. Wait before trying again.");
+                "Too many sign-in attempts.");
     }
 
     public void checkSecurity(UUID userId) {
         consume("security:" + userId, 10, Duration.ofMinutes(15),
-                "Too many security attempts. Wait before trying again.");
+                "Too many security attempts.");
     }
 
     public void checkRegistration(String remoteAddress) {
         consume("registration-peer:" + remoteAddress, 20, Duration.ofHours(1),
-                "Too many registration attempts. Wait before trying again.");
+                "Too many registration attempts.");
     }
 
     private synchronized void consume(String key, long capacity, Duration window, String message) {

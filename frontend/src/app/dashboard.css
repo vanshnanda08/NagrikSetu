@@ -12,7 +12,15 @@
 .complaint-tracker-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .complaint-tracker-controls input { flex: 1 1 160px; min-width: 0; }
 .complaint-tracker-controls button { flex: 1 0 auto; }
-.complaint-tracker-result { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.complaint-tracker-result { position: relative; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.complaint-tracker-result > div:first-of-type { padding-right: 44px; }
+.complaint-tracker-close { position: absolute; top: 4px; right: -4px; min-width: 44px; min-height: 44px; border: 0; background: none; color: var(--ink-muted); font-size: 24px; line-height: 1; cursor: pointer; }
+/* On a laptop the result lies over the page instead of pushing it past the window. */
+@media (min-width: 1024px) {
+  .complaint-tracker:has(.complaint-tracker-result) { position: relative; z-index: 1100; }
+  .complaint-tracker-result { position: absolute; top: calc(100% + 8px); left: 0; right: 0; margin: 0; padding: 12px 16px; background: var(--surface-raised); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: var(--shadow-float); }
+  .complaint-tracker-close { right: 4px; }
+}
 .complaint-tracker-facts { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 8px; }
 .complaint-tracker-facts dt { color: var(--ink-muted); }
 .complaint-tracker-facts dd { margin: 4px 0 0; }
@@ -80,15 +88,15 @@
 .page-main .staff-workload-table th:first-child { text-align: left; }
 .staff-workload-table tfoot { font-weight: 600; }
 
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .dashboard-greeting:has(> .ui-button) { flex-direction: column; align-items: stretch; }
 }
 @media (min-width: 768px) {
-  .ui-button.phone-report { display: none; }
   .complaint-lines, .ward-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .my-reports .complaint-lines { grid-template-columns: minmax(0, 1fr); }
 }
 @media (min-width: 1024px) {
+  .ui-button.phone-report { display: none; }
   .recent-view { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px; }
   .recent-view .recent-controls { flex-wrap: nowrap; }
   .recent-view .recent-controls > :not(select) { flex: none; }

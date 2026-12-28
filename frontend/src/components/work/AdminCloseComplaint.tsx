@@ -6,7 +6,7 @@ import { Button } from "@/components/Button";
 import { ErrorState } from "@/components/ErrorState";
 import { useAuth } from "@/lib/auth";
 import { request, type ApiError } from "@/lib/api";
-import { validClosureReason, MIN_CLOSURE_REASON, MAX_CLOSURE_REASON } from "@/lib/adminClosure";
+import { validClosureReason, MIN_CLOSURE_REASON, MAX_CLOSURE_REASON, closureReasonLeft } from "@/lib/adminClosure";
 import type { IssueStatus } from "@/lib/status";
 import { invalidateAfterModeration } from "@/lib/moderation";
 
@@ -30,7 +30,7 @@ export function AdminCloseComplaint({ issueId, publicRef, status, onClosed }: { 
     <h3 className="text-heading">{early ? "Close before resolution" : "Close resolved complaint"}</h3>
     <p className="mt-2 text-dense text-ink-muted">{early ? "Administrative closure stops work and any pending verification. It does not record a resolved or verified repair." : "Closing ends the automatic reopening window."} Future reports start a new complaint. Reporters and followers are told, if they asked for updates.</p>
     <label className="mt-3 flex flex-col gap-1 text-meta">
-      Closure reason (at least 20 characters)
+      Closure reason (at least 20 characters{reason.trim() && closureReasonLeft(reason) ? `, ${closureReasonLeft(reason)} more needed` : ""})
       <span className="text-ink-muted">Shown publicly in the complaint’s history.</span>
       <textarea value={reason} onChange={event => setReason(event.target.value)} rows={3} minLength={MIN_CLOSURE_REASON} maxLength={MAX_CLOSURE_REASON} required disabled={close.isPending} className="border border-rule bg-surface-raised px-3 py-2 text-body" />
     </label>

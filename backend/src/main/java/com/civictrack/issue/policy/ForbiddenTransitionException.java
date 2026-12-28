@@ -20,7 +20,8 @@ public class ForbiddenTransitionException extends RuntimeException {
     private final IssueStatus to;
 
     public ForbiddenTransitionException(Role role, IssueStatus from, IssueStatus to) {
-        super(role + " may not move an issue from " + from + " to " + to);
+        super("Your account cannot change a complaint from \"" + TransitionWords.of(from)
+                + "\" to \"" + TransitionWords.of(to) + "\".");
         this.role = role;
         this.from = from;
         this.to = to;

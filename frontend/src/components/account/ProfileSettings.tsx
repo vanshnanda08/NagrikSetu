@@ -1,5 +1,6 @@
 "use client";
 
+import { cleanPhone } from "@/lib/publicText";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PageShell } from "@/components/PageShell";
@@ -35,7 +36,7 @@ const TYPE_COPY: Record<NotificationType, { title: string; detail: string }> = {
     title: "A citizen answered a question",
     detail: "When a reporter replies about a complaint you work on.",
   },
-  WORK_ASSIGNED: { title: "Work is assigned to you", detail: "When a complaint is given to you, or handed over from somebody else." },
+  WORK_ASSIGNED: { title: "Work is assigned to you", detail: "When a complaint is given to you, or handed from you to somebody else." },
 };
 
 /** These two are only ever sent to municipal staff. */
@@ -114,7 +115,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
         request<Profile>("/me/profile", {
           method: "PUT",
           token,
-          body: { fullName: fullName.trim(), phone: phone.trim() || null, mutedNotificationTypes: muted },
+          body: { fullName: fullName.trim(), phone: cleanPhone(phone) || null, mutedNotificationTypes: muted },
         }),
       ),
     onSuccess: (p) => {

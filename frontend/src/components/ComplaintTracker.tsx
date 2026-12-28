@@ -1,5 +1,6 @@
 "use client";
 
+import { looksLikeTicketNumber } from "@/lib/publicText";
 import { workflowRefresh } from "@/lib/workflowRefresh";
 
 import Link from "next/link";
@@ -36,11 +37,20 @@ export function ComplaintTracker() {
       : "We couldn’t check the complaint right now. Please try again."
     : null;
 
+  function closeResult() {
+    setSubmittedRef("");
+    document.getElementById("complaint-number")?.focus();
+  }
+
   function track(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const wanted = reference.trim().toUpperCase();
     if (!wanted) {
       setValidation("Enter the complaint number you received when you submitted your report.");
+      return;
+    }
+    if (!looksLikeTicketNumber(wanted)) {
+      setValidation("Complaint numbers look like CT-2026-000123. Check the number and try again.");
       return;
     }
     setValidation(null);
@@ -87,7 +97,8 @@ export function ComplaintTracker() {
       <div aria-live="polite" aria-busy={busy}>
         {busy && <p className="mt-2 text-meta text-ink-muted">Checking the latest complaint status…</p>}
         {issue && !lookup.isError && (
-          <div className="complaint-tracker-result">
+          <div className="complaint-tracker-result" onKeyDown={(event) => { if (event.key === "Escape") closeResult(); }}>
+            <button type="button" className="complaint-tracker-close" aria-label="Close the result" onClick={closeResult}>×</button>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <h3 className="text-dense font-semibold">{issue.categoryName} <span className="font-mono">{issue.publicRef}</span></h3>
               <StatusRule status={issue.status} />

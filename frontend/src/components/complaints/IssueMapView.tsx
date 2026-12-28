@@ -1,5 +1,6 @@
 "use client";
 
+import { uuidOrEmpty } from "@/lib/publicText";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useState } from "react";
 import { StatusRule } from "@/components/StatusRule";
@@ -37,7 +38,7 @@ function MapInner() {
 
   const status = params.get("status") ?? "";
   const category = params.get("category") ?? "";
-  const ward = params.get("ward") ?? "";
+  const ward = uuidOrEmpty(params.get("ward"));
   const categories = useCategories();
   const wards = useWards();
 

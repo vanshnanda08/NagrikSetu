@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sniffImageMime } from "./compressImage";
+import { sniffImageMime, UnsupportedImageError } from "./compressImage";
 
 describe("sniffImageMime", () => {
   it("trusts JPEG bytes rather than the declared type", async () => {
@@ -17,5 +17,12 @@ describe("sniffImageMime", () => {
     const webp = new Blob(["RIFF0000WEBP"]);
     await expect(sniffImageMime(png)).resolves.toBe("image/png");
     await expect(sniffImageMime(webp)).resolves.toBe("image/webp");
+  });
+});
+
+describe("the message for a file that cannot be used", () => {
+  it("does not say a broken .jpg is the wrong type", () => {
+    expect(new UnsupportedImageError("image/jpeg").message).toContain("could not be read as a photo");
+    expect(new UnsupportedImageError("text/plain").message).toContain("not a photo we can use");
   });
 });
