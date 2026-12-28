@@ -67,23 +67,24 @@ setting needs changing for this handover.
 
 ## Existing synthetic demonstration records
 
-Prefer a read-only tour of these labelled records. References and scenarios come
-from the 11 November generated/imported corpus and retained role checks, not a
-new production query. Scheduled lifecycle processing can advance current status;
-inspect the existing history instead of changing data to restore a staged state.
+Prefer a read-only tour of these labelled records. The sample records come from the
+data applied on 28 December 2026 (`thapar-demo-v3`), and each link was checked against
+the live site that day. Applying the sample data again replaces them, so update these
+links afterwards. Scheduled lifecycle processing can advance current status; inspect
+the existing history instead of changing data to restore a staged state.
 
 | Record | Useful demonstration |
 |---|---|
 | [CT-2026-000919](https://nagrik-setu-vn.vercel.app/issues/d30419d1-9755-45a7-bb85-a1e58f7a7727) | Previously authorized complete live citizen → assignment → repair → rejection/reopening → confirmation → administrator closure, recorded 11 November |
-| [CT-2026-D000002](https://nagrik-setu-vn.vercel.app/issues/f0ba79cf-f688-30a0-81db-261c6f42a18b) | Synthetic confirmed repair followed by administrator closure |
-| [CT-2026-D000003](https://nagrik-setu-vn.vercel.app/issues/60343d3f-f4db-37b3-85d4-9f6106ef9439) | Administrative early closure; explain why it is not a successful repair |
-| [CT-2026-D000007](https://nagrik-setu-vn.vercel.app/issues/1029d368-29c2-338f-9534-5741f3ed3806) | Reopened pothole and department-scoped work context; used in read-only acceptance checks |
-| [CT-2026-D000016](https://nagrik-setu-vn.vercel.app/issues/cf27a652-1ca1-3e8a-b6e9-d9c11a047bee) | Retained merged-away reference, redirect and grouping audit |
-| [CT-2026-D000049](https://nagrik-setu-vn.vercel.app/issues/ffcf313e-2131-3170-b9e1-964e5c099fc4) / [D000050](https://nagrik-setu-vn.vercel.app/issues/58a89e52-8a4d-3906-945b-9830f0a716ee) | Extent-cap pair: nearby reports do not always belong in one issue |
+| [CT-2026-D300032](https://nagrik-setu-vn.vercel.app/issues/b6e6fc5a-9554-38b1-8bb1-34bb9ff69fcf) | Synthetic confirmed repair followed by administrator closure |
+| [CT-2026-D300024](https://nagrik-setu-vn.vercel.app/issues/21f5b9c5-dd69-3378-9a4d-b8122d795c1c) | Administrative early closure; explain why it is not a successful repair |
+| [CT-2026-D300035](https://nagrik-setu-vn.vercel.app/issues/f63f5992-7285-32a7-933e-31d4cfa21737) | Blocked drain with three reports, reopened because the problem came back after the repair |
+| [CT-2026-D300050](https://nagrik-setu-vn.vercel.app/issues/844f472b-d2ff-381e-8b3b-9e23e5300c28) / [D300049](https://nagrik-setu-vn.vercel.app/issues/4392a4dc-595f-3a06-a9f1-575c654eae79) | A duplicate that a supervisor merged: the old reference still opens and names the complaint it joined |
+| [CT-2026-D300058](https://nagrik-setu-vn.vercel.app/issues/ba9a9e60-7ce9-3ad9-b873-2da46ceb3ab0) | Streetlight group joined with low confidence, waiting for a supervisor to check it |
 
-The [dataset record](THAPAR_DATASET.md) explains **50 issue records / 90 reports**,
-including the retained merge redirect, ten categories, actual service-ward checks,
-labelled synthetic evidence and scoped refresh/backup procedure. These are
+The [dataset record](THAPAR_DATASET.md) describes the **60 sample complaints from 75
+reports**: ten categories, labelled drawings as photos, and the backup and refresh
+steps. Complaints entered on the site itself are kept alongside them. These are
 illustrative Patiala/Thapar locations, not assertions about real street defects.
 
 ## Read-only presentation — 6–8 minutes
@@ -91,8 +92,8 @@ illustrative Patiala/Thapar locations, not assertions about real street defects.
 1. Show the public dashboard, issue list/map, ward/department context and
    complaint-number tracking. Explain the difference between a report and issue.
 2. Open a synthetic ticket and its cluster inspector: member observations,
-   accuracy, centroid, grouping decision and any review flag. Use the extent pair
-   and merge redirect above to explain limits and moderation history.
+   accuracy, centroid, grouping decision and any review flag. Use the flagged
+   streetlight group and the merged pair above to explain checks and moderation history.
 3. Sign in with an authorized existing supervisor account, show Complaints →
    Assignments/Needs review/Team performance, and explain scope and crew routing.
    Do not acknowledge, assign or commit moderation changes on the hosted demo.
