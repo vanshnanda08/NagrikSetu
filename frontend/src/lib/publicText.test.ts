@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanPhone, groupingDistance, looksLikeTicketNumber, nearPlace, uuidOrEmpty } from "./publicText";
+import { cleanPhone, crashMessage, groupingDistance, isTicketAddress, looksLikeTicketNumber, nearPlace, uuidOrEmpty } from "./publicText";
 
 describe("public page wording and inputs", () => {
   it("does not say near twice", () => {
@@ -30,5 +30,16 @@ describe("public page wording and inputs", () => {
     expect(groupingDistance("NEW_ISSUE", "272 m")).toEqual({ text: "First report", showAllowed: false });
     expect(groupingDistance("SPLIT_LOW_CONF", "40 m").text).toBe("40 m from another complaint of this kind");
     expect(groupingDistance("MERGED", "7 m")).toEqual({ text: "7 m from the middle at the time", showAllowed: true });
+  });
+
+  it("knows a ticket number from an id in the address", () => {
+    expect(isTicketAddress("CT-2026-000926")).toBe(true);
+    expect(isTicketAddress("ct-2026-d000007")).toBe(true);
+    expect(isTicketAddress("3433fa21-4ff9-44c3-a6ef-69f4ccdf50ed")).toBe(false);
+  });
+
+  it("does not blame the site for a page that failed without a connection", () => {
+    expect(crashMessage(false)).toContain("offline");
+    expect(crashMessage(true)).toContain("our side");
   });
 });

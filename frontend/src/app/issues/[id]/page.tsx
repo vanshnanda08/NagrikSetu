@@ -16,8 +16,8 @@ import { LoadingState } from "@/components/LoadingState";
 import { useIssue, useIssueHistory, useIssueReports } from "@/lib/queries";
 import { STATUS, isOverdue } from "@/lib/status";
 import { absoluteDateTime, ageLabel, reporters } from "@/lib/format";
-import type { PublicHistoryEntry, PublicReport } from "@/lib/types";
-import { isUnknownTicket, type ApiError } from "@/lib/api";
+import type { PublicHistoryEntry, PublicIssue, PublicReport } from "@/lib/types";
+import { isUnknownTicket, type ApiError, request } from "@/lib/api";
 import { canCloseComplaint } from "@/lib/adminClosure";
 import { useAuth } from "@/lib/auth";
 import { IssueEngagement } from "@/components/IssueEngagement";
@@ -28,7 +28,9 @@ import { SectionTabs } from "@/components/SectionTabs";
 import { useSignIn } from "@/lib/signInDialog";
 import { ticketWorkReturn } from "@/lib/navigation";
 import { useCanAct } from "@/lib/canAct";
-import { nearPlace } from "@/lib/publicText";
+import { isTicketAddress, nearPlace } from "@/lib/publicText";
+import { useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 
 /**
  * Issue detail (blueprint §3.6): everything publicly known about one work item.
@@ -38,7 +40,42 @@ import { nearPlace } from "@/lib/publicText";
  * has no name and no id to render -- so this screen could not leak one if it
  * tried, which is the right place for that guarantee to live.
  */
-export default function IssueDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ returnTo?: string | string[] }> }) {
+type PageProps = { params: Promise<{ id: string }>; searchParams: Promise<{ returnTo?: string | string[] }> };
+
+export default function IssuePage(props: PageProps) {
+  const { id } = use(props.params);
+  return isTicketAddress(id) ? <ByTicketNumber reference={id.toUpperCase()} /> : <IssueDetailPage {...props} />;
+}
+
+/** Looks the number up and moves to the complaint's own address. */
+function ByTicketNumber({ reference }: { reference: string }) {
+  const router = useRouter();
+  const found = useQuery({
+    queryKey: ["public-complaint-tracking", reference],
+    queryFn: ({ signal }) => request<PublicIssue>(`/public/issues/by-ref/${reference}`, { signal }),
+    retry: false,
+  });
+  const id = found.data?.id;
+  useEffect(() => { if (id) router.replace(`/issues/${id}`); }, [id, router]);
+  const error = found.error as ApiError | null;
+  return (
+    <PageShell>
+      {error?.status === 404 ? (
+        <>
+          <h1 className="text-display">No such ticket</h1>
+          <p className="mt-3 text-body">No complaint has the number {reference}. It may have been typed slightly wrong.</p>
+          <p className="mt-4"><Link href="/issues" className="text-body underline text-ink">Search the issue index</Link></p>
+        </>
+      ) : error ? (
+        <ErrorState action="Looking up this ticket" problem={error.problem} onRetry={() => void found.refetch()} />
+      ) : (
+        <LoadingState label="Loading issue" />
+      )}
+    </PageShell>
+  );
+}
+
+function IssueDetailPage({ params, searchParams }: PageProps) {
   const { id } = use(params);
   const backToWork = ticketWorkReturn(use(searchParams).returnTo);
   const issue = useIssue(id);

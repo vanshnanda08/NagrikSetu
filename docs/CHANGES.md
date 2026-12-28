@@ -302,5 +302,11 @@ It uses the same rule as every action. No database change.
 
 **Checks:** `npm run post-release` in `tools/` (also in CI), and unit and integration tests for the rules.
 
-**Not changed:** after tracking a complaint the dashboard grows past one laptop window; offline, opening a page for the
-first time from the menu can show the browser's error page; the previous holder of a job is not told about a handover.
+**Added after that, the same day:**
+
+| Where | Was | Now |
+|---|---|---|
+| Dashboard | A tracked complaint pushed the page past a laptop window | The result lies over the page and can be closed |
+| Offline | A menu page not opened before showed the browser's error page | Menu pages, the problem types and the map code are fetched ahead, so menu pages open (their data, and other pages, still need a connection) |
+| Handover | Only the new person was told | The previous person is told too |
+| Wording | Field names in messages, no waiting time for too many tries, "Try again" on a refusal, a server error called a lost connection, a ticket number in the address called unknown | Fixed; the closure box also says how many characters are still needed |

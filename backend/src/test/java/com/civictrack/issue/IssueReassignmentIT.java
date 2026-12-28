@@ -212,11 +212,12 @@ class IssueReassignmentIT extends IntegrationTestBase {
     }
 
     @Test
-    @DisplayName("the person who gets the work is told, for a first assignment and for a handover")
+    @DisplayName("both people are told about a handover, and the new one about a first assignment")
     void tellsTheNewPerson() throws Exception {
         assertThat(told()).containsExactly(first.getId());
         reassign(boss, second, REASON).andExpect(status().isOk());
         assertThat(told()).containsExactly(first.getId(), second.getId());
+        assertThat(handedOver()).containsExactly(first.getId());
         assertThat(jdbc.queryForList("SELECT title || body FROM notifications WHERE type = 'WORK_ASSIGNED'", String.class))
                 .allSatisfy(text -> assertThat(text).contains(issue.getPublicRef()).doesNotContain(REASON));
 
@@ -224,10 +225,18 @@ class IssueReassignmentIT extends IntegrationTestBase {
         reassign(boss, second, REASON).andExpect(status().isConflict());
         reassign(boss, boss, "I will do this one myself today").andExpect(status().isOk());
         assertThat(told()).hasSize(2);
+        // The person it was taken from still hears about it.
+        assertThat(handedOver()).containsExactly(first.getId(), second.getId());
     }
 
     private List<UUID> told() {
-        return jdbc.queryForList("SELECT user_id FROM notifications WHERE type = 'WORK_ASSIGNED' ORDER BY id", UUID.class);
+        return jdbc.queryForList("SELECT user_id FROM notifications WHERE type = 'WORK_ASSIGNED'"
+                + " AND title LIKE 'Assigned to you:%' ORDER BY id", UUID.class);
+    }
+
+    private List<UUID> handedOver() {
+        return jdbc.queryForList("SELECT user_id FROM notifications WHERE type = 'WORK_ASSIGNED'"
+                + " AND title LIKE 'Handed over:%' ORDER BY id", UUID.class);
     }
 
     private void reopen() {

@@ -1,5 +1,6 @@
 "use client";
 
+import { crashMessage } from "@/lib/publicText";
 import { useEffect } from "react";
 import Link from "next/link";
 import { PageShell } from "@/components/PageShell";
@@ -27,7 +28,7 @@ export default function ErrorPage({
     <PageShell>
       <h1 className="text-display">Something went wrong</h1>
       <p className="mt-3 text-body" style={{ maxWidth: "var(--measure-prose)" }}>
-        This page failed to load. That is a fault on our side, not something you did. If you were
+        {crashMessage(typeof navigator === "undefined" || navigator.onLine)} If you were
         composing a report, it has not been lost: your photo and details are still held, and you can
         carry on from the report page.
       </p>

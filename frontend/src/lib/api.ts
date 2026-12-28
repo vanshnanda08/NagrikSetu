@@ -70,6 +70,8 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     } catch {
       problem = null;
     }
+    // The host's 502, 503 and 504 mean the server is waking; a bare 500 means it answered and failed.
+    if (!problem && res.status === 500) problem = { status: 500, title: "Server error", detail: "Something went wrong on the server. Try again in a moment." };
     const failure = new ApiError(res.status, problem);
     if (watching) {
       if (isUnreachable(failure)) markWaking();

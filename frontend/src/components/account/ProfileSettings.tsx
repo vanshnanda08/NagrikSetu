@@ -36,7 +36,7 @@ const TYPE_COPY: Record<NotificationType, { title: string; detail: string }> = {
     title: "A citizen answered a question",
     detail: "When a reporter replies about a complaint you work on.",
   },
-  WORK_ASSIGNED: { title: "Work is assigned to you", detail: "When a complaint is given to you, or handed over from somebody else." },
+  WORK_ASSIGNED: { title: "Work is assigned to you", detail: "When a complaint is given to you, or handed from you to somebody else." },
 };
 
 /** These two are only ever sent to municipal staff. */

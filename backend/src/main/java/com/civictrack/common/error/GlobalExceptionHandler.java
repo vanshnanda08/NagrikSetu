@@ -38,9 +38,31 @@ public class GlobalExceptionHandler {
 
     private static final String BASE = "https://civictrack.example/problems/";
 
+    /** A refused field as a sentence. Our own messages already name it; the standard ones ("must ...") do not. */
+    static String sentence(String field, String message) {
+        String text = message == null ? "is not valid" : message;
+        if (text.startsWith("must ") || text.startsWith("is ")) {
+            text = field.replaceAll("([a-z])([A-Z])", "$1 $2").toLowerCase(java.util.Locale.ROOT) + " " + text;
+        }
+        text = Character.toUpperCase(text.charAt(0)) + text.substring(1);
+        return text.endsWith(".") ? text : text + ".";
+    }
+
+    /** Says how long the wait is, unless the message already says to retry soon. */
+    static String withWait(String message, long seconds) {
+        if (message.contains("shortly")) {
+            return message;
+        }
+        long minutes = Math.max(1, (seconds + 59) / 60);
+        String wait = minutes == 1 ? "a minute"
+                : minutes < 90 ? "about " + minutes + " minutes" : "about " + ((minutes + 30) / 60) + " hours";
+        return message + " Try again in " + wait + ".";
+    }
+
     @ExceptionHandler(com.civictrack.abuse.RateLimitExceededException.class)
     ResponseEntity<ProblemDetail> onRateLimit(com.civictrack.abuse.RateLimitExceededException ex) {
-        ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage());
+        ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS,
+                withWait(ex.getMessage(), ex.retryAfterSeconds()));
         pd.setType(URI.create(BASE + "rate-limit-exceeded"));
         pd.setTitle("Too many requests");
         pd.setProperty("retryAfterSeconds", ex.retryAfterSeconds());
@@ -288,8 +310,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ProblemDetail onValidationFailure(MethodArgumentNotValidException ex) {
         String detail = ex.getBindingResult().getFieldErrors().stream()
-                .map(fe -> fe.getField() + ": " + fe.getDefaultMessage())
-                .collect(Collectors.joining("; "));
+                .map(fe -> sentence(fe.getField(), fe.getDefaultMessage()))
+                .collect(Collectors.joining(" "));
         ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, detail);
         pd.setType(URI.create(BASE + "validation-failed"));
         pd.setTitle("Request validation failed");

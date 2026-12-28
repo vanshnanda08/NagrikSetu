@@ -35,7 +35,8 @@ export function ErrorState({ action, problem, onRetry, retryLabel = "Try again" 
           The server may still be starting, or your connection may have dropped. Nothing was lost.
         </p>
       )}
-      {onRetry && (
+      {/* Asking again cannot help when the answer was that this account may not. */}
+      {onRetry && problem?.status !== 403 && (
         <div className="mt-4">
           <Button variant="secondary" onClick={onRetry}>
             {retryLabel}

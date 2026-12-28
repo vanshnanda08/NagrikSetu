@@ -125,12 +125,16 @@ export function useBbox(params: BboxParams | null) {
   });
 }
 
+/** Kept for as long as the tab is open, so that a report can be written after the connection has gone. */
+export const categoriesQuery = {
+  queryKey: keys.categories(),
+  queryFn: () => request<Category[]>("/categories"),
+  staleTime: REFERENCE_STALE,
+  gcTime: Infinity,
+};
+
 export function useCategories() {
-  return useQuery({
-    queryKey: keys.categories(),
-    queryFn: () => request<Category[]>("/categories"),
-    staleTime: REFERENCE_STALE,
-  });
+  return useQuery(categoriesQuery);
 }
 
 /** Wards with their outlines, which are too heavy to load where only names are needed. */

@@ -153,6 +153,58 @@ const checks = {
       await context.close();
     }
   },
+  async 'a tracked complaint does not push the dashboard past a laptop window'() {
+    const { page } = await open();
+    await page.goto(`${APP}/dashboard`);
+    await page.getByRole('heading', { level: 1 }).first().waitFor();
+    await page.waitForLoadState('networkidle').catch(() => {});
+    const height = () => page.evaluate(() => document.documentElement.scrollHeight);
+    const before = await height();
+    const box = page.locator('#complaint-number');
+    await box.fill(issue.publicRef);
+    await box.press('Enter');
+    await expect(page.locator('.complaint-tracker-result')).toBeInViewport({ ratio: 1 });
+    assert.equal(await height(), before);
+    await page.getByRole('button', { name: 'Close the result' }).click();
+    await expect(page.locator('.complaint-tracker-result')).toHaveCount(0);
+  },
+  async 'offline, a menu page opened for the first time still opens'() {
+    for (const [name, heading] of [['Report a problem', 'Report a problem'], ['Explore issues', 'Explore issues']]) {
+      const { context, page } = await open({ width: 390, height: 844 });
+      // The browser keeps a fetched page for five minutes unless told otherwise, so look later than that.
+      await context.clock.install();
+      await page.goto(`${APP}/dashboard`);
+      await page.getByRole('heading', { level: 1 }).first().waitFor();
+      await page.waitForLoadState('networkidle').catch(() => {});
+      await page.waitForTimeout(1500);
+      await context.clock.fastForward('10:00');
+      await context.setOffline(true);
+      await page.getByRole('button', { name: /menu/i }).click();
+      await page.locator('#site-nav').getByRole('link', { name: heading }).click();
+      await page.waitForURL(name === 'Report a problem' ? '**/report' : '**/issues');
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await expect(page.getByText('Something went wrong')).toHaveCount(0);
+      if (name === 'Report a problem') await expect(page.getByRole('combobox', { name: /What is the problem/ })).toBeVisible();
+      await context.close();
+    }
+  },
+  async 'a ticket number in the address opens the complaint'() {
+    const { page } = await open();
+    await page.goto(`${APP}/issues/${issue.publicRef}`);
+    await page.waitForURL(`**/issues/${issue.id}`);
+  },
+  async 'a refusal has no Try again, and a server error is not called a lost connection'() {
+    const { context, page } = await open();
+    const list = /\/public\/issues\?/;
+    await context.route(list, (route) => route.fulfill({ status: 403, json: { status: 403, detail: 'Not for this account.' }, headers: ANY_ORIGIN }));
+    await page.goto(`${APP}/issues`);
+    await expect(page.getByText('Not for this account.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+    await context.unroute(list);
+    await context.route(list, (route) => route.fulfill({ status: 500, body: '', headers: ANY_ORIGIN }));
+    await page.reload();
+    await expect(page.getByText('Something went wrong on the server')).toBeVisible({ timeout: 30_000 });
+  },
   async 'moderation tools are not offered to another department'() {
     const { context, page } = await open({ role: 'SUPERVISOR' });
     await answer(context, `/issues/${issue.id}/access`, { canAct: false });

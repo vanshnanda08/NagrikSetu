@@ -138,6 +138,21 @@ public class NotificationService {
                 "This complaint is now yours to fix. Open it to see the place, the photos and the deadline.");
     }
 
+    /**
+     * Tells the person a job was handed away from. It is the same type as being given work, so that one preference covers
+     * both, and it never says why: the reason is for the staff log.
+     */
+    public void workTakenAway(Issue issue, UUID previous, UUID takenBy) {
+        if (previous == null || previous.equals(takenBy) || previous.equals(issue.getAssignedTo())) {
+            return;
+        }
+        String what = categories.findById(issue.getCategoryCode())
+                .map(Category::getDisplayName).orElse("Issue");
+        send(List.of(previous), issue, NotificationType.WORK_ASSIGNED,
+                "Handed over: " + what + " " + issue.getPublicRef(),
+                "This complaint was given to somebody else. You no longer need to work on it.");
+    }
+
     /** Used by the clarification thread, which is not itself a status transition. */
     public void sendDirect(List<UUID> userIds, Issue issue, NotificationType type,
                            String title, String body) {

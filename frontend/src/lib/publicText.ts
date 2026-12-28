@@ -29,3 +29,15 @@ export function groupingDistance(decision: string, distance: string | null): { t
   if (decision.startsWith("SPLIT_")) return { text: `${distance} from another complaint of this kind`, showAllowed: true };
   return { text: `${distance} from the middle at the time`, showAllowed: true };
 }
+
+/** A ticket number where the address expects an id, as when somebody types what they were given. */
+export function isTicketAddress(value: string): boolean {
+  return /^CT-\d{4}-[A-Z]?\d{6}$/i.test(value);
+}
+
+/** What the crash screen says. Without a connection, the fault is not the site's. */
+export function crashMessage(online: boolean): string {
+  return online
+    ? "This page failed to load. That is a fault on our side, not something you did."
+    : "This page could not load because you are offline. Reconnect, then try again.";
+}
