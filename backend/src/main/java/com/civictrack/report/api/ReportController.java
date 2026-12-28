@@ -27,7 +27,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * The ingest endpoint.
+ * Receives report submissions, verifies the hosted photo, and returns a tracking receipt.
  *
  * <p>Accepts JSON carrying an already-hosted {@code photoUrl}. The browser
  * uploads directly to Cloudinary; this controller verifies the evidence before

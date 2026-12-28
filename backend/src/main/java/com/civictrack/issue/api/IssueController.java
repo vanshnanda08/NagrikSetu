@@ -1,7 +1,10 @@
 package com.civictrack.issue.api;
 
 import com.civictrack.issue.IssueLifecycleService;
+import com.civictrack.issue.IssueReassignmentService;
 import com.civictrack.issue.dto.AssignRequest;
+import com.civictrack.issue.dto.AssignmentDto;
+import com.civictrack.issue.dto.ReassignRequest;
 import com.civictrack.issue.dto.CloseRequest;
 import com.civictrack.issue.dto.IssueDto;
 import com.civictrack.issue.dto.RejectRequest;
@@ -43,6 +46,7 @@ import java.util.UUID;
 public class IssueController {
 
     private final IssueLifecycleService lifecycle;
+    private final IssueReassignmentService reassignments;
     private final com.civictrack.media.PhotoEvidenceService photos;
 
     @GetMapping("/{id}")
@@ -65,6 +69,22 @@ public class IssueController {
                            @Valid @RequestBody AssignRequest body,
                            @AuthenticationPrincipal Jwt jwt) {
         return IssueDto.from(lifecycle.assign(id, actor(jwt), body.assigneeId(), body.note()));
+    }
+
+    /** Hands assigned or started work to somebody else. The status does not change. */
+    @PostMapping("/{id}/reassign")
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN') and @issueGuard.canAct(#id, authentication)")
+    public IssueDto reassign(@PathVariable UUID id,
+                             @Valid @RequestBody ReassignRequest body,
+                             @AuthenticationPrincipal Jwt jwt) {
+        return IssueDto.from(reassignments.reassign(id, actor(jwt), body.assigneeId(), body.reason()));
+    }
+
+    /** Who does the work, who it was escalated to and every handover, by name. Staff only. */
+    @GetMapping("/{id}/assignment")
+    @PreAuthorize("hasAnyRole('STAFF','SUPERVISOR','ADMIN') and @issueGuard.canAct(#id, authentication)")
+    public AssignmentDto assignment(@PathVariable UUID id) {
+        return reassignments.assignment(id);
     }
 
     @PostMapping("/{id}/start")

@@ -117,14 +117,15 @@ public class IssueLifecycleService {
         // paging returns a full page of things the caller may actually act on.
         UUID departmentId = actor.isAdmin() ? null : actor.departmentId();
         UUID wardId = actor.isAdmin() ? null : actor.wardId();
-        UUID assignedTo = tab == QueueTab.MINE ? actor.id() : null;
+        // Work given to me, and late work that was escalated to me.
+        UUID mine = tab == QueueTab.MINE ? actor.id() : null;
         boolean unassignedOnly = tab == QueueTab.UNASSIGNED;
         boolean toAssignOnly = tab == QueueTab.TO_ASSIGN;
         boolean readyToCloseOnly = tab == QueueTab.READY_TO_CLOSE;
         if (readyToCloseOnly && !actor.isAdmin()) {
             throw new org.springframework.security.access.AccessDeniedException("Only administrators can access the closure queue.");
         }
-        return issues.findQueueRows(departmentId, wardId, actor.isAdmin(), actor.role() == com.civictrack.user.Role.SUPERVISOR, actor.id(), assignedTo, unassignedOnly,
+        return issues.findQueueRows(departmentId, wardId, actor.isAdmin(), actor.role() == com.civictrack.user.Role.SUPERVISOR, actor.id(), mine, unassignedOnly,
                                     toAssignOnly, readyToCloseOnly, sort.value(), limit, offset);
     }
 

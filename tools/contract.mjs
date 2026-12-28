@@ -48,6 +48,7 @@ const checks = [
   ['MyReportsPage',   await j('/me/reports?limit=1', citizenTok)],
   ['QueueRow',        staffQueue[0]],
   ['StaffIssue',      await j(`/issues/${staffQueue[0]?.id ?? issue.id}`, sup)],
+  ['Assignment',      await j(`/issues/${staffQueue[0]?.id ?? issue.id}/assignment`, sup)],
   ['NotificationPage', await j('/me/notifications', sup)],
   ['VerificationView', await j(`/me/verifications/${issue.id}`, sup)],
   ['DepartmentAccountability', (await j('/dashboard/departments'))[0]],

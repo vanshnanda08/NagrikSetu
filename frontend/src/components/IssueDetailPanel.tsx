@@ -7,7 +7,7 @@ import { Photo } from "@/components/Photo";
 import { StatusRule } from "@/components/StatusRule";
 import { DeadlineCountdown } from "@/components/DeadlineCountdown";
 import { useIssueHistory, useIssueReports } from "@/lib/queries";
-import { STATUS, statusWord, isOverdue } from "@/lib/status";
+import { STATUS, statusWord } from "@/lib/status";
 import { absoluteDateTime, metres } from "@/lib/format";
 import type { PublicIssue } from "@/lib/types";
 
@@ -42,7 +42,6 @@ export function IssueDetailPanel({
   // report is the one that created it, so its photo is the one to show.
   const reports = useIssueReports(issue.id);
   const first = reports.data?.[0];
-  const overdue = isOverdue(issue.status, issue.effectiveDeadline);
 
   return (
     <aside
@@ -68,7 +67,7 @@ export function IssueDetailPanel({
         )}
       </div>
 
-      <StatusRule status={issue.status} overdue={overdue} audience="public" />
+      <StatusRule status={issue.status} />
       <AdministrativeClosureNotice status={issue.status} resolvedAt={issue.resolvedAt} />
 
       <Photo
@@ -84,17 +83,18 @@ export function IssueDetailPanel({
         <Row k="Ward" v={issue.wardName} />
         {first?.landmark && <Row k="Landmark" v={first.landmark} />}
         {issue.departmentName && <Row k="Department" v={issue.departmentName} />}
-        <Row
-          k="Deadline"
-          v={
-            <DeadlineCountdown
-              status={issue.status}
-              effectiveDeadline={issue.effectiveDeadline}
-              pausedSeconds={issue.pausedSeconds}
-              resolvedAt={issue.resolvedAt}
-            />
-          }
-        />
+        {issue.status !== "REJECTED" && (
+          <Row
+            k="Deadline"
+            v={
+              <DeadlineCountdown
+                status={issue.status}
+                effectiveDeadline={issue.effectiveDeadline}
+                resolvedAt={issue.resolvedAt}
+              />
+            }
+          />
+        )}
         <Row
           k="Reported by"
           v={

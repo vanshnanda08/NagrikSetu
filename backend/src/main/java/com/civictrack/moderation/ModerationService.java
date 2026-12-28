@@ -36,9 +36,8 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Supervisor moderation: the designed escape hatch for leader clustering's
- * known weakness (see {@code ClusteringService}). Four actions, each one
- * transaction, each one logged permanently in {@code moderation_actions}.
+ * Lets supervisors review flagged groups, correct their reports, and record the changes.
+ * Each write action runs in a transaction and is recorded in {@code moderation_actions}.
  *
  * <ul>
  *   <li><b>confirm</b> -- the automatic grouping was right; clear the flag.</li>
@@ -47,6 +46,8 @@ import java.util.UUID;
  *   <li><b>merge</b> -- two issues are one problem; move every report of one
  *       into the other.</li>
  *   <li><b>recategorise</b> -- the citizen picked the wrong category.</li>
+ *   <li><b>reassign ward</b> -- correct which ward owns the issue.</li>
+ *   <li><b>redact</b> -- hide report text from the public view.</li>
  * </ul>
  *
  * <p><b>No report is ever deleted.</b> Reports move between issues and keep
@@ -179,11 +180,12 @@ public class ModerationService {
 
     /** What merging {@code sourceId} into {@code targetId} would produce. Reads only. */
     @Transactional(readOnly = true)
-    public ClusterRecomputer.ClusterGeometry previewMerge(UUID targetId, UUID sourceId) {
+    public MergePlan previewMerge(UUID targetId, UUID sourceId) {
         Issue target = load(targetId);
         Issue source = load(sourceId);
         requireMergeable(target, source);
-        return recomputer.compute(membersOf(target, source));
+        return new MergePlan(recomputer.compute(membersOf(target, source)),
+                category(target.getCategoryCode()).extentCapM());
     }
 
     /**
@@ -197,9 +199,13 @@ public class ModerationService {
      * <p>The target keeps the higher escalation level and reopen count of the
      * two. A merge folds two records of one problem together; it must not be a
      * way to shed an escalation that either of them had earned.
+     *
+     * <p>A group wider than its category allows is refused unless the supervisor
+     * says they have seen the distance ({@code confirmFar}). Ingest never builds
+     * such a group, and a merge cannot be undone in one step.
      */
     @Transactional
-    public Issue merge(UUID targetId, UUID sourceId, Actor actor, String note) {
+    public Issue merge(UUID targetId, UUID sourceId, Actor actor, String note, boolean confirmFar) {
         Instant now = clock.instant();
         if (targetId.equals(sourceId)) {
             throw new ModerationRefusedException("An issue cannot be merged into itself.");
@@ -216,6 +222,14 @@ public class ModerationService {
         Map<String, Object> before = Map.of("target", snapshot(target), "source", snapshot(source));
         List<Report> sourceReports = reports.findByIssueIdOrderByCreatedAtAsc(source.getId());
         ClusterRecomputer.ClusterGeometry merged = recomputer.compute(membersOf(target, source));
+        MergePlan plan = new MergePlan(merged, category.extentCapM());
+        if (plan.tooFar() && !confirmFar) {
+            throw new ModerationRefusedException(
+                    "These reports would be up to " + Math.round(merged.extentM())
+                    + " m from the middle of the group. This category normally allows "
+                    + Math.round(plan.extentCapM())
+                    + " m. Confirm that they are the same problem before merging.");
+        }
 
         // Close the source out first; see the method comment.
         source.setMergedIntoId(target.getId());
@@ -234,6 +248,9 @@ public class ModerationService {
         source.setUpdatedAt(now);
 
         recomputer.apply(target, merged);
+        if (source.getEscalationLevel() > target.getEscalationLevel() && source.getEscalatedTo() != null) {
+            target.setEscalatedTo(source.getEscalatedTo());
+        }
         target.setEscalationLevel(Math.max(target.getEscalationLevel(), source.getEscalationLevel()));
         target.setReopenCount(Math.max(target.getReopenCount(), source.getReopenCount()));
         target.clearReview();
@@ -244,6 +261,10 @@ public class ModerationService {
         detail.put("moved", moved);
         detail.put("before", before);
         detail.put("after", snapshot(target));
+        if (plan.tooFar()) {
+            detail.put("confirmedBeyondLimit", true);
+            detail.put("extentCapM", plan.extentCapM());
+        }
         record(ModerationActionType.MERGE, target.getId(), source.getId(), actor, detail, note, now);
 
         log.info("Issue {} merged into {} by {}: {} report(s) moved",
@@ -552,6 +573,13 @@ public class ModerationService {
     /** Both sides of a split, as they would be. */
     public record SplitPlan(ClusterRecomputer.ClusterGeometry remaining,
                             ClusterRecomputer.ClusterGeometry created) {
+    }
+
+    /** A merge as it would be, and the widest group its category normally allows. */
+    public record MergePlan(ClusterRecomputer.ClusterGeometry merged, double extentCapM) {
+        public boolean tooFar() {
+            return merged.extentM() > extentCapM;
+        }
     }
 
     public record SplitResult(Issue original, Issue created) {

@@ -100,7 +100,11 @@ class IssueConcurrentActionIT extends IntegrationTestBase {
         assertThat(json.readTree(result.winner().getResponse().getContentAsString()).get("assignedTo").asText())
                 .isEqualTo(after.getAssignedTo().toString());
         assertSingleHistory(issue.getId(), IssueStatus.ASSIGNED, result.winnerBody().get("note"));
-        assertThat(notificationCount(issue.getId())).isZero();
+        // Only the winning assignee is told; the losing request's message rolled back with it.
+        assertThat(notificationCount(issue.getId())).isEqualTo(1);
+        assertThat(jdbc.queryForObject(
+                "SELECT user_id FROM notifications WHERE issue_id=? AND type='WORK_ASSIGNED'",
+                java.util.UUID.class, issue.getId())).isEqualTo(after.getAssignedTo());
     }
 
     @Test
@@ -123,7 +127,8 @@ class IssueConcurrentActionIT extends IntegrationTestBase {
         assertThat(after.getResolutionPhotoUrl()).isEqualTo(result.winnerBody().get("proofPhotoUrl"));
         assertThat(after.getResolutionNote()).isEqualTo(result.winnerBody().get("note"));
         assertSingleHistory(issue.getId(), IssueStatus.PENDING_VERIFICATION, result.winnerBody().get("note"));
-        assertThat(notificationCount(issue.getId())).isEqualTo(1);
+        // The earlier assignment's one message to the crew, and one request to the citizen.
+        assertThat(notificationCount(issue.getId())).isEqualTo(2);
         assertThat(jdbc.queryForObject("""
                 SELECT count(*) FROM notifications
                 WHERE issue_id=? AND user_id=? AND type='VERIFY_REQUESTED'

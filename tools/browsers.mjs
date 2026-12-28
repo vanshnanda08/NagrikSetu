@@ -10,11 +10,11 @@ import { APP } from './http.mjs';
 
 const app = process.env.BROWSERS_APP ?? APP;
 const routes = [
-  ['/dashboard', 'Complaint Dashboard'],
+  ['/dashboard', 'Report a street problem. Follow it until the people who reported it confirm the repair.'],
   ['/issues', 'Explore issues'],
   ['/report', 'Report a problem'],
   ['/forgot-password', 'Reset your password'],
-  ['/report/outbox', 'Report outbox'],
+  ['/report/outbox', 'Saved reports'],
 ];
 
 for (const [name, engine] of Object.entries({ firefox, webkit })) {

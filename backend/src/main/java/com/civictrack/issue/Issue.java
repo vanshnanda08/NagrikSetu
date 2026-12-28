@@ -126,6 +126,10 @@ public class Issue {
     @Column(name = "last_escalated_at")
     private Instant lastEscalatedAt;
 
+    /** The senior person a late issue was raised to. Never the same thing as assignedTo, who does the work. */
+    @Column(name = "escalated_to")
+    private UUID escalatedTo;
+
     // ---- ownership and outcome ----------------------------------------
     // Written only by IssueStatusService, alongside the status they belong
     // to. Keeping them next to the transition that sets them is what stops

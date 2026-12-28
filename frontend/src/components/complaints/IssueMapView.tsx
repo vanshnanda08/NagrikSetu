@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useState } from "react";
 import { StatusRule } from "@/components/StatusRule";
 import { PageShell } from "@/components/PageShell";
@@ -8,7 +8,8 @@ import { ComplaintViews } from "@/components/ComplaintViews";
 import { MapCanvas, type Viewport } from "@/components/MapCanvas";
 import { ErrorState } from "@/components/ErrorState";
 import { LoadingState } from "@/components/LoadingState";
-import { useBbox, useCategories } from "@/lib/queries";
+import { useBbox, useCategories, useWardBoundaries, useWards } from "@/lib/queries";
+import { savedMapView, showIssues, viewOf } from "@/lib/issueFilters";
 import { ISSUE_STATUSES, STATUS, isOverdue, statusWord } from "@/lib/status";
 import { IssueDetailPanel } from "@/components/IssueDetailPanel";
 import { useAuth } from "@/lib/auth";
@@ -27,13 +28,18 @@ import type { PublicIssue } from "@/lib/types";
  * ward 12" is a link somebody sends (blueprint §3.4, §6).
  */
 
+/** Room for half a marker on each side, so none is cut at the edge. */
+const MARKER = 48;
+const HOME = { ...SERVICE_AREA_CENTER, zoom: SERVICE_AREA_ZOOM };
+
 function MapInner() {
-  const router = useRouter();
   const params = useSearchParams();
 
   const status = params.get("status") ?? "";
   const category = params.get("category") ?? "";
+  const ward = params.get("ward") ?? "";
   const categories = useCategories();
+  const wards = useWards();
 
   const [viewport, setViewport] = useState<Viewport | null>(null);
 
@@ -88,18 +94,27 @@ function MapInner() {
     const next = new URLSearchParams(params.toString());
     if (value) next.set(key, value);
     else next.delete(key);
-    router.push(`/issues?${next.toString()}`);
+    showIssues(next);
   }
 
-  const saved = params.get("c")?.split(",").map(Number);
-  const center =
-    saved && saved.length === 4 && saved.every((n) => Number.isFinite(n))
-      ? { lat: (saved[0] + saved[2]) / 2, lng: (saved[1] + saved[3]) / 2 }
-      : SERVICE_AREA_CENTER;
-  const zoom = Number(params.get("z")) || SERVICE_AREA_ZOOM;
+  // Where the map starts. The address follows the map afterwards, never the
+  // other way round: feeding it back in made a far-out map slide on its own.
+  const [start, setStart] = useState(() => ({ ...savedMapView(params, HOME), key: 0 }));
+  // Choosing a ward moves the map there, or most of the ward could lie outside
+  // the view while the count looks complete. A shared address keeps its own view.
+  const boundaries = useWardBoundaries();
+  const [shownWard, setShownWard] = useState(() => (params.get("c") ? ward : ""));
+  if (ward !== shownWard && (!ward || boundaries.data)) {
+    setShownWard(ward);
+    const canvas = typeof document === "undefined" ? null : document.querySelector(".map-workspace [data-map-canvas]");
+    const view = viewOf(boundaries.data?.find((w) => w.id === ward)?.boundary, (canvas?.clientWidth || 640) - MARKER, (canvas?.clientHeight || 280) - MARKER);
+    if (view) setStart((now) => ({ ...view, key: now.key + 1 }));
+  }
+  const goHome = () => setStart((now) => ({ ...HOME, key: now.key + 1 }));
 
-  const items = bbox.data?.items ?? [];
-  const filtersActive = Boolean(status || category);
+  // The map service knows no wards, so the ward is picked out of its answer here.
+  const items = (bbox.data?.items ?? []).filter((i) => !ward || i.wardId === ward);
+  const filtersActive = Boolean(status || category || ward);
 
   // Opening the panel resizes the map and can put its marker outside the next
   // bounding-box result. Retain the selected record until closed or filtered;
@@ -111,7 +126,7 @@ function MapInner() {
       <ComplaintViews current="map" />
       <p className="page-description mt-2 text-dense">Explore reports near you. Select a marker to view its status and details.</p>
 
-      <div className="mt-3 flex flex-wrap items-end gap-3">
+      <div className="issue-filters mt-3 flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1">
           <span className="text-meta text-ink-muted">Status</span>
           <select
@@ -123,7 +138,7 @@ function MapInner() {
             <option value="">Any status</option>
             {ISSUE_STATUSES.map((s) => (
               <option key={s} value={s}>
-                {statusWord(s, "staff")}
+                {statusWord(s)}
               </option>
             ))}
           </select>
@@ -146,7 +161,24 @@ function MapInner() {
           </select>
         </label>
 
-        <p className="ml-auto text-meta text-ink-muted">
+        <label className="flex flex-col gap-1">
+          <span className="text-meta text-ink-muted">Ward</span>
+          <select
+            value={ward}
+            onChange={(e) => setFilter("ward", e.target.value)}
+            className="bg-surface-raised border border-rule px-2 text-dense"
+            style={{ minHeight: "var(--hit-min)", borderRadius: "var(--radius)" }}
+          >
+            <option value="">Any ward</option>
+            {(wards.data ?? []).map((w) => (
+              <option key={w.id} value={w.id}>
+                {w.name}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <p className="issue-count ml-auto text-meta text-ink-muted" role="status">
           {bbox.isFetching
             ? "Loading markers…"
             : bbox.data
@@ -161,8 +193,8 @@ function MapInner() {
           of 4,000 is showing a filtered view of the city while looking complete. */}
       {bbox.data?.capped && (
         <p className="mt-3 text-dense" style={{ color: "var(--st-pending)" }}>
-          More than {bbox.data.cap} issues are in this view, so only {bbox.data.cap} are
-          drawn. Zoom in to see all of them.
+          More than {bbox.data.cap} issues are in this area, so only {bbox.data.cap} of them
+          {ward ? " were searched" : " are drawn"}. Zoom in to see all of them.
         </p>
       )}
 
@@ -175,7 +207,11 @@ function MapInner() {
       )}
 
       {bbox.data && !bbox.isFetching && items.length === 0 && !bbox.isError && (
-        <p className="mt-3 text-dense" role="status">No issues in this map area{filtersActive ? " match these filters" : ""}. Move or zoom the map{filtersActive ? ", or change the filters" : ""} to explore more.</p>
+        <p className="mt-3 flex flex-wrap items-center gap-x-4 text-dense" role="status">
+          No issues in this map area{filtersActive ? " match these filters" : ""}.
+          <button type="button" className="ui-button" data-variant="link" onClick={goHome}>Go back to the city</button>
+          {filtersActive && <button type="button" className="ui-button" data-variant="link" onClick={() => showIssues(new URLSearchParams("view=map"))}>Clear the filters</button>}
+        </p>
       )}
 
       <div className="map-workspace mt-4">
@@ -184,8 +220,9 @@ function MapInner() {
         <div className={`grid gap-4 ${selected ? "lg:grid-cols-[1fr_360px]" : "grid-cols-1"}`}>
           <div>
             <MapCanvas
-              center={center}
-              zoom={zoom}
+              key={start.key}
+              center={start}
+              zoom={start.zoom}
               height={560}
               onViewportChange={onViewportChange}
               markers={items.map((i) => ({
@@ -229,7 +266,10 @@ function MapInner() {
             <IssueDetailPanel
               issue={selected}
               technical={technical}
-              onClose={() => setSelectedIssue(null)}
+              onClose={() => {
+                setSelectedIssue(null);
+                document.querySelector<HTMLElement>(".map-workspace [data-map-canvas]")?.focus({ preventScroll: true });
+              }}
             />
           )}
         </div>
@@ -239,7 +279,7 @@ function MapInner() {
         <details className="map-issue-list mt-4">
           <summary className="text-dense font-medium">View these issues as a list</summary>
           <p className="text-meta text-ink-muted mb-2">Select an issue here when markers are close together. The same details open beside the map.</p>
-          <ul className="list-none p-0 max-h-80 overflow-y-auto border border-rule rounded-token-sm">
+          <ul className="list-none p-0 map-issue-scroll border border-rule rounded-token-sm">
             {items.map((item) => (
               <li key={item.id} className="border-b border-rule last:border-0">
                 <button type="button" className="map-issue-option w-full flex flex-wrap items-center gap-3 p-3 text-left hover:bg-surface-sunk"
@@ -254,25 +294,9 @@ function MapInner() {
         </details>
       )}
 
-      {bbox.data && items.length === 0 && (
-        <p className="mt-4 text-body">
-          No issues {filtersActive ? "match these filters " : ""}in this area.{" "}
-          {filtersActive && (
-            <button
-              type="button"
-              className="underline bg-transparent border-0 p-0 cursor-pointer text-ink text-body"
-              onClick={() => router.push("/issues?view=map")}
-            >
-              Clear the filters
-            </button>
-          )}
-        </p>
-      )}
-
       <p className="mt-4 text-meta text-ink-muted">
-        Marker colour is the issue status, and each status also has its own
-        shape — the map stays readable in greyscale. Overdue issues carry a
-        heavier outline.
+        A marker’s colour is the status, its number is how many people reported the problem, and a
+        dark outline means it is overdue. The list says the same in words.
       </p>
     </PageShell>
   );

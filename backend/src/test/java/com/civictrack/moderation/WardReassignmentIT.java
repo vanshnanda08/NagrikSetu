@@ -136,7 +136,10 @@ class WardReassignmentIT extends IntegrationTestBase {
                 .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("different wards")));
 
         reassign(roadsHead, inWard1, fixtures.wardId(2), null).andExpect(status().isOk());
-        merge(roadsHead, inWard2, inWard1).andExpect(status().isOk());
+        // Same ward now, but further apart than one pothole: that takes an explicit yes.
+        merge(roadsHead, inWard2, inWard1).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("normally allows")));
+        merge(roadsHead, inWard2, inWard1, true).andExpect(status().isOk());
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM reports WHERE issue_id = ?", Integer.class, inWard2))
                 .isEqualTo(2);
     }
@@ -155,9 +158,13 @@ class WardReassignmentIT extends IntegrationTestBase {
     }
 
     private ResultActions merge(AppUser who, UUID target, UUID source) throws Exception {
+        return merge(who, target, source, false);
+    }
+
+    private ResultActions merge(AppUser who, UUID target, UUID source, boolean confirmFar) throws Exception {
         return mvc.perform(post("/api/v1/supervisor/issues/{id}/merge", target)
                 .header(HttpHeaders.AUTHORIZATION, fixtures.bearer(who))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"sourceIssueId\":\"" + source + "\"}"));
+                .content("{\"sourceIssueId\":\"" + source + "\",\"confirmFar\":" + confirmFar + "}"));
     }
 }

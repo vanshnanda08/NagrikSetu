@@ -49,7 +49,7 @@ function LoginInner() {
         <p className="mt-4">
           <button
             type="button"
-            className="text-body underline text-ink bg-transparent border-0 p-0 cursor-pointer"
+            className="ui-button" data-variant="link"
             onClick={() => openSignIn({ mode: "in", next })}
           >
             Open it again

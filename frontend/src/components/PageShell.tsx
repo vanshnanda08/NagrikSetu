@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { SiteHeader } from "./SiteHeader";
 import { OfflineNotice } from "./OfflineNotice";
+import { WakingNotice } from "./WakingNotice";
 
 /**
  * Page chrome. Single column, left-aligned (blueprint §1.5).
@@ -51,6 +52,7 @@ export function PageShell({
         {children}
       </main>
       <OfflineNotice />
+      <WakingNotice />
     </div>
   );
 }

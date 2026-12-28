@@ -154,6 +154,8 @@ Restart the frontend after building so it serves matching chunks.
 | `theme-audit.mjs` | All current routes across five access contexts at 390×844, 768×1024, 1280×600, 1366×768, 1440×900 and 1920×1080; fixed-appearance comparison, keyboard/scroll containment, axe scans and screenshots. Creates isolated citizen accounts but does not mutate existing issue data. |
 | `theme-states.mjs` | Focused loading/empty/error/validation/success states, narrow/short layouts, menu focus return, internal scrolling, split/merge section geometry, chart/keyboard interactions, map equivalents and fixture-only sensitive write previews. |
 | `browsers.mjs` | Firefox and WebKit public routes at 320/1280px, exactly one visible main heading with the expected route title, keyboard dialog navigation, Escape and runtime errors; attempts both engines and exits nonzero if either fails. `BROWSERS_APP` optionally selects an isolated frontend; the default remains localhost:3000. |
+| `notices.mjs` | The "You are offline" and "Starting the demo server" notices are fully on screen at 390, 768 and 1440px, at the top of the page and after scrolling. The API is blocked inside the browser, so no server is contacted or changed. |
+| `report-draft.mjs` | What a report draft saves, which location and which account it is sent with, and what happens after a refusal or a lost answer. Submissions and photo uploads are answered inside the browser, so no report is created. Pass a prefix such as `H1` to run part of it. |
 
 The retained light design and grouped-screen structure are documented in
 [the screen map](../frontend/SCREENS.md). Earlier menu-specific theme harnesses describe

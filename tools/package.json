@@ -9,7 +9,9 @@
     "sweep": "node sweep.mjs",
     "features": "node features.mjs",
     "audit": "node audit.mjs",
-    "browsers": "node browsers.mjs"
+    "browsers": "node browsers.mjs",
+    "notices": "node notices.mjs",
+    "drafts": "node report-draft.mjs"
   },
   "devDependencies": {
     "playwright": "1.63.0"

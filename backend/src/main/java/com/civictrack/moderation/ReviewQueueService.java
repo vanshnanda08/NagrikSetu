@@ -16,7 +16,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-/** The reads behind /supervisor/review. */
+/** Loads flagged issues and report locations for the supervisor's review queue. */
 @Service
 @RequiredArgsConstructor
 public class ReviewQueueService {

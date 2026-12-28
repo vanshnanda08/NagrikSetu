@@ -14,12 +14,18 @@ function store(action, value) {
     };
   });
 }
-async function send() {
+/**
+ * `now`: the connection came back or somebody signed in, so do not sit out a wait
+ * that only a lost connection or a missing sign-in caused. `userId`: who is signed in on the page that asked.
+ */
+async function send({ now = false, userId = null } = {}) {
   const jobs = await store("all");
   let retry = false;
   for (const job of jobs) {
     if (job.state !== "pending") continue;
-    if (job.nextAttempt > Date.now()) { retry = true; continue; }
+    // Asking again cannot help until its own account is signed in.
+    if (job.needsSignIn && !(now && userId === job.userId)) continue;
+    if (job.nextAttempt > Date.now() && !(now && (job.offline || job.needsSignIn))) { retry = true; continue; }
     try {
       if (!job.body.photoUrl) {
         if (!job.cloud || !job.preset || !job.blob) throw Object.assign(new Error("Photo upload is not configured. Your photo is still saved."), { permanent: true });
@@ -39,32 +45,48 @@ async function send() {
       const result = await response.json().catch(() => ({}));
       if (!response.ok) {
         const seconds = Number(response.headers.get("Retry-After"));
-        throw Object.assign(new Error(result.detail || "Submission failed."), {
+        throw Object.assign(new Error(result.detail || "The report could not be sent."), {
+          needsSignIn: result.signIn === true,
           permanent: response.status >= 400 && response.status < 500 && response.status !== 429,
           retrySeconds: Number.isFinite(seconds) ? seconds : 0,
         });
       }
       job.state = "sent"; job.publicRef = result.publicRef; job.message = "Report sent.";
       // Remove photo and location from local storage once delivery is confirmed.
-      job.blob = null; job.body = {};
+      job.blob = null; job.body = {}; job.offline = job.needsSignIn = false;
     } catch (error) {
       job.attempts++;
-      job.message = error.message || "Connection lost. Waiting to retry.";
-      job.state = error.permanent ? "failed" : "pending";
-      job.nextAttempt = Date.now() + Math.max(error.retrySeconds || 0, Math.min(3600, 30 * 2 ** Math.min(job.attempts, 7))) * 1000;
-      retry ||= !error.permanent;
+      // fetch() throws a TypeError, with browser wording, when there is no connection.
+      job.offline = error instanceof TypeError;
+      job.needsSignIn = error.needsSignIn === true;
+      job.message = job.offline ? "No connection yet. It will be sent when you are back online."
+        : job.needsSignIn ? "Sign in to the account that saved this report. It is then sent by itself."
+        : error.message;
+      const permanent = error.permanent && !job.needsSignIn;
+      job.state = permanent ? "failed" : "pending";
+      const wait = job.offline ? 30 : Math.max(error.retrySeconds || 0, Math.min(3600, 30 * 2 ** Math.min(job.attempts, 7)));
+      job.nextAttempt = Date.now() + wait * 1000;
+      retry ||= !permanent && !job.needsSignIn;
     }
     await store("put", job);
-    for (const client of await self.clients.matchAll()) client.postMessage("outbox-updated");
+    // A page opened before this worker took over, or with a forced refresh, is "uncontrolled" but still needs the news.
+    for (const client of await self.clients.matchAll({ includeUncontrolled: true })) client.postMessage("outbox-updated");
   }
   if (retry) throw new Error("Reports remain queued for retry.");
 }
 let active;
-function drain() {
-  if (!active) active = (self.navigator.locks ? self.navigator.locks.request("ct-report-outbox", send) : send()).finally(() => { active = null; });
+function drain(options) {
+  // A round that started offline must not swallow the news that we are back.
+  if (active) return options?.now ? active.catch(() => {}).then(() => drain(options)) : active;
+  const run = () => send(options);
+  active = (self.navigator.locks ? self.navigator.locks.request("ct-report-outbox", run) : run()).finally(() => { active = null; });
   return active;
 }
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", event => event.waitUntil(self.clients.claim()));
-self.addEventListener("sync", event => { if (event.tag === "ct-report-outbox") event.waitUntil(drain()); });
-self.addEventListener("message", event => { if (event.data === "send-reports") event.waitUntil(drain().catch(() => {})); });
+self.addEventListener("sync", event => { if (event.tag === "ct-report-outbox") event.waitUntil(drain({ now: true })); });
+self.addEventListener("message", event => {
+  // A tab opened before an update still sends the plain word.
+  const asked = event.data === "send-reports" ? {} : event.data?.type === "send-reports" ? event.data : null;
+  if (asked) event.waitUntil(drain(asked).catch(() => {}));
+});

@@ -1,5 +1,5 @@
 import type { GlyphKey, IssueStatus, RuleShape, StatusToken } from "@/lib/status";
-import { OVERDUE, STATUS, statusWord } from "@/lib/status";
+import { STATUS, statusWord } from "@/lib/status";
 
 /**
  * Status, encoded three ways at once: colour, shape, word.
@@ -16,7 +16,8 @@ import { OVERDUE, STATUS, statusWord } from "@/lib/status";
 
 const GLYPH_SIZE = 14;
 
-function Glyph({ kind, color }: { kind: GlyphKey; color: string }) {
+/** Also used by DeadlineCountdown for "Overdue by…". */
+export function StatusGlyph({ kind, color }: { kind: GlyphKey; color: string }) {
   const common = {
     width: GLYPH_SIZE,
     height: GLYPH_SIZE,
@@ -188,55 +189,22 @@ function ruleStyle(shape: RuleShape, color: string): React.CSSProperties {
 
 export interface StatusRuleProps {
   status: IssueStatus;
-  /** True when the clock has run out. Renders the overdue overlay alongside. */
-  overdue?: boolean;
   /** Staff surfaces use the technical vocabulary; public ones do not. */
   audience?: "public" | "staff";
-  /** Hide the word. Only legitimate where an adjacent cell carries it. */
-  wordless?: boolean;
 }
 
-export function StatusRule({
-  status,
-  overdue = false,
-  audience = "public",
-  wordless = false,
-}: StatusRuleProps) {
+/** Lateness is shown by DeadlineCountdown, so a row never says "Overdue" twice. */
+export function StatusRule({ status, audience = "public" }: StatusRuleProps) {
   const token: StatusToken = STATUS[status];
-  const word = statusWord(status, audience);
 
   return (
-    <span className="inline-flex max-w-full flex-wrap items-stretch gap-2" style={{ minHeight: 20 }}>
+    <span className="inline-flex max-w-full items-stretch gap-2" style={{ minHeight: 20 }}>
       <span style={ruleStyle(token.shape, token.color)} aria-hidden="true" />
       <span className="inline-flex items-center gap-1.5">
-        <Glyph kind={token.glyph} color={token.color} />
-        {!wordless && (
-          <span className="text-meta whitespace-nowrap" style={{ color: token.color }}>
-            {word}
-          </span>
-        )}
-      </span>
-
-      {overdue && (
-        <>
-          <span style={ruleStyle(OVERDUE.shape, OVERDUE.color)} aria-hidden="true" />
-          <span className="inline-flex items-center gap-1.5">
-            <Glyph kind={OVERDUE.glyph} color={OVERDUE.color} />
-            {!wordless && (
-              <span className="text-meta whitespace-nowrap" style={{ color: OVERDUE.color }}>
-                {OVERDUE.word}
-              </span>
-            )}
-          </span>
-        </>
-      )}
-
-      {/* The full statement for assistive technology, in one utterance, so a
-          screen reader user is not left assembling "In progress" and "Overdue"
-          from two separate visual fragments. */}
-      <span className="sr-only">
-        {word}
-        {overdue ? `, ${OVERDUE.word}` : ""}
+        <StatusGlyph kind={token.glyph} color={token.color} />
+        <span className="text-meta whitespace-nowrap" style={{ color: token.color }}>
+          {statusWord(status, audience)}
+        </span>
       </span>
     </span>
   );

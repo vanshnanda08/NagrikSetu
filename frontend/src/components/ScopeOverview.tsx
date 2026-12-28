@@ -1,7 +1,7 @@
 "use client";
 
 import { MetricTile } from "./MetricTile";
-import { TrendChart } from "./charts/TrendChart";
+import { WeeklyTrend } from "./charts/WeeklyTrend";
 import { ColumnChart } from "./charts/ColumnChart";
 import { durationHours, percent } from "@/lib/format";
 import type { ScopeMetrics } from "@/lib/types";
@@ -29,9 +29,9 @@ export function ScopeOverview({ m, charts = true, compact = false }: { m: ScopeM
       <div className="scope-metric-grid grid grid-cols-2 lg:grid-cols-4 gap-3 u-stagger">
         <MetricTile
           label={compact ? "Overdue complaints" : "Currently overdue"}
-          emphasis={m.overdueCount > 0}
+          alert={m.overdueCount > 0}
           {...(m.overdueCount > 0
-            ? { value: m.overdueCount.toLocaleString("en-IN"), trend: compact ? "Past the running deadline" : "Breached and still on the clock" }
+            ? { value: m.overdueCount.toLocaleString("en-IN"), trend: compact ? "Past the running deadline" : "Past the deadline and not finished" }
             : { value: "0", trend: "Nothing is overdue" })}
         />
         <MetricTile label={compact ? "Open complaints" : "Open issues"} value={m.openCount.toLocaleString("en-IN")} trend={compact ? "Active department workload" : undefined} />
@@ -52,13 +52,13 @@ export function ScopeOverview({ m, charts = true, compact = false }: { m: ScopeM
             : { pending: needs(m, m.resolvedWithTime, "a median", compact) })}
         />
         <MetricTile
-          label="SLA compliance"
+          label="Fixed on time"
           {...(sla
             ? {
                 value: sla,
                 trend: compact ? `${m.slaOnTime.toLocaleString("en-IN")} of ${m.slaResolved.toLocaleString("en-IN")} claimed on time` : `${m.slaOnTime.toLocaleString("en-IN")} of ${m.slaResolved.toLocaleString("en-IN")} fixes claimed before the deadline`,
               }
-            : { pending: needs(m, m.slaResolved, "a compliance rate", compact) })}
+            : { pending: needs(m, m.slaResolved, "a share", compact) })}
         />
         <MetricTile
           label="Reopen rate"
@@ -77,7 +77,7 @@ export function ScopeOverview({ m, charts = true, compact = false }: { m: ScopeM
         />
       </div>
 
-      {!!m.closedWithoutResolution && <p className="text-meta text-ink-muted mt-2">{m.closedWithoutResolution.toLocaleString("en-IN")} closed before resolution by an administrator; excluded from resolution and SLA figures.</p>}
+      {!!m.closedWithoutResolution && <p className="text-meta text-ink-muted mt-2">{m.closedWithoutResolution.toLocaleString("en-IN")} closed before resolution by an administrator; not counted in the figures above.</p>}
       {charts && <ScopeCharts m={m} />}
     </>
   );
@@ -85,19 +85,11 @@ export function ScopeOverview({ m, charts = true, compact = false }: { m: ScopeM
 
 /** Same chart definitions for wards and private department views. */
 export function ScopeCharts({ m, view, height }: { m: ScopeMetrics; view?: "trends" | "backlog"; height?: number }) {
-  return <div className={`scope-charts${view ? "" : " mt-6 grid grid-cols-1 xl:grid-cols-2 gap-6"}`}>
+  return <div className={`scope-charts${view ? "" : " mt-6 grid grid-cols-1 lg:grid-cols-2 gap-6"}`}>
     {view !== "backlog" && <section>
       <h2 className="text-heading">New vs resolved complaints, last 90 days</h2>
       <div className="mt-3">
-        <TrendChart
-          height={height}
-          title="New and resolved complaints per day, last 90 days"
-          series={[
-            { key: "reported", label: "New complaints", color: "var(--chart-context)", lineStyle: "dashed" },
-            { key: "resolved", label: "Resolved", color: "var(--st-resolved)", lineStyle: "solid" },
-          ]}
-          rows={m.reportedVsResolved}
-        />
+        <WeeklyTrend days={m.reportedVsResolved} height={height} />
       </div>
     </section>}
     {view !== "trends" && <section>

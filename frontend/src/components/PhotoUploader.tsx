@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Camera } from "lucide-react";
 import { Photo } from "./Photo";
 import { compressImage, UnsupportedImageError, type CompressedImage } from "@/lib/compressImage";
 import { fileSize } from "@/lib/format";
@@ -65,11 +66,12 @@ export function PhotoUploader({ onChange, error, value }: PhotoUploaderProps) {
     }
   }
 
+  const [over, setOver] = useState(false);
   const shown = localError ?? error;
 
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor="photo" className="text-meta text-ink">
+      <label htmlFor="photo" className="photo-label text-meta text-ink">
         Photo
       </label>
 
@@ -88,11 +90,16 @@ export function PhotoUploader({ onChange, error, value }: PhotoUploaderProps) {
       <button
         type="button"
         onClick={() => inputRef.current?.click()}
-        className="flex items-center justify-center border border-ink bg-surface-raised text-dense cursor-pointer"
-        style={{ minHeight: "var(--hit-min)", borderRadius: "var(--radius)" }}
+        onDragOver={(e) => { e.preventDefault(); setOver(true); }}
+        onDragLeave={() => setOver(false)}
+        onDrop={(e) => { e.preventDefault(); setOver(false); void handleFile(e.dataTransfer.files[0]); }}
+        className="photo-target text-dense"
+        data-empty={!image || undefined}
+        data-over={over || undefined}
         aria-describedby={shown ? "photo-error" : undefined}
       >
-        {busy ? "Preparing photo…" : image ? "Take a different photo" : "Take a photo"}
+        {!image && <Camera size={28} strokeWidth={1.75} aria-hidden="true" />}
+        {busy ? "Preparing photo…" : image ? "Take a different photo" : "Add a photo"}
       </button>
 
       {image && (

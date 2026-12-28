@@ -6,6 +6,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.Optional;
 
+/** Reads and saves complaint categories and looks up active categories by code. */
 public interface CategoryRepository extends JpaRepository<Category, String> {
 
     @Query("SELECT c FROM Category c WHERE c.code = :code AND c.active = true")

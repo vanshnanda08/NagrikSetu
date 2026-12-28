@@ -95,9 +95,9 @@ class VerificationSweepIT extends IntegrationTestBase {
         sweep.sweep();
 
         assertThat(reload(issue).isResolvedWithoutVerification()).isTrue();
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM notifications", Integer.class))
-                .as("there was nobody to ask and nobody to tell")
-                .isZero();
+        assertThat(jdbc.queryForList("SELECT type || ' ' || user_id FROM notifications", String.class))
+                .as("there was no citizen to ask or tell; only the crew heard, about its own assignment")
+                .containsExactly("WORK_ASSIGNED " + crew.getId());
     }
 
     @Test

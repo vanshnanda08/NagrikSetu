@@ -30,6 +30,8 @@ class RecoveryAndRotationIT extends IntegrationTestBase {
         var first=tokens.issue(user);
         var second=auth.refresh(first.refreshToken()).tokens();
         assertThat(second.refreshToken()).isNotEqualTo(first.refreshToken());
+        // A just-used token has 10 seconds of grace (RefreshGraceIT); this is a replay after it.
+        clock.advance(java.time.Duration.ofSeconds(11));
         assertThatThrownBy(() -> auth.refresh(first.refreshToken())).isInstanceOf(InvalidCredentialsException.class);
         assertThatThrownBy(() -> auth.refresh(second.refreshToken())).isInstanceOf(InvalidCredentialsException.class);
     }

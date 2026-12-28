@@ -15,8 +15,7 @@ public final class IssueScope {
                  (i.department_id = CAST(:departmentId AS uuid) OR i.ward_id = CAST(:wardId AS uuid)))
              OR (:scopeSupervisor = FALSE AND i.department_id = CAST(:departmentId AS uuid)
                  AND (CAST(:wardId AS uuid) IS NULL OR i.ward_id = CAST(:wardId AS uuid)))
-             OR (i.assigned_to = CAST(:scopeActorId AS uuid) AND i.escalation_level > 0
-                 AND i.last_escalated_at IS NOT NULL))
+             OR i.escalated_to = CAST(:scopeActorId AS uuid))
             """;
 
     public static boolean permits(Actor actor, Issue issue) {
@@ -26,8 +25,7 @@ public final class IssueScope {
         if (actor.departmentId() == null && actor.wardId() == null) return false;
         boolean department = actor.departmentId() != null && actor.departmentId().equals(issue.getDepartmentId());
         boolean ward = actor.wardId() != null && actor.wardId().equals(issue.getWardId());
-        boolean escalationOwner = actor.id() != null && actor.id().equals(issue.getAssignedTo())
-                && issue.getEscalationLevel() > 0 && issue.getLastEscalatedAt() != null;
+        boolean escalationOwner = actor.id() != null && actor.id().equals(issue.getEscalatedTo());
         return escalationOwner || (actor.role() == Role.SUPERVISOR
                 ? department || ward : department && (actor.wardId() == null || ward));
     }

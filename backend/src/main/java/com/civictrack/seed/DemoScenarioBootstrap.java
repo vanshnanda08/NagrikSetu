@@ -13,7 +13,10 @@ import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
 
-/** Stages the projector demo's visible breach two minutes and thirty seconds out. */
+/**
+ * Stages the projector demo's visible breach two minutes and thirty seconds out.
+ * A complaint that has escalated before is skipped: its level cannot be recorded twice.
+ */
 @Component
 @Profile("demo")
 @Order(100)
@@ -27,10 +30,11 @@ public class DemoScenarioBootstrap implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         int changed = jdbc.update("""
                 UPDATE issues SET due_at = ?, paused_seconds = 0, escalation_level = 0,
-                                  last_escalated_at = NULL, updated_at = ?
+                                  last_escalated_at = NULL, escalated_to = NULL, updated_at = ?
                 WHERE id = (
                     SELECT id FROM issues
                     WHERE status IN ('NEW','ACKNOWLEDGED','ASSIGNED','IN_PROGRESS','REOPENED')
+                      AND NOT EXISTS (SELECT 1 FROM escalation_events e WHERE e.issue_id = issues.id)
                     ORDER BY first_reported_at, id LIMIT 1
                 )
                 """, Timestamp.from(clock.instant().plus(Duration.ofSeconds(150))),
@@ -38,7 +42,7 @@ public class DemoScenarioBootstrap implements ApplicationRunner {
         if (changed == 1) {
             log.info("Demo scenario staged: one open issue breaches in 2 minutes 30 seconds");
         } else {
-            log.warn("Demo scenario could not stage a breach because there is no open issue");
+            log.warn("Demo scenario could not stage a breach because every open issue has already escalated, or there is none");
         }
     }
 }

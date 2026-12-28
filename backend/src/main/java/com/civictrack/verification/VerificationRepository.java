@@ -55,6 +55,9 @@ public interface VerificationRepository extends Repository<Verification, Long> {
             """, nativeQuery = true)
     List<UUID> findAwaitingVerdictFrom(@Param("citizenId") UUID citizenId);
 
+    /** Every reason given for a "not fixed", newest first. For staff; see VerificationNoteDto. */
+    List<Verification> findByIssueIdAndCommentIsNotNullOrderByCreatedAtDescIdDesc(UUID issueId);
+
     Optional<Verification> findByIssueIdAndVerificationRoundAndCitizenId(
             UUID issueId, int verificationRound, UUID citizenId);
 }

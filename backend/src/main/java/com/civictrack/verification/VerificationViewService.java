@@ -11,6 +11,7 @@ import com.civictrack.report.ReportRepository;
 import com.civictrack.user.Actor;
 import com.civictrack.user.Role;
 import com.civictrack.verification.dto.AwaitingVerdictDto;
+import com.civictrack.verification.dto.VerificationNoteDto;
 import com.civictrack.verification.dto.VerificationViewDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -79,6 +80,14 @@ public class VerificationViewService {
                 tally.confirmations(),
                 tally.rejections(),
                 tally.required());
+    }
+
+    /** The caller has already been checked for access to this complaint. */
+    @Transactional(readOnly = true)
+    public List<VerificationNoteDto> notes(UUID issueId) {
+        return verifications.findByIssueIdAndCommentIsNotNullOrderByCreatedAtDescIdDesc(issueId).stream()
+                .map(VerificationNoteDto::from)
+                .toList();
     }
 
     @Transactional(readOnly = true)

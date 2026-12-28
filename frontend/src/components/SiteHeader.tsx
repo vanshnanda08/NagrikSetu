@@ -77,6 +77,11 @@ export function SiteHeader() {
     return () => { document.removeEventListener("pointerdown", dismiss); document.removeEventListener("keydown", escape); };
   }, [menu, mobileOpen]);
 
+  // The menu comes before its button in the page, so Tab from the button would skip it.
+  useEffect(() => {
+    if (mobileOpen) headerRef.current?.querySelector<HTMLElement>("#site-nav a")?.focus();
+  }, [mobileOpen]);
+
   const renderLink = ({ href, label, icon: Icon }: NavLink) => (
     <Link key={href} href={href} onClick={close} aria-current={navigationActive(pathname, href) ? "page" : undefined} className="nav-link">
       <Icon size={18} aria-hidden="true" /><span>{label}</span>

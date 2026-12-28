@@ -10,7 +10,7 @@
 export default function GlobalError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
     <html lang="en" style={{ colorScheme: "light" }}>
-      <body style={{ fontFamily: "system-ui, sans-serif", margin: 0, padding: "48px 24px", background: "#eaf3fa", color: "#0b2540" }}>
+      <body style={{ fontFamily: "system-ui, sans-serif", margin: 0, padding: "48px 24px", background: "#f3f7fa", color: "#0b2540" }}>
         <main style={{ maxWidth: 560, margin: "0 auto" }}>
           <h1 style={{ fontSize: 32, margin: "0 0 12px" }}>Something went wrong</h1>
           <p style={{ fontSize: 17, lineHeight: 1.5 }}>
@@ -20,7 +20,7 @@ export default function GlobalError({ reset }: { error: Error & { digest?: strin
           <button
             type="button"
             onClick={() => reset()}
-            style={{ marginTop: 16, padding: "12px 24px", borderRadius: 999, border: 0, background: "#0b3b5e", color: "#fff", fontSize: 16, cursor: "pointer" }}
+            style={{ marginTop: 16, padding: "12px 24px", borderRadius: 8, border: 0, background: "#0b3b5e", color: "#fff", fontSize: 16, cursor: "pointer" }}
           >
             Try again
           </button>

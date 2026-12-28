@@ -1,5 +1,9 @@
 package com.civictrack.common.error;
 
+/**
+ * Reports that a GPS reading is too imprecise and carries the received and allowed
+ * accuracy.
+ */
 public class LowAccuracyException extends RuntimeException {
 
     private final double accuracyM;

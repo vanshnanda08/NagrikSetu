@@ -23,10 +23,9 @@ public enum QueueTab {
     /**
      * The assignment board's default (blueprint 3.16): NEW and ACKNOWLEDGED
      * work, which no crew member has been assigned through the transition
-     * table. Not the same as {@link #UNASSIGNED}: escalation hands an issue's
-     * {@code assigned_to} up the ladder to a department head, ward officer or
-     * the commissioner, so an escalated NEW issue has a holder and still needs
-     * a crew. Filtering on a null assignee hid exactly that work.
+     * table. Not the same as {@link #UNASSIGNED}, which also lists reopened
+     * work whose crew member is gone. Escalation does not count as assignment:
+     * it is recorded in {@code escalated_to}.
      */
     TO_ASSIGN,
 

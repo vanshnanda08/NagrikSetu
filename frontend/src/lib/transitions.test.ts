@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ISSUE_STATUSES } from "./status";
-import { nextAction, waitingOn, type ActorContext } from "./transitions";
+import { canHandOverWork, nextAction, waitingOn, type ActorContext } from "./transitions";
 
 /**
  * The transition table, as the work view renders it.
@@ -16,9 +16,9 @@ import { nextAction, waitingOn, type ActorContext } from "./transitions";
  * `TransitionPolicy` and, for the critical path, against the running server.
  */
 
-const crew: ActorContext = { role: "STAFF", userId: "u1", assignedTo: "u1" };
-const otherCrew: ActorContext = { role: "STAFF", userId: "u2", assignedTo: "u1" };
-const supervisor: ActorContext = { role: "SUPERVISOR", userId: "s1", assignedTo: "u1" };
+const crew: ActorContext = { role: "STAFF", userId: "u1", assignedTo: "u1", escalatedTo: null };
+const otherCrew: ActorContext = { role: "STAFF", userId: "u2", assignedTo: "u1", escalatedTo: null };
+const supervisor: ActorContext = { role: "SUPERVISOR", userId: "s1", assignedTo: "u1", escalatedTo: null };
 
 describe("nextAction mirrors TransitionPolicy", () => {
   it("offers acknowledge on a new issue", () => {
@@ -44,17 +44,24 @@ describe("nextAction mirrors TransitionPolicy", () => {
     expect(waitingOn("ASSIGNED", otherCrew)).toMatch(/somebody else/i);
   });
 
+  it("keeps the crew's action after escalation, and lets the senior person act too", () => {
+    const raised = { role: "STAFF" as const, assignedTo: "u1", escalatedTo: "head" };
+    expect(nextAction("IN_PROGRESS", { ...raised, userId: "u1" })?.verb).toBe("submit-for-verification");
+    expect(nextAction("IN_PROGRESS", { ...raised, userId: "head" })?.verb).toBe("submit-for-verification");
+    expect(nextAction("IN_PROGRESS", { ...raised, userId: "u2" })).toBeNull();
+  });
+
   it("lets a supervisor act regardless of assignee, as the guard does", () => {
     expect(nextAction("ASSIGNED", supervisor)?.verb).toBe("start");
     expect(nextAction("IN_PROGRESS", supervisor)?.verb).toBe("submit-for-verification");
   });
 
-  it("offers start work on a reopened issue with no assignee check", () => {
-    // REOPENED -> IN_PROGRESS carries no IS_ASSIGNEE guard on the server: a
-    // reopened issue may have lost its assignee and somebody must pick it up.
-    expect(nextAction("REOPENED", { role: "STAFF", userId: "u9", assignedTo: null })?.verb).toBe(
-      "start",
-    );
+  it("keeps reopened work with the person who has it, as the server does", () => {
+    expect(nextAction("REOPENED", crew)?.verb).toBe("start");
+    expect(nextAction("REOPENED", supervisor)?.verb).toBe("start");
+    const colleague = { ...crew, userId: "somebody-else" };
+    expect(nextAction("REOPENED", colleague)).toBeNull();
+    expect(waitingOn("REOPENED", colleague)).toContain("still belongs to somebody else");
   });
 
   it("offers submission for citizen verification while work is under way", () => {
@@ -65,6 +72,13 @@ describe("nextAction mirrors TransitionPolicy", () => {
     // Absent, not disabled (blueprint §3.15).
     for (const s of ["PENDING_VERIFICATION", "RESOLVED", "CLOSED", "REJECTED"] as const) {
       expect(nextAction(s, supervisor), s).toBeNull();
+    }
+  });
+
+  it("lets work be handed over only while somebody holds it", () => {
+    for (const status of ["ASSIGNED", "IN_PROGRESS", "REOPENED"] as const) expect(canHandOverWork(status)).toBe(true);
+    for (const status of ["NEW", "ACKNOWLEDGED", "PENDING_VERIFICATION", "RESOLVED", "CLOSED", "REJECTED"] as const) {
+      expect(canHandOverWork(status)).toBe(false);
     }
   });
 

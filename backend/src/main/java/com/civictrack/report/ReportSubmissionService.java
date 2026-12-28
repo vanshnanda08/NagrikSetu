@@ -7,7 +7,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Serializes a reporter's allowance with the insert, never with photo upload. */
+/**
+ * Checks report limits, returns the saved result for a matching retry, and runs
+ * clustering in the same database transaction as the submission record.
+ */
 @Service
 @RequiredArgsConstructor
 public class ReportSubmissionService {

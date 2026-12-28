@@ -4,6 +4,14 @@ import { REFRESH_COOKIE, clearRefreshCookie, setRefreshCookie } from "@/lib/auth
 import { isSameOrigin } from "@/lib/sameOrigin";
 
 /**
+ * Longer than the other auth routes, on purpose. Refresh tokens are single use:
+ * giving up on a slow cold start while the backend goes on to consume the token
+ * would leave the browser holding a spent one, and presenting that revokes the
+ * whole session.
+ */
+export const maxDuration = 60;
+
+/**
  * Silent refresh.
  *
  * Reads the refresh token from the httpOnly cookie -- which the client cannot
@@ -34,7 +42,7 @@ export async function POST(request: Request) {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ refreshToken }),
-    signal: AbortSignal.timeout(15000),
+    signal: AbortSignal.timeout(50_000),
   }).catch(() => null);
 
   if (!upstream || upstream.status >= 500 || upstream.status === 429) {

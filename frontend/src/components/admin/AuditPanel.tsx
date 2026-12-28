@@ -5,6 +5,7 @@ import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { PageShell } from "@/components/PageShell";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
+import { auditAction } from "@/lib/audit";
 import { ADMIN_VIEWS } from "@/lib/navigation";
 import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
@@ -120,7 +121,7 @@ export default function AuditLogPage() {
 
   return (
     <WorkspaceShell title="Administration" links={ADMIN_VIEWS} current="/admin?view=audit">
-      <div className="flex flex-wrap items-end gap-4">
+      <div className="audit-heading flex flex-wrap items-center gap-4">
         <h2 className="text-heading">Audit log</h2>
         <span className="ml-auto">
           <Button type="button" variant="secondary" onClick={() => void exportCsv()} disabled={exporting}>
@@ -129,11 +130,11 @@ export default function AuditLogPage() {
         </span>
       </div>
       <p className="mt-1 text-dense text-ink-muted" style={{ maxWidth: "var(--measure-prose)" }}>
-        Every status change, escalation and moderation action, newest first. Read-only: nothing here can be edited.
+        Every status change, escalation, moderation action and handover, newest first. Nothing here can be edited.
       </p>
 
       <form
-        className="mt-4 flex flex-wrap items-end gap-3"
+        className="audit-filters mt-4 flex flex-wrap items-end gap-3"
         onSubmit={(e) => {
           e.preventDefault();
           setOffset(0);
@@ -141,7 +142,7 @@ export default function AuditLogPage() {
         }}
       >
         <Select label="Kind" value={draft.kind} onChange={(v) => setDraft({ ...draft, kind: v })}
-          options={[["", "Everything"], ["STATUS", "Status changes"], ["ESCALATION", "Escalations"], ["MODERATION", "Moderation"]]} />
+          options={[["", "Everything"], ["STATUS", "Status changes"], ["ESCALATION", "Escalations"], ["MODERATION", "Moderation"], ["REASSIGNMENT", "Work handed over"]]} />
         <label className="flex flex-col gap-1 text-meta">
           Ticket
           <input value={draft.issueRef} onChange={(e) => setDraft({ ...draft, issueRef: e.target.value })}
@@ -199,20 +200,20 @@ export default function AuditLogPage() {
                 <tbody>
                   {data.items.map((e, i) => (
                     <tr key={`${e.at}-${e.kind}-${e.issueId}-${i}`} className="border-b border-rule align-top">
-                      <td className="py-2 pr-4 whitespace-nowrap">{absoluteDateTime(e.at)}</td>
-                      <td className="py-2 pr-4 whitespace-nowrap">
+                      <td data-label="When" className="py-2 pr-4 whitespace-nowrap">{absoluteDateTime(e.at)}</td>
+                      <td data-label="Ticket" className="py-2 pr-4 whitespace-nowrap">
                         <Link href={`/issues/${e.issueId}`} className="font-mono text-ink underline">{e.issueRef}</Link>
                         <span className="block text-meta text-ink-muted">{e.category}</span>
                       </td>
-                      <td className="py-2 pr-4">
-                        <span className="text-meta text-ink-muted uppercase tracking-wide">{kindWord(e.kind)}</span>
-                        <span className="block">{e.action}</span>
+                      <td data-label="What happened" className="py-2 pr-4">
+                        <span className="block">{auditAction(e)}</span>
+                        <span className="text-meta text-ink-muted">{kindWord(e.kind)}</span>
                       </td>
-                      <td className="py-2 pr-4 whitespace-nowrap">
+                      <td data-label="By" className="py-2 pr-4 whitespace-nowrap">
                         {e.actorName ?? roleWord(e.actorRole)}
                         {e.actorName && <span className="block text-meta text-ink-muted">{roleWord(e.actorRole)}</span>}
                       </td>
-                      <td className="py-2 text-ink-muted">{e.note ?? ""}</td>
+                      <td data-label="Note" className="py-2 text-ink-muted">{e.note ?? ""}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -250,6 +251,6 @@ function Select({ label, value, onChange, options }: {
   );
 }
 
-const kindWord = (k: string) => (k === "STATUS" ? "Status" : k === "ESCALATION" ? "Escalation" : "Moderation");
+const kindWord = (k: string) => (k === "STATUS" ? "Status change" : k === "ESCALATION" ? "Escalation" : k === "REASSIGNMENT" ? "Handover" : "Moderation");
 const roleWord = (r: string) =>
   ({ CITIZEN: "Citizen", STAFF: "Crew", SUPERVISOR: "Supervisor", ADMIN: "Administrator", SYSTEM: "The system" })[r] ?? r;

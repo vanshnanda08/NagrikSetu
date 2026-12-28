@@ -27,6 +27,10 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 
+/**
+ * Generates repeatable sample reports and expected groupings for clustering
+ * evaluation.
+ */
 @Component
 @Profile("seed")
 @Order(0)

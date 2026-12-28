@@ -1,10 +1,10 @@
 "use client";
 
 import { useId, useState } from "react";
-import { fmt, niceTicks, shortDay, useWidth } from "./chartKit";
+import { fmt, niceTicks, shortDay, useSize } from "./chartKit";
 
 /**
- * A daily series chart: one or two lines on ONE y-axis, sharing a unit.
+ * A daily or weekly series chart: one or two lines on ONE y-axis, sharing a unit.
  *
  * Built for "reported against resolved", which is an emphasis chart rather
  * than a categorical one: the resolved line is the point and wears the
@@ -29,8 +29,14 @@ export interface TrendChartProps<K extends string> {
   /** Accessible name and the table's caption. */
   title: string;
   series: TrendSeries<K>[];
-  rows: ({ day: string } & Record<K, number>)[];
+  /** `partial` marks a week that is not complete. It is drawn as a hollow point off the line. */
+  rows: ({ day: string; end?: string; partial?: string | false } & Record<K, number>)[];
   height?: number;
+  unit?: "day" | "week";
+  /** Take the height from the stylesheet instead of `height`. */
+  fill?: boolean;
+  /** Said in place of the chart when a line would mislead. The table stays. */
+  tooLittle?: string;
 }
 
 // Right padding holds the end labels ("12 new issues"). At 72px the longest
@@ -44,15 +50,18 @@ function SeriesKey({ series }: { series: TrendSeries<string> }) {
   </svg>;
 }
 
-export function TrendChart<K extends string>({ title, series, rows, height = 220 }: TrendChartProps<K>) {
-  const [ref, width] = useWidth<HTMLDivElement>();
+export function TrendChart<K extends string>({ title, series, rows, height: fixedHeight = 220, unit = "day", fill = false, tooLittle }: TrendChartProps<K>) {
+  const [ref, size] = useSize<HTMLDivElement>();
+  const { width } = size;
+  const height = fill ? size.height : fixedHeight;
+  const weeks = unit === "week";
   const [hover, setHover] = useState<number | null>(null);
   const tableId = useId();
 
   const compact = width < 480;
-  const rightPad = compact ? 28 : PAD.right;
+  const rightPad = compact || weeks ? 28 : PAD.right;
   const plotW = Math.max(0, width - PAD.left - rightPad);
-  const plotH = height - PAD.top - PAD.bottom;
+  const plotH = Math.max(0, height - PAD.top - PAD.bottom);
   const max = Math.max(1, ...rows.flatMap((r) => series.map((s) => r[s.key])));
   // Complaint counts are whole numbers, including on quiet days with a max of one.
   const ticks = niceTicks(max).filter(Number.isInteger);
@@ -69,7 +78,7 @@ export function TrendChart<K extends string>({ title, series, rows, height = 220
   // tooltip carry identity either way.
   const last = rows[rows.length - 1];
   const endYs = last ? series.map((s) => y(last[s.key])) : [];
-  const endLabelsFit = !compact && (endYs.length < 2 || Math.abs(endYs[0] - endYs[1]) >= 14);
+  const endLabelsFit = !weeks && !compact && (endYs.length < 2 || Math.abs(endYs[0] - endYs[1]) >= 14);
 
   const onMove = (clientX: number, rect: DOMRect) => {
     if (rows.length === 0 || plotW <= 0) return;
@@ -78,13 +87,17 @@ export function TrendChart<K extends string>({ title, series, rows, height = 220
   };
 
   const active = hover === null ? null : rows[hover];
+  const period = (r: (typeof rows)[number]) => weeks && r.end ? `${shortDay(r.day)} – ${shortDay(r.end)}${r.partial ? ` (${r.partial})` : ""}` : shortDay(r.day);
   // Draw dashes above solid lines so equal counts still show both line styles.
   const drawSeries = [...series].sort((a, b) => Number(a.lineStyle === "dashed") - Number(b.lineStyle === "dashed"));
 
   return (
-    <figure className="chart-figure m-0">
+    <figure className="chart-figure m-0" data-fill={fill || undefined}>
+      {tooLittle ? <p className="chart-too-little text-dense">{tooLittle}</p> : <>
       {rows.length > 0 && <figcaption className="mb-2 text-meta text-ink-muted">
-        {shortDay(rows[0].day)} – {shortDay(rows[rows.length - 1].day)} · Daily counts
+        {weeks
+          ? "Weekly totals, Monday to Sunday. A hollow point is a week that is not complete, so it is not joined to the line."
+          : `${shortDay(rows[0].day)} – ${shortDay(rows[rows.length - 1].day)} · Daily counts`}
       </figcaption>}
       {/* Legend: always present for two or more series, line keys to match the marks. */}
       {series.length > 1 && (
@@ -98,16 +111,16 @@ export function TrendChart<K extends string>({ title, series, rows, height = 220
         </ul>
       )}
 
-      <div ref={ref} className="relative" style={{ height }}>
-        {width > 0 && (
+      <div ref={ref} className="chart-plot relative" style={fill ? undefined : { height }}>
+        {width > 0 && height > 0 && (
           <svg
             width={width}
             height={height}
             role="img"
-            aria-label={`${title}. ${series.map(s => `${s.label}: ${s.lineStyle === "dashed" ? "dashed" : "solid"} line`).join(". ")}. Use the left and right arrow keys to read each day.`}
+            aria-label={`${title}. ${series.map(s => `${s.label}: ${s.lineStyle === "dashed" ? "dashed" : "solid"} line`).join(". ")}. Use the left and right arrow keys to read each ${unit}.`}
             aria-describedby={tableId}
             tabIndex={0}
-            className="block outline-none focus-visible:ring-2 focus-visible:ring-ink"
+            className="chart-svg block outline-none focus-visible:ring-2 focus-visible:ring-ink"
             style={{ borderRadius: "var(--radius)" }}
             onPointerMove={(e) => onMove(e.clientX, e.currentTarget.getBoundingClientRect())}
             onPointerDown={(e) => onMove(e.clientX, e.currentTarget.getBoundingClientRect())}
@@ -122,7 +135,7 @@ export function TrendChart<K extends string>({ title, series, rows, height = 220
               }
             }}
           >
-            <text x={PAD.left} y={12} className="text-meta" fill="var(--ink-muted)">Complaints per day</text>
+            <text x={PAD.left} y={12} className="text-meta" fill="var(--ink-muted)">Complaints per {unit}</text>
             {/* Recessive grid: solid hairlines, one step off the surface. */}
             {ticks.map((t) => (
               <g key={t}>
@@ -133,8 +146,8 @@ export function TrendChart<K extends string>({ title, series, rows, height = 220
               </g>
             ))}
             {xLabels.map(({ i, day }) => (
-              <text key={day} x={x(i)} y={height - 8} textAnchor="middle" className="text-meta" fill="var(--ink-muted)">
-                {shortDay(day)}
+              <text key={day} x={rows[i].partial ? x(i) + 20 : x(i)} y={height - 8} textAnchor={rows[i].partial ? "end" : "middle"} className="text-meta" fill="var(--ink-muted)">
+                {rows[i].partial === "so far" ? "This week so far" : shortDay(day)}
               </text>
             ))}
 
@@ -147,12 +160,15 @@ export function TrendChart<K extends string>({ title, series, rows, height = 220
                 strokeDasharray={s.lineStyle === "dashed" ? "8 5" : undefined}
                 strokeLinejoin="round"
                 strokeLinecap="round"
-                points={rows.map((r, i) => `${x(i)},${y(r[s.key])}`).join(" ")}
+                points={rows.flatMap((r, i) => (r.partial ? [] : [`${x(i)},${y(r[s.key])}`])).join(" ")}
               />
             ))}
 
             {/* End markers with a surface ring, and end labels when they fit. */}
-            {last &&
+            {rows.map((r, i) => r.partial && series.map(s => (
+              <circle key={`${r.day}-${s.key}`} cx={x(i)} cy={y(r[s.key])} r={5} fill="var(--surface-raised)" stroke={s.color} strokeWidth={2} />
+            )))}
+            {last && !last.partial &&
               series.map((s, n) => (
                 <g key={s.key}>
                   <circle cx={x(rows.length - 1)} cy={endYs[n]} r={4} fill={s.color} stroke="var(--surface-raised)" strokeWidth={2} />
@@ -186,7 +202,7 @@ export function TrendChart<K extends string>({ title, series, rows, height = 220
               width: Math.min(210, width),
             }}
           >
-            <div className="text-ink-muted">{shortDay(active.day)}</div>
+            <div className="text-ink-muted">{period(active)}</div>
             {series.map((s) => (
               <div key={s.key} className="flex items-center gap-2 mt-1">
                 <SeriesKey series={s} />
@@ -197,15 +213,16 @@ export function TrendChart<K extends string>({ title, series, rows, height = 220
           </div>
         )}
       </div>
+      </>}
 
-      <details id={tableId} className="mt-2">
+      <details id={tableId} className="chart-table mt-2">
         <summary className="text-meta text-ink-muted cursor-pointer">Show as a table</summary>
-        <div className="mt-2 overflow-x-auto" style={{ maxHeight: 280 }} tabIndex={0} role="region" aria-label={`${title} data table`}>
+        <div className="chart-table-scroll mt-2 overflow-x-auto" tabIndex={0} role="region" aria-label={`${title} data table`}>
           <table className="w-full text-dense border-collapse">
             <caption className="sr-only">{title}</caption>
             <thead>
               <tr className="border-b border-rule text-meta text-ink-muted">
-                <th scope="col" className="text-left font-medium py-1 pr-4">Day</th>
+                <th scope="col" className="text-left font-medium py-1 pr-4">{weeks ? "Week" : "Day"}</th>
                 {series.map((s) => (
                   <th key={s.key} scope="col" className="text-right font-medium py-1 pl-4">{s.label}</th>
                 ))}
@@ -214,7 +231,7 @@ export function TrendChart<K extends string>({ title, series, rows, height = 220
             <tbody>
               {[...rows].reverse().map((r) => (
                 <tr key={r.day} className="border-b border-rule">
-                  <th scope="row" className="text-left font-normal py-1 pr-4">{shortDay(r.day)}</th>
+                  <th scope="row" className="text-left font-normal py-1 pr-4">{period(r)}</th>
                   {series.map((s) => (
                     <td key={s.key} className="text-right py-1 pl-4 tabular-nums">{fmt(r[s.key])}</td>
                   ))}

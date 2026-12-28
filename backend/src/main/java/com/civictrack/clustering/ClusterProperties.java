@@ -3,7 +3,7 @@ package com.civictrack.clustering;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * Clustering knobs that are genuinely global rather than per-category.
+ * Holds shared clustering settings such as GPS limits, map cell size, and the borderline factor.
  *
  * <p>Standing rule 1 puts every tunable number in the categories table, and
  * that rule holds for anything that varies by defect type -- radius, SLA,

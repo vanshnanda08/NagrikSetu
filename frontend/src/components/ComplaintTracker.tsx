@@ -51,13 +51,13 @@ export function ComplaintTracker() {
 
   return (
     <section className="complaint-tracker surface-card" aria-labelledby="complaint-tracker-heading">
-      <div className="complaint-tracker-bar">
+      <div>
         <div>
           <h2 id="complaint-tracker-heading" className="text-heading">Track your complaint</h2>
-          <p id="complaint-tracker-hint" className="text-meta text-ink-muted">Enter your complaint number. No login required.</p>
         </div>
         <form onSubmit={track} className="complaint-tracker-form" role="search" aria-label="Track a complaint">
-          <label htmlFor="complaint-number" className="text-meta">Complaint number</label>
+          <label htmlFor="complaint-number" className="text-meta">Complaint number</label>{" "}
+          <span id="complaint-tracker-hint" className="text-meta text-ink-muted">(no need to sign in)</span>
           <div className="complaint-tracker-controls">
             <input
               id="complaint-number"
@@ -75,7 +75,7 @@ export function ComplaintTracker() {
               aria-invalid={Boolean(validation)}
               className="font-mono text-body"
             />
-            <Button type="submit" disabled={busy}>
+            <Button type="submit" variant="secondary" disabled={busy}>
               <Search size={18} aria-hidden="true" />
               {busy ? "Checking…" : "Track complaint"}
             </Button>
@@ -97,7 +97,7 @@ export function ComplaintTracker() {
               <div><dt>Ward</dt><dd>{issue.wardName}</dd></div>
               <div><dt>Department</dt><dd>{issue.departmentName ?? "Awaiting assignment"}</dd></div>
               <div><dt>First reported</dt><dd>{absoluteDateTime(issue.firstReportedAt)}</dd></div>
-              <div><dt>Resolution deadline</dt><dd><DeadlineCountdown status={issue.status} effectiveDeadline={issue.effectiveDeadline} pausedSeconds={issue.pausedSeconds} resolvedAt={issue.resolvedAt} /></dd></div>
+              {issue.status !== "REJECTED" && <div><dt>Deadline</dt><dd><DeadlineCountdown status={issue.status} effectiveDeadline={issue.effectiveDeadline} resolvedAt={issue.resolvedAt} /></dd></div>}
             </dl>
             {issue.mergedIntoId && (
               <p className="mt-2 text-meta">This complaint was combined with <Link href={`/issues/${issue.mergedIntoId}`} className="underline">{issue.mergedIntoRef ?? "another complaint"}. Follow its latest progress →</Link></p>

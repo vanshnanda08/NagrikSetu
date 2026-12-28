@@ -1,7 +1,8 @@
 package com.civictrack.clustering;
 
 /**
- * The clustering arithmetic, as pure functions.
+ * Calculates GPS weights, the group centre, the matching radius, and the
+ * projected spread.
  *
  * <p>Separated from {@link ClusteringService} so that the maths can be tested
  * without a database, a transaction or a lock. Everything here is

@@ -18,14 +18,14 @@ import type { NotificationType, Profile } from "@/lib/types";
 const TYPE_COPY: Record<NotificationType, { title: string; detail: string }> = {
   VERIFY_REQUESTED: {
     title: "A fix needs your answer",
-    detail: "Always on. If nobody answers, the complaint can be marked resolved without citizen verification after the deadline. This request cannot be switched off.",
+    detail: "Always on. If nobody answers in time, it can be marked resolved.",
   },
-  RESOLVED: { title: "A report of yours was resolved", detail: "When citizens confirm a fix or the complaint is marked resolved under the timeout rule. Resolution is separate from later closure." },
-  CLOSED: { title: "An administrator closed a complaint", detail: "Includes the closure reason. Early closure does not mean the repair was verified." },
+  RESOLVED: { title: "A report of yours was resolved", detail: "When reporters confirm the repair, or nobody answers in time." },
+  CLOSED: { title: "An administrator closed a complaint", detail: "With the reason. It does not mean that the repair was confirmed." },
   REOPENED: { title: "A fix did not hold", detail: "When a report of yours is reopened because the problem came back." },
   REJECTED: {
     title: "A report was turned down or joined",
-    detail: "When a supervisor rejects an issue you reported, or joins it with another report of the same problem.",
+    detail: "When a supervisor turns it down, or joins it with another report of the same problem.",
   },
   INFO_REQUESTED: {
     title: "The department needs more information",
@@ -33,9 +33,13 @@ const TYPE_COPY: Record<NotificationType, { title: string; detail: string }> = {
   },
   CITIZEN_REPLIED: {
     title: "A citizen answered a question",
-    detail: "For municipal accounts working on an issue.",
+    detail: "When a reporter replies about a complaint you work on.",
   },
+  WORK_ASSIGNED: { title: "Work is assigned to you", detail: "When a complaint is given to you, or handed over from somebody else." },
 };
+
+/** These two are only ever sent to municipal staff. */
+const STAFF_ONLY: NotificationType[] = ["CITIZEN_REPLIED", "WORK_ASSIGNED"];
 
 const FIELD =
   "bg-surface-raised text-body text-ink border border-rule px-3 w-full";
@@ -177,7 +181,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
       <fieldset className="profile-preferences border-0 p-0 m-0">
         <legend className="text-meta mb-2">Tell me when</legend>
         <ul className="list-none p-0 m-0 flex flex-col gap-2">
-          {(["VERIFY_REQUESTED", ...profile.mutableNotificationTypes.filter(type => type !== "CITIZEN_REPLIED" || session?.role !== "CITIZEN")] as NotificationType[]).map((t) => {
+          {(["VERIFY_REQUESTED", ...profile.mutableNotificationTypes.filter(type => !STAFF_ONLY.includes(type) || session?.role !== "CITIZEN")] as NotificationType[]).map((t) => {
             const fixed = !profile.mutableNotificationTypes.includes(t);
             return (
               <li key={t}>

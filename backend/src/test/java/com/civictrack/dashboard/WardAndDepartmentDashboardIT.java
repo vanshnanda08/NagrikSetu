@@ -159,9 +159,9 @@ class WardAndDepartmentDashboardIT extends IntegrationTestBase {
     }
 
     @Test
-    @DisplayName("a crew member's fix is theirs even after escalation moved the assignee")
+    @DisplayName("a crew member's fix is theirs even after the work was given to somebody else")
     void attributionFollowsTheClaim() throws Exception {
-        // Hand every issue up to the supervisor, as an escalation would.
+        // Hand every issue to the supervisor.
         jdbc.update("UPDATE issues SET assigned_to = ?", roadsHead.getId());
         mvc.perform(get("/api/v1/supervisor/analytics").header(HttpHeaders.AUTHORIZATION, fixtures.bearer(roadsHead)))
                 .andExpect(jsonPath("$.staff[0].resolved").value(5))

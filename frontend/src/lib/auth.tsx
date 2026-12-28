@@ -2,7 +2,10 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "./api";
+import { announce, onOtherTab } from "./authChannel";
 import { runAuthenticated, type AuthenticatedRequest } from "./authenticatedRequest";
+import { readRefresh } from "./sessionRefresh";
+import { isUnreachable, markAwake, markWaking, WAKE_DELAYS_MS } from "./serverWake";
 import { useQueryClient } from "@tanstack/react-query";
 
 /**
@@ -70,18 +73,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const res = navigator.locks
           ? await navigator.locks.request("ct-auth-cookie", rotate)
           : await rotate();
-        // 204 means "no cookie, nobody is signed in" -- the ordinary anonymous
-        // case, not a failure. Anything else non-OK is a real refusal.
-        if (res.status === 204 || !res.ok) {
-          setSession(null);
-          return null;
-        }
-        const next = (await res.json()) as Session;
+        // Null means nobody is signed in. An outage throws instead and leaves
+        // the session alone: it says nothing about who is signed in.
+        const next = await readRefresh<Session>(res);
+        if (next) markAwake();
         setSession(next);
         return next;
-      } catch {
-        setSession(null);
-        return null;
       } finally {
         refreshInFlight.current = null;
       }
@@ -92,10 +89,39 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    // One silent refresh on mount. A visitor with no cookie gets a 401 here,
-    // which is the ordinary anonymous case and not an error.
-    void refresh().finally(() => setInitialising(false));
+    // One silent refresh on mount. A visitor with no cookie gets a 204 here,
+    // which is the ordinary anonymous case and not an error. If the server is
+    // still starting, wait for it: the cookie may well be valid.
+    let live = true;
+    void (async () => {
+      for (const delay of [...WAKE_DELAYS_MS.slice(0, 4), null]) {
+        try {
+          await refresh();
+          break;
+        } catch (error) {
+          const outage = isUnreachable(error) || (error instanceof ApiError && error.status === 503);
+          if (!live || !outage || delay === null) break;
+          markWaking();
+          await new Promise((resolve) => setTimeout(resolve, delay));
+          if (!live) return;
+        }
+      }
+      if (live) setInitialising(false);
+    })();
+    return () => {
+      live = false;
+    };
   }, [refresh]);
+
+  const userId = session?.userId ?? null;
+  useEffect(() => {
+    return onOtherTab((now) => {
+      if (now === userId) return;
+      queryClient.clear();
+      setSession(null);
+      if (now) void refresh().catch(() => {});
+    });
+  }, [userId, queryClient, refresh]);
 
   const signIn = useCallback(async (email: string, password: string) => {
     const res = await fetch("/api/auth/login", {
@@ -107,8 +133,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const problem = await res.json().catch(() => null);
       throw new ApiError(res.status, problem);
     }
+    const next = (await res.json()) as Session;
     queryClient.clear();
-    setSession((await res.json()) as Session);
+    setSession(next);
+    announce(next.userId);
   }, [queryClient]);
 
   const register = useCallback(async (input: RegisterInput) => {
@@ -121,8 +149,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const problem = await res.json().catch(() => null);
       throw new ApiError(res.status, problem);
     }
+    const next = (await res.json()) as Session;
     queryClient.clear();
-    setSession((await res.json()) as Session);
+    setSession(next);
+    announce(next.userId);
   }, [queryClient]);
 
   const signOut = useCallback(async () => {
@@ -131,6 +161,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!res.ok) throw new ApiError(res.status, await res.json().catch(() => null));
     queryClient.clear();
     setSession(null);
+    announce(null);
     // Every role leaves its current workspace on logout. A fresh document also
     // drops the previous page's in-memory authenticated state and cached UI.
     window.location.replace("/dashboard");

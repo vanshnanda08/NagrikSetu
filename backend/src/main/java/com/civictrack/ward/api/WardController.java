@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
- * The ward list.
+ * Returns the public ward list, with boundary shapes when the caller requests them.
  *
  * <p>The boundary geometry is served through a {@code ST_AsGeoJSON} projection
  * rather than by mapping the column onto the {@link com.civictrack.ward.Ward}

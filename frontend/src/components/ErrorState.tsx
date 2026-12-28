@@ -32,7 +32,7 @@ export function ErrorState({ action, problem, onRetry, retryLabel = "Try again" 
       </p>
       {!detail && (
         <p className="mt-2 text-dense text-ink-muted">
-          Your connection may have dropped. Nothing was lost.
+          The server may still be starting, or your connection may have dropped. Nothing was lost.
         </p>
       )}
       {onRetry && (

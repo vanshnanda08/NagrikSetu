@@ -110,6 +110,10 @@ const CIRCLE_STYLE = {
   extentCap: { color: "var(--st-pending)", weight: 2, fillOpacity: 0, dashArray: "2 5" },
 } as const;
 
+/** Half of a marker's 44 px box, and a little air. */
+const MARKER_ROOM = 28;
+const HANDLED_BY = ["pointerdown", "wheel", "keydown"] as const;
+
 export default function MapCanvasInner({
   center,
   zoom = 15,
@@ -118,9 +122,11 @@ export default function MapCanvasInner({
   circles = [],
   height = 420,
   interactive = true,
+  wheelZoom = true,
   onViewportChange,
   onPinPlace,
   fitToMarkers = false,
+  fitPad = 0.35,
   onBoxSelect,
   boundaryGeoJson,
   density = [],
@@ -128,7 +134,14 @@ export default function MapCanvasInner({
   const nodeRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
+  const outlineRef = useRef<L.GeoJSON | null>(null);
+  /** The markers on the map, each with what it was drawn from. */
+  const drawn = useRef(new Map<string, { marker: L.Marker; look: string }>());
+  const clicks = useRef(new Map<string, () => void>());
   const previousZoom = useRef(zoom);
+  /** Shows every marker; null unless `fitToMarkers`. `handled`: the reader has moved the map since. */
+  const fitPlaces = useRef<(() => void) | null>(null);
+  const handled = useRef(false);
 
   // Callbacks live in refs so a parent re-rendering with a new closure does not
   // tear down and rebuild the map, which would reset the viewport out from
@@ -147,16 +160,21 @@ export default function MapCanvasInner({
 
   useEffect(() => {
     if (!nodeRef.current || mapRef.current) return;
+    const pins = drawn.current;
 
     const map = L.map(nodeRef.current, {
       center: [center.lat, center.lng],
       zoom,
       zoomControl: interactive,
       dragging: interactive,
-      scrollWheelZoom: interactive,
+      scrollWheelZoom: interactive && wheelZoom,
       doubleClickZoom: interactive,
       touchZoom: interactive,
       keyboard: interactive,
+      // One world, and never so far out that the city is a dot.
+      minZoom: 5,
+      maxBounds: [[-85, -180], [85, 180]],
+      maxBoundsViscosity: 1,
     });
 
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -168,7 +186,16 @@ export default function MapCanvasInner({
     mapRef.current = map;
     // The desktop workspace changes size when a detail panel or disclosure
     // opens. Leaflet observes window resize, but also needs container resize.
-    const resize = new ResizeObserver(() => map.invalidateSize({ pan: false }));
+    // Keep the centre, not the top left corner, or a pin can slide out of view.
+    // Until the reader moves the map, also fit the markers again: the first fit
+    // can happen before the layout has given the map its final size.
+    const resize = new ResizeObserver(() => {
+      map.invalidateSize({ pan: true, animate: false });
+      if (!handled.current) fitPlaces.current?.();
+    });
+    const node = nodeRef.current;
+    const handle = () => { handled.current = true; };
+    for (const event of HANDLED_BY) node.addEventListener(event, handle, { passive: true });
     resize.observe(nodeRef.current);
 
     let timer: number | undefined;
@@ -229,9 +256,12 @@ export default function MapCanvasInner({
     return () => {
       window.clearTimeout(timer);
       resize.disconnect();
+      for (const event of HANDLED_BY) node.removeEventListener(event, handle);
       map.remove();
       mapRef.current = null;
       layerRef.current = null;
+      outlineRef.current = null;
+      pins.clear();
     };
     // Mount-only on purpose. Later prop changes are applied by the effects
     // below rather than by rebuilding the map.
@@ -248,25 +278,29 @@ export default function MapCanvasInner({
     map.setView([center.lat, center.lng], nextZoom, { animate: false });
   }, [center.lat, center.lng, zoom, preserveZoomOnCenterChange]);
 
-  // Redraw the overlay. Circles first so markers sit above them.
+  // A ward outline sits under everything else, and the view fits it once: not on
+  // every refresh, which would undo the reader's own zoom. Neutral navy, because
+  // a boundary is not a status.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !boundaryGeoJson) return;
+    try {
+      const outline = L.geoJSON(JSON.parse(boundaryGeoJson), {
+        style: { color: "var(--brand-primary)", weight: 2, fillColor: "var(--brand-primary)", fillOpacity: 0.04 },
+      }).addTo(map);
+      outlineRef.current = outline;
+      map.fitBounds(outline.getBounds(), { padding: [16, 16], animate: false });
+    } catch {
+      // A boundary that does not parse is a data fault; the map still works without it.
+    }
+    return () => { outlineRef.current?.remove(); outlineRef.current = null; };
+  }, [boundaryGeoJson]);
+
+  // Circles are plain drawings, so they are simply drawn again.
   useEffect(() => {
     const layer = layerRef.current;
-    const map = mapRef.current;
-    if (!layer || !map) return;
+    if (!layer) return;
     layer.clearLayers();
-
-    // A ward outline sits under everything else. Neutral navy: density and
-    // boundaries are not statuses, so they do not borrow a status colour.
-    if (boundaryGeoJson) {
-      try {
-        const outline = L.geoJSON(JSON.parse(boundaryGeoJson), {
-          style: { color: "var(--brand-primary)", weight: 2, fillColor: "var(--brand-primary)", fillOpacity: 0.04 },
-        }).addTo(layer);
-        map.fitBounds(outline.getBounds(), { padding: [16, 16], animate: false });
-      } catch {
-        // A boundary that does not parse is a data fault; the map still works without it.
-      }
-    }
 
     for (const cell of density) {
       L.circle([cell.lat, cell.lng], {
@@ -284,15 +318,37 @@ export default function MapCanvasInner({
       L.circle([c.lat, c.lng], { radius: c.radiusM, ...CIRCLE_STYLE[c.style] }).addTo(layer);
     }
 
+  }, [circles, density]);
+
+  // Markers can hold the keyboard focus or an open popup, and this runs on every
+  // background refresh. Only a marker that really looks different is replaced.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const pins = drawn.current;
+    clicks.current = new Map(markers.flatMap((m) => (m.onClick ? [[m.id, m.onClick] as const] : [])));
+    const wanted = new Set(markers.map((m) => m.id));
+    for (const [id, { marker }] of pins) {
+      if (wanted.has(id)) continue;
+      marker.remove();
+      pins.delete(id);
+    }
+
     for (const m of markers) {
+      const look = JSON.stringify([m, Boolean(m.onClick)]);
+      const before = pins.get(m.id);
+      if (before?.look === look) continue;
+      const hadFocus = before !== undefined && document.activeElement === before.marker.getElement();
+      before?.marker.remove();
       const marker = L.marker([m.lat, m.lng], {
         icon: markerIcon(m),
-        keyboard: true,
+        keyboard: m.focusable !== false,
+        zIndexOffset: m.selected ? 1000 : 0,
         title: m.label,
         alt: m.label ?? "",
       });
       if (m.popupHtml) marker.bindPopup(m.popupHtml);
-      if (m.onClick) marker.on("click", m.onClick);
+      if (m.onClick) marker.on("click", () => clicks.current.get(m.id)?.());
       // Leaflet makes custom div icons focusable but does not activate them
       // as buttons. Give keyboard users the same action as a pointer click.
       if (m.onClick || m.popupHtml) marker.on("keydown", (event: L.LeafletKeyboardEvent) => {
@@ -300,15 +356,30 @@ export default function MapCanvasInner({
         L.DomEvent.stop(event.originalEvent);
         marker.fire("click", { latlng: marker.getLatLng(), originalEvent: event.originalEvent });
       });
-      marker.addTo(layer);
+      marker.addTo(map);
+      if (hadFocus) marker.getElement()?.focus({ preventScroll: true });
+      pins.set(m.id, { marker, look });
     }
+  }, [markers]);
 
-    if (fitToMarkers && markers.length > 0) {
-      const bounds = L.latLngBounds(markers.map((m) => [m.lat, m.lng] as [number, number]));
-      // Padded so the outermost accuracy circle is not clipped by the frame.
-      map.fitBounds(bounds.pad(0.35), { animate: false, maxZoom: 18 });
-    }
-  }, [markers, circles, fitToMarkers, boundaryGeoJson, density]);
+  // Fit when the places change, not on every redraw: a refresh or a highlight
+  // must not undo the reader's own panning and zooming.
+  const places = fitToMarkers ? markers.map((m) => `${m.lat},${m.lng}`).join(" ") : "";
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !places) return;
+    const bounds = L.latLngBounds(places.split(" ").map((p) => p.split(",").map(Number) as [number, number]));
+    // Padded so the outermost accuracy circle is not clipped by the frame, and
+    // by pixels so that no marker is cut at the edge or lies under the zoom buttons.
+    const fit = () => {
+      const { x, y } = map.getSize();
+      if (x && y) map.fitBounds(bounds.pad(fitPad), { animate: false, maxZoom: 18, paddingTopLeft: [60, MARKER_ROOM], paddingBottomRight: [MARKER_ROOM, MARKER_ROOM] });
+    };
+    fitPlaces.current = fit;
+    handled.current = false;
+    fit();
+    return () => { fitPlaces.current = null; };
+  }, [places, fitPad]);
 
   return (
     <div

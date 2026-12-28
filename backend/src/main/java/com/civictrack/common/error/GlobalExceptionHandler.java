@@ -23,8 +23,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.AccessDeniedException;
 
 /**
- * RFC 7807 problem responses, built with Spring 6's own {@link ProblemDetail}.
- * No third-party library: the framework has had this since Spring 6.
+ * Turns validation and application errors into structured API responses using
+ * Spring's {@link ProblemDetail}.
  *
  * <p>Each problem carries a stable {@code type} URI so a client can branch on
  * the failure without string-matching a human-readable message, and the extra
@@ -190,6 +190,14 @@ public class GlobalExceptionHandler {
         return pd;
     }
 
+    @ExceptionHandler(com.civictrack.issue.ReassignmentRefusedException.class)
+    ProblemDetail onReassignmentRefused(com.civictrack.issue.ReassignmentRefusedException ex) {
+        ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        pd.setType(URI.create(BASE + "reassignment-refused"));
+        pd.setTitle("Cannot hand over this work");
+        return pd;
+    }
+
     @ExceptionHandler(com.civictrack.dashboard.AnalyticsRefusedException.class)
     ProblemDetail onAnalyticsRefused(com.civictrack.dashboard.AnalyticsRefusedException ex) {
         ProblemDetail pd = ProblemDetail.forStatusAndDetail(ex.status(), ex.getMessage());
@@ -317,6 +325,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
     ProblemDetail onStatus(org.springframework.web.server.ResponseStatusException ex) {
         return ProblemDetail.forStatusAndDetail(ex.getStatusCode(), ex.getReason() == null ? "Request refused." : ex.getReason());
+    }
+
+    /** Somebody closed the page while the live dashboard was connected. Nobody is left to answer, and it is not a fault. */
+    @ExceptionHandler(org.springframework.web.context.request.async.AsyncRequestNotUsableException.class)
+    void onClientGone(Exception ex) {
+        log.debug("Client disconnected: {}", ex.getMessage());
     }
 
     @ExceptionHandler(Exception.class)

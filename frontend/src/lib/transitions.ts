@@ -14,7 +14,7 @@ import type { Role } from "./auth";
  *   NEW           -> ACKNOWLEDGED          STAFF, SUPERVISOR, ADMIN
  *   ACKNOWLEDGED  -> ASSIGNED              SUPERVISOR, ADMIN   (needs an assignee)
  *   ASSIGNED      -> IN_PROGRESS           STAFF, SUPERVISOR, ADMIN  (guard: IS_ASSIGNEE)
- *   REOPENED      -> IN_PROGRESS           STAFF, SUPERVISOR, ADMIN
+ *   REOPENED      -> IN_PROGRESS           STAFF, SUPERVISOR, ADMIN  (guard: IS_ASSIGNEE)
  *   IN_PROGRESS   -> PENDING_VERIFICATION  STAFF, SUPERVISOR, ADMIN
  *                                          (guards: IS_ASSIGNEE, photo, 20-char note)
  *
@@ -41,6 +41,8 @@ export interface ActorContext {
   userId: string;
   /** The issue's current assignee, or null. */
   assignedTo: string | null;
+  /** The senior person a late issue was escalated to, or null. */
+  escalatedTo: string | null;
 }
 
 export function nextAction(status: IssueStatus, actor: ActorContext): StaffAction | null {
@@ -49,17 +51,13 @@ export function nextAction(status: IssueStatus, actor: ActorContext): StaffActio
       return { verb: "acknowledge", label: "Acknowledge" };
 
     case "ASSIGNED":
+    case "REOPENED":
       // Guards.IS_ASSIGNEE: supervisors and admins pass regardless; a staff
-      // member must be the assignee. Offering it to somebody who would be
+      // member must be the assignee, or the person it was escalated to. Offering it to somebody who would be
       // refused is exactly the "disabled button" problem in another form.
       return canActAsAssignee(actor)
         ? { verb: "start", label: "Start work" }
         : null;
-
-    case "REOPENED":
-      // No IS_ASSIGNEE guard on this one: a reopened issue may have lost its
-      // assignee, and somebody has to be able to pick it up.
-      return { verb: "start", label: "Start work" };
 
     case "IN_PROGRESS":
       return canActAsAssignee(actor)
@@ -79,8 +77,12 @@ export function nextAction(status: IssueStatus, actor: ActorContext): StaffActio
 
 function canActAsAssignee(actor: ActorContext): boolean {
   if (actor.role === "SUPERVISOR" || actor.role === "ADMIN") return true;
-  return actor.assignedTo !== null && actor.assignedTo === actor.userId;
+  return actor.userId === actor.assignedTo || actor.userId === actor.escalatedTo;
 }
+
+/** Work somebody holds and has not finished. Mirrors IssueReassignmentService on the server. */
+export const canHandOverWork = (status: IssueStatus): boolean =>
+  status === "ASSIGNED" || status === "IN_PROGRESS" || status === "REOPENED";
 
 /**
  * What the issue is waiting on, when there is nothing for this person to do.
@@ -102,7 +104,7 @@ export function waitingOn(status: IssueStatus, actor: ActorContext): string {
         ? "Work is under way."
         : "Somebody else in your department is working on this.";
     case "PENDING_VERIFICATION":
-      return "Waiting for the people who reported this to confirm the fix. The SLA clock is paused while they decide.";
+      return "Waiting for the people who reported this to confirm the fix. The deadline is paused while they decide.";
     case "RESOLVED":
       return "The verification process has settled this issue. See the outcome and history for whether citizens confirmed the fix.";
     case "CLOSED":
@@ -112,6 +114,8 @@ export function waitingOn(status: IssueStatus, actor: ActorContext): string {
     case "NEW":
       return "Not yet acknowledged.";
     case "REOPENED":
-      return "Reopened. The fix did not hold.";
+      return canActAsAssignee(actor)
+        ? "Reopened. The fix did not hold."
+        : "Reopened, because the fix did not hold. The work still belongs to somebody else in your department.";
   }
 }

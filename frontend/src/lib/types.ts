@@ -168,7 +168,10 @@ export interface StaffIssue {
   /** dueAt + pausedSeconds, computed server-side. */
   effectiveDeadline: string;
   escalationLevel: number;
+  /** Who does the work. */
   assignedTo: string | null;
+  /** The senior person a late complaint was raised to. They do not replace the crew. */
+  escalatedTo: string | null;
   resolvedAt: string | null;
   reopenCount: number;
 }
@@ -207,7 +210,10 @@ export interface QueueRow {
   pausedSeconds: number;
   effectiveDeadline: string;
   escalationLevel: number;
+  /** Who does the work. */
   assignedTo: string | null;
+  /** The senior person a late complaint was raised to. They do not replace the crew. */
+  escalatedTo: string | null;
   landmark: string | null;
 }
 
@@ -288,6 +294,13 @@ export interface VerificationView {
   required: number;
 }
 
+/** Why a reporter said a repair had not worked. Staff only; it never says who. */
+export interface VerificationNote {
+  round: number;
+  note: string;
+  createdAt: string;
+}
+
 export type SettleOutcome =
   | "STILL_OPEN"
   | "RESOLVED"
@@ -311,7 +324,7 @@ export interface AwaitingVerdict {
   silenceDeadline: string | null;
 }
 
-export type NotificationType = "VERIFY_REQUESTED" | "RESOLVED" | "CLOSED" | "REOPENED" | "REJECTED" | "INFO_REQUESTED" | "CITIZEN_REPLIED";
+export type NotificationType = "VERIFY_REQUESTED" | "RESOLVED" | "CLOSED" | "REOPENED" | "REJECTED" | "INFO_REQUESTED" | "CITIZEN_REPLIED" | "WORK_ASSIGNED";
 
 export interface AppNotification {
   id: number;
@@ -456,6 +469,13 @@ export interface ClusterGeometry {
   firstReportedAt: string;
 }
 
+export interface MergePreview extends ClusterGeometry {
+  /** The widest group this category normally allows. */
+  extentCapM: number;
+  /** Wider than that, so the merge needs `confirmFar`. */
+  tooFar: boolean;
+}
+
 export interface SplitPreview {
   remaining: ClusterGeometry;
   created: ClusterGeometry;
@@ -485,6 +505,14 @@ export interface BoardRow {
   reporters: { id: string; fullName: string }[];
   anonymousReporters: number;
   assigneeName: string | null;
+  escalatedToName: string | null;
+}
+
+/** Who is responsible for a complaint, by name. Staff only. */
+export interface Assignment {
+  assigneeName: string | null;
+  escalatedToName: string | null;
+  changes: { from: string | null; to: string; by: string; reason: string; createdAt: string }[];
 }
 
 export interface Member {
@@ -521,7 +549,7 @@ export interface WardOption {
   allowed: boolean;
 }
 
-export type AuditKind = "STATUS" | "ESCALATION" | "MODERATION";
+export type AuditKind = "STATUS" | "ESCALATION" | "MODERATION" | "REASSIGNMENT";
 
 export interface AuditEntry {
   at: string;

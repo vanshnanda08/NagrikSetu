@@ -12,7 +12,7 @@ import java.util.UUID;
 import java.time.Instant;
 
 /**
- * The ingest request body.
+ * Validates the report fields sent by the browser before building the clustering input.
  *
  * <p>Bounds here are structural -- a latitude outside [-90, 90] is a malformed
  * request, not a business decision. The accuracy threshold that decides whether

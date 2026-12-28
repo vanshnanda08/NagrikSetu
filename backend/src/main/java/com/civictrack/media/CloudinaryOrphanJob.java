@@ -6,14 +6,10 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * The scheduled entry point. Scheduling and locking only, matching
- * {@code SlaEscalationJob}.
+ * Schedules the check for unlinked Cloudinary photos and uses ShedLock to
+ * coordinate the job across backend instances.
  *
- * <p>Nightly at 03:30 rather than midnight: the SLA sweep runs every five
- * minutes and the verification timeout job runs hourly, and stacking a
- * third job on the same boundary on a single free-tier instance with eight
- * connections is asking for pool contention at exactly the hour nobody is
- * watching.
+ * <p>The default schedule starts this job at 03:30.
  *
  * <p>{@code lockAtMostFor} is generous because this job is bounded by a
  * third-party API over the network, not by local work. The cron is {@code "-"}

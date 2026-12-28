@@ -36,7 +36,7 @@ value as the frontend's `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`. Spring does not rea
 
 | | |
 |---|---|
-| `npm run test` | 115 unit tests in the 12 November acceptance run over validation, server rules, charts, uploads, auth boundaries and grouped navigation |
+| `npm run test` | Unit tests over validation, server rules, charts, uploads, auth boundaries and grouped navigation |
 | `npm run lint` | includes the rule confining Leaflet to one module |
 | `npm run build -- --webpack` | production build mode used in retained verification |
 | `npx tsc --noEmit` | TypeScript check |
@@ -49,7 +49,7 @@ equivalent trap on the Maven side).
 
 - One light theme, adapted from source commit
   `011ecb5c04192b1823065a2d4c248630c853add8`. `src/app/globals.css` owns tokens,
-  statuses and typography; `committed-light.css` retains the source appearance.
+  statuses and typography; `sky-theme.css` and `civic-interface.css` hold the shared look.
   No dark-mode toggle or system-theme detection remains.
 - `viewport-layout.css` and `civic-interface.css` own compact desktop panels,
   responsive controls and internal scrolling. At 1280×600 and larger, essential

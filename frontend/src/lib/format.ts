@@ -78,6 +78,16 @@ export function absoluteDate(isoInstant: string | null | undefined): string {
   }).format(new Date(isoInstant));
 }
 
+/** "3 Dec", or "3 Dec 2025" when it was another year. For places with little room. */
+export function shortDate(isoInstant: string, now: Date = new Date()): string {
+  if (Number.isNaN(Date.parse(isoInstant))) return "—";
+  const year = (d: Date) => new Intl.DateTimeFormat("en-IN", { year: "numeric", timeZone: "Asia/Kolkata" }).format(d);
+  const date = new Date(isoInstant);
+  return new Intl.DateTimeFormat("en-IN", {
+    day: "numeric", month: "short", timeZone: "Asia/Kolkata", ...(year(date) === year(now) ? {} : { year: "numeric" }),
+  }).format(date);
+}
+
 /** Metres, at the precision the measurement actually supports. */
 export function metres(m: number | null | undefined): string {
   if (m == null) return "—";

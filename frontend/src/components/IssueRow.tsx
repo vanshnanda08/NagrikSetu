@@ -6,21 +6,9 @@ import { PriorityBadge } from "./PriorityBadge";
 import type { Priority } from "@/lib/types";
 
 /**
- * One ruled row of an issue list.
- *
- * A ruled row, not a card. Blueprint §1.5 makes the hairline rule the dominant
- * structural device and confines cards to the dashboard metric tiles, where an
- * item is genuinely detachable. Rows keep mobile scroll density high and stop
- * the interface reading as a card kit.
- *
- * Responsive collapse is in a fixed order (blueprint §3.5): reporter count and
- * ward drop to the second line on mobile; the ticket reference never hides,
- * because it is the thing a person is holding on a scrap of paper.
- *
- * The row renders `DeadlineCountdown` rather than taking a formatted deadline
- * string. An earlier draft took a string, and it made the caller responsible
- * for knowing that a PENDING_VERIFICATION clock is paused -- which is exactly
- * the knowledge that must live in one component and not in nine callers.
+ * One row of a complaint list: status and deadline, what and where, then one
+ * line of details. A row, not a card, so a phone shows several at once. The
+ * ticket number never hides: it is what a person has written on paper.
  */
 
 export interface IssueRowProps {
@@ -30,10 +18,8 @@ export interface IssueRowProps {
   wardName: string;
   status: IssueStatus;
   distinctReporterCount: number;
-  overdue?: boolean;
   ageLabel: string;
   effectiveDeadline: string;
-  pausedSeconds?: number;
   resolvedAt?: string | null;
   landmark?: string | null;
   audience?: "public" | "staff";
@@ -51,10 +37,8 @@ export function IssueRow({
   wardName,
   status,
   distinctReporterCount,
-  overdue = false,
   ageLabel,
   effectiveDeadline,
-  pausedSeconds = 0,
   resolvedAt = null,
   landmark,
   audience = "public",
@@ -66,42 +50,18 @@ export function IssueRow({
   return (
     <Link
       href={href ?? `/issues/${id}`}
-      // The row is a link across its whole width, and nothing said so before:
-      // no underline, no cursor change beyond the default, no hover state. The
-      // tint and the inset are the affordance. Padding is on the inside so the
-      // hover fill has something to fill -- a hairline-separated row with a
-      // background change and no padding looks like a rendering fault.
-      className="issue-row block border-b border-rule py-3 px-2 -mx-2 no-underline text-ink
-                 rounded-[var(--radius-token-sm)] u-press
-                 transition-colors duration-[var(--dur-fast)]
-                 hover:bg-surface-raised"
-      style={{ minHeight: "var(--hit-min)", ...style }}
+      className="issue-row block border-b border-rule no-underline text-ink u-press"
+      style={style}
     >
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <StatusRule status={status} overdue={overdue} audience={audience} />
-
-        {/* Mono, because a reference is read aloud over a phone, compared digit
-            by digit, and pasted into WhatsApp. Fixed-width serves all three. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <StatusRule status={status} audience={audience} />
+        <DeadlineCountdown status={status} effectiveDeadline={effectiveDeadline} resolvedAt={resolvedAt} />
+      </div>
+      <p className="mt-1 text-body"><strong className="font-semibold">{categoryName}</strong> · {wardName}</p>
+      <div className="mt-1 flex flex-wrap items-center gap-x-4 text-meta text-ink-muted">
         <span className="text-ref font-mono">{publicRef}</span>
         {priority && <PriorityBadge priority={priority} score={priorityScore} />}
-
-        <span className="text-dense">{categoryName}</span>
-
-        <span className="ml-auto">
-          <DeadlineCountdown
-            status={status}
-            effectiveDeadline={effectiveDeadline}
-            pausedSeconds={pausedSeconds}
-            resolvedAt={resolvedAt}
-          />
-        </span>
-      </div>
-
-      <div className="mt-1 flex flex-wrap items-center gap-x-4 text-meta text-ink-muted">
-        <span>{wardName}</span>
-        <span>
-          {distinctReporterCount === 1 ? "1 reporter" : `${distinctReporterCount} reporters`}
-        </span>
+        <span>{distinctReporterCount === 1 ? "1 reporter" : `${distinctReporterCount} reporters`}</span>
         <span>{ageLabel}</span>
         {landmark && <span>{landmark}</span>}
       </div>

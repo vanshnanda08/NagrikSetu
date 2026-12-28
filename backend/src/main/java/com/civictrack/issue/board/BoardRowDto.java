@@ -7,7 +7,7 @@ import java.util.UUID;
 
 /**
  * One row of the assignment board (blueprint 3.16): the staff queue row, plus
- * who reported it and who holds it, by name.
+ * who reported it, who is doing the work and who it was escalated to, by name.
  *
  * <p>"Reporter identities visible here and nowhere below this role." That
  * sentence is why this is its own record in a supervisor-only endpoint rather
@@ -19,7 +19,8 @@ public record BoardRowDto(
         QueueRowDto row,
         List<Reporter> reporters,
         int anonymousReporters,
-        String assigneeName
+        String assigneeName,
+        String escalatedToName
 ) {
     public record Reporter(UUID id, String fullName) {
     }

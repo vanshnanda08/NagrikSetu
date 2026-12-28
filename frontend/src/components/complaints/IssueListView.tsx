@@ -2,7 +2,7 @@
 
 import { Suspense } from "react";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { PageShell } from "@/components/PageShell";
 import { ComplaintViews } from "@/components/ComplaintViews";
 import { EmptyState } from "@/components/EmptyState";
@@ -12,8 +12,9 @@ import { SkeletonIssueList } from "@/components/Skeleton";
 import { IssueRow } from "@/components/IssueRow";
 import { Button } from "@/components/Button";
 import { useCategories, useIssues, useWards } from "@/lib/queries";
-import { ISSUE_STATUSES, isOverdue, statusWord } from "@/lib/status";
+import { ISSUE_STATUSES, statusWord } from "@/lib/status";
 import { ageLabel } from "@/lib/format";
+import { pageOffset, showIssues } from "@/lib/issueFilters";
 import type { ApiError } from "@/lib/api";
 
 /**
@@ -36,14 +37,13 @@ const SORTS = [
 const PAGE = 25;
 
 function IssueIndexInner() {
-  const router = useRouter();
   const params = useSearchParams();
 
   const status = params.get("status") ?? "";
   const category = params.get("category") ?? "";
   const ward = params.get("ward") ?? "";
   const sort = params.get("sort") ?? "";
-  const offset = Number(params.get("offset") ?? 0);
+  const offset = pageOffset(params.get("offset"));
 
   const issues = useIssues({ status, category, ward, sort, limit: PAGE, offset });
   const categories = useCategories();
@@ -56,7 +56,7 @@ function IssueIndexInner() {
     // Any filter change resets paging. Keeping the offset would land the user
     // on page four of a three-page result and look like an empty state.
     next.delete("offset");
-    router.push(`/issues?${next.toString()}`);
+    showIssues(next);
   }
 
   const filtersActive = Boolean(status || category || ward);
@@ -66,10 +66,10 @@ function IssueIndexInner() {
       <ComplaintViews current="list" />
       <p className="page-description mt-2 text-dense">Browse civic issues by status, category or ward.</p>
 
-      <div className="mt-4 flex flex-wrap gap-3">
+      <div className="issue-filters mt-4 flex flex-wrap gap-3">
         <Select label="Status" value={status} onChange={(v) => setParam("status", v)}
           options={[{ value: "", label: "Any status" },
-            ...ISSUE_STATUSES.map((s) => ({ value: s, label: statusWord(s, "staff") }))]} />
+            ...ISSUE_STATUSES.map((s) => ({ value: s, label: statusWord(s) }))]} />
 
         <Select label="Category" value={category} onChange={(v) => setParam("category", v)}
           options={[{ value: "", label: "Any category" },
@@ -100,7 +100,7 @@ function IssueIndexInner() {
 
       {issues.data && issues.data.items.length === 0 && (
         filtersActive ? (
-          <EmptyState message="No issues match these filters." actionLabel="Clear the filters" actionHref="/issues" />
+          <EmptyState message="No issues match these filters." actionLabel="Clear the filters" onAction={() => showIssues(new URLSearchParams())} />
         ) : (
           <EmptyState message="No issues yet." actionLabel="Report one" actionHref="/report" />
         )
@@ -129,10 +129,8 @@ function IssueIndexInner() {
                 wardName={i.wardName}
                 status={i.status}
                 distinctReporterCount={i.distinctReporterCount}
-                overdue={isOverdue(i.status, i.effectiveDeadline)}
                 ageLabel={ageLabel(i.firstReportedAt)}
                 effectiveDeadline={i.effectiveDeadline}
-                pausedSeconds={i.pausedSeconds}
                 resolvedAt={i.resolvedAt}
               />
             ))}
@@ -163,7 +161,8 @@ function IssueIndexInner() {
     const p = new URLSearchParams(params.toString());
     if (next > 0) p.set("offset", String(next));
     else p.delete("offset");
-    router.push(`/issues?${p.toString()}`);
+    showIssues(p);
+    window.scrollTo({ top: 0 });
   }
 }
 

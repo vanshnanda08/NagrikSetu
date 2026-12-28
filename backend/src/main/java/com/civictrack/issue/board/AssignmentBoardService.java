@@ -72,20 +72,21 @@ public class AssignmentBoardService {
                 """, new MapSqlParameterSource("ids", ids),
                 rs -> { anonymous.put(rs.getObject(1, UUID.class), rs.getInt(2)); });
 
-        List<UUID> assignees = rows.stream().map(IssueRepository.QueueRow::getAssignedTo)
+        List<UUID> people = rows.stream().flatMap(r -> java.util.stream.Stream.of(r.getAssignedTo(), r.getEscalatedTo()))
                 .filter(java.util.Objects::nonNull).distinct().toList();
-        Map<UUID, String> assigneeNames = new HashMap<>();
-        if (!assignees.isEmpty()) {
+        Map<UUID, String> names = new HashMap<>();
+        if (!people.isEmpty()) {
             jdbc.query("SELECT id, full_name FROM users WHERE id IN (:ids)",
-                    new MapSqlParameterSource("ids", assignees),
-                    rs -> { assigneeNames.put(rs.getObject(1, UUID.class), rs.getString(2)); });
+                    new MapSqlParameterSource("ids", people),
+                    rs -> { names.put(rs.getObject(1, UUID.class), rs.getString(2)); });
         }
 
         return rows.stream().map(r -> new BoardRowDto(
                 QueueRowDto.from(r),
                 named.getOrDefault(r.getId(), List.of()),
                 anonymous.getOrDefault(r.getId(), 0),
-                r.getAssignedTo() == null ? null : assigneeNames.get(r.getAssignedTo())))
+                names.get(r.getAssignedTo()),
+                names.get(r.getEscalatedTo())))
                 .toList();
     }
 

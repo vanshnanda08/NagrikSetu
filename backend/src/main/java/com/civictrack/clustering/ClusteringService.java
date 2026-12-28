@@ -34,8 +34,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Incremental online geo-clustering: decide, inside the request cycle, whether
- * an arriving report belongs to an existing issue or starts a new one.
+ * Finds nearby issues for each incoming report and decides whether to attach
+ * the report to an existing issue or create a new one.
  *
  * <p><b>Why not DBSCAN.</b> DBSCAN is batch density clustering over a static
  * point set. Adding one point can restructure clusters globally, and cluster

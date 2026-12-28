@@ -12,20 +12,18 @@ export function QueueSortControl({ disabled = false }: { disabled?: boolean }) {
   const router = useRouter();
 
   return (
-    <label className="my-3 flex flex-wrap items-center gap-2 text-meta">
-      <span>Sort complaints</span>
+    <label className="work-sort">
+      <span>Sort by</span>
       <select
         value={workQueueSort(params.get("sort"))}
         disabled={disabled}
-        className="border border-rule rounded-lg bg-surface-raised px-3 py-2 text-dense text-ink"
-        style={{ minHeight: "var(--hit-min)" }}
         onChange={event => router.push(workHref(params.toString(), {
           sort: event.target.value, queueOffset: null, boardOffset: null, issue: null,
         }), { scroll: false })}
       >
-        <option value="newest">Date added: newest first</option>
-        <option value="oldest">Date added: oldest first</option>
-        <option value="priority">Priority and deadline</option>
+        <option value="newest">Newest first</option>
+        <option value="oldest">Oldest first</option>
+        <option value="priority">Most urgent first</option>
       </select>
     </label>
   );

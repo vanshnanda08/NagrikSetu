@@ -4,6 +4,7 @@ import com.civictrack.issue.Issue;
 import com.civictrack.moderation.ModerationService;
 import com.civictrack.moderation.ReviewQueueService;
 import com.civictrack.moderation.dto.ClusterGeometryDto;
+import com.civictrack.moderation.dto.MergePreviewDto;
 import com.civictrack.moderation.dto.MergeRequest;
 import com.civictrack.moderation.dto.ModerationEntryDto;
 import com.civictrack.moderation.dto.ModerationResultDto;
@@ -89,8 +90,8 @@ public class SupervisorController {
     @PostMapping("/issues/{id}/merge/preview")
     @PreAuthorize("hasAnyRole('SUPERVISOR','ADMIN') and @issueGuard.canAct(#id, authentication)"
             + " and @issueGuard.canAct(#body.sourceIssueId(), authentication)")
-    public ClusterGeometryDto previewMerge(@PathVariable UUID id, @Valid @RequestBody MergeRequest body) {
-        return ClusterGeometryDto.from(moderation.previewMerge(id, body.sourceIssueId()));
+    public MergePreviewDto previewMerge(@PathVariable UUID id, @Valid @RequestBody MergeRequest body) {
+        return MergePreviewDto.from(moderation.previewMerge(id, body.sourceIssueId()));
     }
 
     @PostMapping("/issues/{id}/merge")
@@ -98,7 +99,8 @@ public class SupervisorController {
             + " and @issueGuard.canAct(#body.sourceIssueId(), authentication)")
     public ModerationResultDto merge(@PathVariable UUID id, @Valid @RequestBody MergeRequest body,
                                      @AuthenticationPrincipal Jwt jwt) {
-        Issue target = moderation.merge(id, body.sourceIssueId(), Actors.from(jwt), body.note());
+        Issue target = moderation.merge(id, body.sourceIssueId(), Actors.from(jwt), body.note(),
+                body.confirmFar());
         return new ModerationResultDto(target.getId(), target.getPublicRef(), body.sourceIssueId(), null);
     }
 

@@ -10,19 +10,15 @@ import { PageShell } from "@/components/PageShell";
 import { ComplaintsShell } from "@/components/work/ComplaintsShell";
 
 import { Button } from "@/components/Button";
-import { DeadlineCountdown } from "@/components/DeadlineCountdown";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
 import { LoadingState } from "@/components/LoadingState";
-import { PriorityBadge } from "@/components/PriorityBadge";
-import { StatusRule } from "@/components/StatusRule";
 import { useAuth } from "@/lib/auth";
 import { ApiError, request } from "@/lib/api";
 import { invalidateAfterModeration } from "@/lib/moderation";
-import { isOverdue } from "@/lib/status";
+import { WorkRow } from "@/components/work/WorkRow";
 import { WorkIssuePanel } from "@/components/work/WorkIssuePanel";
 import { QueueSortControl, workQueueSort } from "@/components/work/QueueSortControl";
-import { absoluteDateTime } from "@/lib/format";
 import { ticketDetailsHref, workHref } from "@/lib/navigation";
 import { useSignIn } from "@/lib/signInDialog";
 import type { BoardRow } from "@/lib/types";
@@ -160,35 +156,29 @@ function Board() {
 
   return (
     <ComplaintsShell view="assignments">
-      <h2 className="text-heading">Assignment board</h2>
-      <p className="mt-1 text-dense text-ink-muted">{tab === "ready_to_close" ? "Resolved complaints awaiting closure. Review the repair and verification outcome before closing." : "Sort by date added or priority. Acknowledge new work, then assign it to a crew member."}</p>
-
-      <div className="segmented-control mt-4 flex flex-wrap gap-1 border-b border-rule">
-        {tabs.map((t) => (
-          <button
-            key={t.value}
-            type="button"
-            disabled={bulkAck.isPending}
-            onClick={() => {
-              setSelected(new Set());
-              setRowErrors({});
-              setSummary(null);
-              router.push(workHref(params.toString(), { view: "assignments", tab: t.value, issue: null, boardOffset: null }), { scroll: false });
-            }}
-            className="px-3 py-2 bg-transparent border-0 cursor-pointer text-dense text-ink"
-            style={{
-              fontWeight: tab === t.value ? 600 : 400,
-              borderBottom: tab === t.value ? "3px solid var(--ink)" : "3px solid transparent",
-              marginBottom: -1,
-            }}
-            aria-current={tab === t.value ? "page" : undefined}
-          >
-            {t.label}
-          </button>
-        ))}
+      <h2 className="sr-only">Assignment board</h2>
+      <div className="work-toolbar">
+        <div className="segmented-control">
+          {tabs.map((t) => (
+            <button
+              key={t.value}
+              type="button"
+              disabled={bulkAck.isPending}
+              onClick={() => {
+                setSelected(new Set());
+                setRowErrors({});
+                setSummary(null);
+                router.push(workHref(params.toString(), { view: "assignments", tab: t.value, issue: null, boardOffset: null }), { scroll: false });
+              }}
+              aria-current={tab === t.value ? "page" : undefined}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <QueueSortControl disabled={bulkAck.isPending} />
       </div>
-
-      <QueueSortControl disabled={bulkAck.isPending} />
+      {summary && <p role="status" className="mt-2 text-dense">{summary}</p>}
 
       {board.isPending && <LoadingState label="Loading the board" />}
       {board.isError && (
@@ -205,55 +195,31 @@ function Board() {
         )
       )}
 
-      {rows.length > 0 && (
-        <>
-          <div className="mt-4 flex flex-wrap items-center gap-3">
-            <span className="text-meta text-ink-muted">
-              {offset === 0 && !hasNext ? `${rows.length} issues` : `${offset + 1}–${offset + rows.length}${hasNext ? " · more available" : ""}`}
-              {acknowledgeable.length > 0 && ` · ${acknowledgeable.length} new`}
-            </span>
-            {acknowledgeable.length > 0 && (
-              <>
-                <button
-                  type="button"
-                  className="text-meta underline bg-transparent border-0 p-0 cursor-pointer text-ink"
-                  onClick={() => setSelected(new Set(acknowledgeable.map((b) => b.row.id)))}
-                >
-                  Select new on this page
-                </button>
-                <Button
-                  variant="secondary"
-                  disabled={selectedNewIds.length === 0 || bulkAck.isPending}
-                  onClick={() => bulkAck.mutate(selectedNewIds)}
-                >
-                  {bulkAck.isPending
-                    ? "Acknowledging…"
-                    : selectedNewIds.length > 0
-                      ? `Acknowledge ${selectedNewIds.length} selected`
-                      : "Acknowledge selected"}
-                </Button>
-              </>
-            )}
-          </div>
-          {summary && (
-            <p role="status" className="mt-2 text-dense">
-              {summary}
-            </p>
-          )}
-
-        </>
-      )}
-
       {/* Keep one keyed detail pane while the queue loads, empties or refreshes.
           Moving it between layout branches discards closure/proof drafts. */}
       {(rows.length > 0 || selectedIssue) && (
         <div className={`work-master-detail${rows.length === 0 ? " detail-only" : ""}${selectedIssue ? " has-selection" : ""}`}>
           {rows.length > 0 && <div className="work-queue" role="region" aria-label="Assignment queue">
-          <ol key={tab} className="work-list list-none p-0 border-t border-rule" tabIndex={0}>
+          <div className="work-queue-heading">
+            <p>
+              {offset === 0 && !hasNext ? `${rows.length} complaint${rows.length === 1 ? "" : "s"}` : `${offset + 1}–${offset + rows.length}${hasNext ? ", more on the next page" : ""}`}
+              {acknowledgeable.length > 0 && ` · ${acknowledgeable.length} new`}
+            </p>
+            {acknowledgeable.length > 0 && (
+              <div className="work-queue-actions">
+                <Button variant="link" disabled={bulkAck.isPending} onClick={() => setSelected(new Set(acknowledgeable.map((b) => b.row.id)))}>Select all new</Button>
+                <Button variant="secondary" disabled={selectedNewIds.length === 0 || bulkAck.isPending} onClick={() => bulkAck.mutate(selectedNewIds)}>
+                  {bulkAck.isPending ? "Acknowledging…" : selectedNewIds.length > 0 ? `Acknowledge ${selectedNewIds.length}` : "Acknowledge"}
+                </Button>
+              </div>
+            )}
+          </div>
+          <ol key={tab} className="work-list" tabIndex={0}>
             {rows.map((b) => (
               <Row
                 key={b.row.id}
                 b={b}
+                tickable={acknowledgeable.length > 0}
                 selectable={b.row.status === "NEW"}
                 selected={selected.has(b.row.id)}
                 onToggle={() => toggle(b.row.id)}
@@ -262,11 +228,11 @@ function Board() {
             ))}
           </ol>
           </div>}
-          {selectedIssue ? <WorkIssuePanel key={selectedIssue} issueId={selectedIssue} closeHref={workHref(params.toString(), { issue: null })} /> : <div className="work-empty-detail"><h2 className="text-heading">Complaint details</h2><p className="text-dense text-ink-muted mt-2">Select a ticket to view its work actions. Assignment and work controls appear beside the selected complaint.</p></div>}
+          {selectedIssue ? <WorkIssuePanel key={selectedIssue} issueId={selectedIssue} closeHref={workHref(params.toString(), { issue: null })} /> : <div className="work-empty-detail"><h2 className="text-heading">Select a complaint</h2><p className="text-dense text-ink-muted mt-2">{tab === "ready_to_close" ? "Check the repair and what reporters said, then close it here." : "Acknowledge it or assign it to a crew member here."}</p></div>}
         </div>
       )}
       {board.data && (hasNext || offset > 0) && (
-        <nav className="work-queue-pagination flex items-center justify-between gap-3 border-t border-rule pt-2" aria-label="Assignment queue pages">
+        <nav className="work-queue-pagination" aria-label="Assignment queue pages">
           <Button variant="secondary" disabled={offset === 0 || bulkAck.isPending || board.isFetching} onClick={() => goToPage(Math.max(0, offset - PAGE))}>Previous</Button>
           <Button variant="secondary" disabled={!hasNext || bulkAck.isPending || board.isFetching} onClick={() => goToPage(offset + PAGE)}>Next</Button>
         </nav>
@@ -275,18 +241,10 @@ function Board() {
   );
 }
 
-/**
- * Who holds the issue, in the right words. Before a crew is assigned, a holder
- * can only have come from escalation -- the SLA ladder hands assigned_to up to
- * a department head, ward officer or the commissioner -- and calling that
- * "assigned" would hide that nobody has been given the work.
- */
+/** Who is doing the work and, separately, who a late complaint was escalated to. */
 function holder(b: BoardRow): string {
-  if (!b.assigneeName) return "unassigned";
-  const preAssignment = b.row.status === "NEW" || b.row.status === "ACKNOWLEDGED";
-  return preAssignment
-    ? `escalated to ${b.assigneeName} (level ${b.row.escalationLevel}), no crew assigned`
-    : `assigned to ${b.assigneeName}`;
+  const work = b.assigneeName ? `assigned to ${b.assigneeName}` : "not assigned";
+  return b.escalatedToName ? `${work} · escalated to ${b.escalatedToName} (level ${b.row.escalationLevel})` : work;
 }
 
 function reporterLine(b: BoardRow): string {
@@ -299,12 +257,15 @@ function reporterLine(b: BoardRow): string {
 
 function Row({
   b,
+  tickable,
   selectable,
   selected,
   onToggle,
   error,
 }: {
   b: BoardRow;
+  /** Some row in this list has a tick box, so every row keeps room for one. */
+  tickable: boolean;
   selectable: boolean;
   selected: boolean;
   onToggle: () => void;
@@ -312,58 +273,23 @@ function Row({
 }) {
   const params = useSearchParams();
   const r = b.row;
-  const overdue = isOverdue(r.status, r.effectiveDeadline);
 
   return (
-    <li className="border-b border-rule py-3">
-      <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
-        <div className="pt-1" style={{ width: 24 }}>
-          {selectable && (
-            <input
-              type="checkbox"
-              className="w-5 h-5"
-              checked={selected}
-              onChange={onToggle}
-              aria-label={`Select ${r.publicRef} to acknowledge`}
-            />
-          )}
-        </div>
-        <div className="flex-1 min-w-[18rem]">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <StatusRule status={r.status} overdue={overdue} audience="staff" />
-            <Link href={ticketDetailsHref(r.id, params.toString())} className="text-ref font-mono text-ink underline">
-              {r.publicRef}
-            </Link>
-            <PriorityBadge priority={r.priority} score={r.priorityScore} />
-            <DeadlineCountdown
-              status={r.status}
-              effectiveDeadline={r.effectiveDeadline}
-              pausedSeconds={r.pausedSeconds}
-              resolvedAt={null}
-            />
-          </div>
-          <p className="mt-1 text-meta text-ink-muted"><time dateTime={r.firstReportedAt}>Added {absoluteDateTime(r.firstReportedAt)}</time></p>
-          <p className="mt-1 text-body">
-            {r.categoryName} · {r.wardName}
-            {r.landmark ? ` · ${r.landmark}` : ""}
-          </p>
-          <p className="mt-1 text-meta text-ink-muted">
-            Reported by {reporterLine(b)}
-            {" · "}
-            {holder(b)}
-          </p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <Link href={ticketDetailsHref(r.id, params.toString())} className="work-context-link">View ticket details</Link>
-            <Link href={workHref(params.toString(), { view: "assignments", issue: r.id })} scroll={false} className="work-context-link" aria-current={params.get("issue") === r.id ? "true" : undefined}>Open work actions</Link>
-          </div>
-          {error && (
-            <p className="mt-1 text-dense" style={{ color: "var(--st-breached)" }} role="alert">
-              {error}
-            </p>
-          )}
-        </div>
+    <WorkRow
+      row={r}
+      href={workHref(params.toString(), { view: "assignments", issue: r.id })}
+      selected={params.get("issue") === r.id}
+      lead={tickable && (
+        <label className="work-row-check">
+          {selectable && <input type="checkbox" checked={selected} onChange={onToggle} aria-label={`Select ${r.publicRef} to acknowledge`} />}
+        </label>
+      )}
+    >
+      <div className="work-row-people">
+        <p>Reported by {reporterLine(b)} · {holder(b)}</p>
+        <Link href={ticketDetailsHref(r.id, params.toString())} className="work-row-link" aria-label={`Details of ${r.publicRef}`}>Details</Link>
       </div>
-    </li>
+      {error && <p className="text-dense" style={{ color: "var(--st-breached)" }} role="alert">{error}</p>}
+    </WorkRow>
   );
 }
-
