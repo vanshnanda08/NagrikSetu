@@ -120,10 +120,23 @@ const checks = {
   async 'offline, the report form says why problem types are missing'() {
     const { context, page } = await open({ width: 390, height: 844 });
     await context.route(`${API}/categories**`, (route) => route.abort('internetdisconnected'));
+    // The page hears that the connection dropped only once it is running, which its first request shows.
+    const asked = page.waitForRequest(`${API}/categories`);
     await page.goto(`${APP}/report`);
-    await page.locator('.report-location').waitFor();
+    await asked;
     await context.setOffline(true);
     await expect(page.getByText('cannot load without a connection')).toBeVisible({ timeout: 30_000 });
+  },
+  async 'the report form stays when the map cannot be fetched'() {
+    const { context, page } = await open({ width: 390, height: 844 });
+    await context.route(/\/_next\/static\/.*\.js$/, async (route) => {
+      const response = await route.fetch();
+      return (await response.text()).includes('leaflet-container') ? route.abort('internetdisconnected') : route.fulfill({ response });
+    });
+    await page.goto(`${APP}/report`);
+    await expect(page.getByText('The map could not be loaded')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Report a problem' })).toBeVisible();
+    await expect(page.getByRole('combobox', { name: /What is the problem/ })).toBeVisible();
   },
   async 'a message below the fold of the report form is brought into view'() {
     const { page } = await open({ width: 1024, height: 544 });

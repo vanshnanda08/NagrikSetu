@@ -309,4 +309,5 @@ It uses the same rule as every action. No database change.
 | Dashboard | A tracked complaint pushed the page past a laptop window | The result lies over the page and can be closed |
 | Offline | A menu page not opened before showed the browser's error page | Menu pages, the problem types and the map code are fetched ahead, so menu pages open (their data, and other pages, still need a connection) |
 | Handover | Only the new person was told | The previous person is told too |
+| Maps | If the map's code could not be fetched, the whole page said "Something went wrong" | A note stands where the map would be, and the rest of the page works |
 | Wording | Field names in messages, no waiting time for too many tries, "Try again" on a refusal, a server error called a lost connection, a ticket number in the address called unknown | Fixed; the closure box also says how many characters are still needed |
