@@ -18,7 +18,20 @@ import type { MapCanvasProps } from "./map/types";
  */
 export const preloadMap = () => import("./map/MapCanvasInner");
 
-const MapCanvasInner = dynamic(preloadMap, {
+/** Stands where the map would be, so that losing its code does not take the rest of the page with it. */
+function MapUnavailable() {
+  return (
+    <div
+      data-map-canvas
+      className="flex items-center justify-center bg-surface-raised border border-rule p-4 text-center"
+      style={{ height: 420, borderRadius: "var(--radius)" }}
+    >
+      <p role="status" className="text-dense text-ink-muted">The map could not be loaded. Reload the page when you are connected.</p>
+    </div>
+  );
+}
+
+const MapCanvasInner = dynamic<MapCanvasProps>(() => preloadMap().then((map) => map.default, () => MapUnavailable), {
   ssr: false,
   loading: () => (
     <div

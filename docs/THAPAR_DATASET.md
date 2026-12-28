@@ -2,9 +2,9 @@
 
 The demo shows invented complaints near Thapar Institute, Patiala. This page says
 what they are, how to refresh them safely, how to go back, and when the tool refuses.
-Current version: `thapar-demo-v3`, for database migration V13. **It has been tested
-on local databases only and has not been applied to the deployed one.** The deployed
-site still holds version 2, described under [History](#history-version-2-november-2026).
+Current version: `thapar-demo-v3`, for database migration V13. **It was applied to the
+deployed database on 28 December 2026** ([what happened](#applied-on-28-december-2026)).
+It replaced version 2, described under [History](#history-version-2-november-2026).
 
 ## What is in it
 
@@ -174,6 +174,26 @@ the day), two QA complaints and one TEST report:
   and a sample citizen's vote. Scheduled jobs ran without errors.
 
 Not tested: the deployed database, the comparison with the public API, and the pages in a browser.
+
+## Applied on 28 December 2026
+
+The owner first split the real report out of `CT-2026-D000033` (it is now `CT-2026-000930`)
+and confirmed that the staff work on `CT-2026-D000048` was a test, so `--discard-staff-actions`
+was used. A backup was made and self-tested, and the same steps had been rehearsed on a copy,
+including `undo`, which restored all 22 tables exactly.
+
+`apply` removed 50 sample complaints with 90 reports and added 60 with 75. All 13 real
+complaints were kept, and `verify` passed all 31 checks. On the live dashboard, straight after:
+
+| | Before | After |
+|---|---:|---:|
+| Currently overdue | 34 | 11 |
+| Resolved | 22 | 40 |
+| Fixed on time | 41% | 83% |
+| Median resolution time | 11.7 days | 2.1 days |
+
+The dashboard, list, map and three complaints opened without errors. Staff screens were not
+opened on the live site.
 
 ## History: version 2, November 2026
 
